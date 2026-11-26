@@ -1,0 +1,367 @@
+# Catálogo de ATLAS: activos reales con informe COT (CFTC, Legacy Futures Only).
+#
+# Campos de cada activo
+#   id         identificador corto (el que se usa en `atlas sesgo <id>`)
+#   nombre     nombre legible
+#   grupo      divisas | metales | energia | indices | bonos | agricolas | cripto
+#   mercado    bolsa del futuro
+#   cftc       código de contrato de la CFTC (verificado contra la API oficial el 2026-11-26)
+#   precio     serie OHLC diaria del futuro (continuo del proveedor, SIN ajuste de roll).
+#              Se usa para valoración y para los máximos/mínimos de las divergencias.
+#   referencia (opcional) serie de cierres sin saltos de roll (contado / índice de contado).
+#              Si existe, se usa para estacionalidad y para medir los casos por extremo.
+#              `invertir: true` = la serie se pasa a 1/x para que vaya en el sentido del futuro.
+#   alias              otros nombres aceptados, en el MISMO sentido que el futuro
+#   alias_invertidos   nombres de pares que van AL REVÉS que el futuro (USDJPY frente al futuro JPY);
+#                      al pedirlos, el sesgo final se da ya invertido para ese par
+#   nota       aclaraciones
+
+# Barras excluidas POR DECLARACIÓN: impresiones del proveedor que ningún mercado pudo
+# producir. Nada se excluye automáticamente. (Lista heredada de la app auditada.)
+exclusiones:
+  - {proveedor: yahoo, simbolo: "CL=F", fecha: "2020-04-21", motivo: "barra que mezcla el contrato de mayo (liquidación negativa) con el de junio; abre a -14"}
+  - {proveedor: yahoo, simbolo: "PL=F", fecha: "2000-04-24", motivo: "impresión errónea 565 entre sesiones a 498 y 462"}
+  - {proveedor: yahoo, simbolo: "PL=F", fecha: "2000-04-25", motivo: "impresión errónea 775 (+37 % y -43 % en dos sesiones)"}
+  - {proveedor: yahoo, simbolo: "PL=F", fecha: "2000-04-26", motivo: "tramo de reversión del mismo pico de tres impresiones"}
+  - {proveedor: yahoo, simbolo: "PA=F", fecha: "2025-12-26", motivo: "impresión de solo liquidación 1984,7 entre 1766 y 1648"}
+  - {proveedor: yahoo, simbolo: "PA=F", fecha: "2025-12-29", motivo: "tramo de reversión de la misma impresión"}
+  - {proveedor: yahoo, simbolo: "6J=F", fecha: "2001-12-17", motivo: "decimal desplazado (0,000783 entre sesiones a 0,00787)"}
+  - {proveedor: yahoo, simbolo: "ZS=F", fecha: "2008-09-12", motivo: "cierre 1490 entre 1216 y 1179, por encima del límite diario de la bolsa"}
+
+# Referencias de valoración (se calculan para TODOS los activos; un activo no se compara consigo mismo).
+referencias_valoracion:
+  DXY:    {nombre: "Índice dólar (DXY)",        serie: {proveedor: yahoo, simbolo: "DX-Y.NYB"}, activo_propio: DXY}
+  ORO:    {nombre: "Oro (GC)",                  serie: {proveedor: yahoo, simbolo: "GC=F"},     activo_propio: GC}
+  BONOS:  {nombre: "Bono EE. UU. 30 años (ZB)", serie: {proveedor: yahoo, simbolo: "ZB=F"},     activo_propio: ZB}
+  TIPOS:  {nombre: "Tipo EE. UU. 10 años (FRED DGS10)", serie: {proveedor: fred, simbolo: "DGS10"}}
+
+activos:
+  # ------------------------------------------------------------------ divisas
+  - id: EUR
+    nombre: Euro FX
+    grupo: divisas
+    mercado: CME
+    cftc: "099741"
+    precio: {proveedor: yahoo, simbolo: "6E=F"}
+    referencia: {proveedor: fred, simbolo: DEXUSEU}
+    alias: [EURUSD, 6E, EUR/USD]
+  - id: GBP
+    nombre: Libra esterlina
+    grupo: divisas
+    mercado: CME
+    cftc: "096742"
+    precio: {proveedor: yahoo, simbolo: "6B=F"}
+    referencia: {proveedor: fred, simbolo: DEXUSUK}
+    alias: [GBPUSD, 6B, GBP/USD]
+  - id: JPY
+    nombre: Yen japonés
+    grupo: divisas
+    mercado: CME
+    cftc: "097741"
+    precio: {proveedor: yahoo, simbolo: "6J=F"}
+    referencia: {proveedor: fred, simbolo: DEXJPUS, invertir: true}
+    alias: [6J, JPYUSD]
+    alias_invertidos: [USDJPY, USD/JPY]
+  - id: AUD
+    nombre: Dólar australiano
+    grupo: divisas
+    mercado: CME
+    cftc: "232741"
+    precio: {proveedor: yahoo, simbolo: "6A=F"}
+    referencia: {proveedor: fred, simbolo: DEXUSAL}
+    alias: [AUDUSD, 6A, AUD/USD]
+  - id: NZD
+    nombre: Dólar neozelandés
+    grupo: divisas
+    mercado: CME
+    cftc: "112741"
+    precio: {proveedor: yahoo, simbolo: "6N=F"}
+    referencia: {proveedor: fred, simbolo: DEXUSNZ}
+    alias: [NZDUSD, 6N, NZD/USD]
+  - id: CAD
+    nombre: Dólar canadiense
+    grupo: divisas
+    mercado: CME
+    cftc: "090741"
+    precio: {proveedor: yahoo, simbolo: "6C=F"}
+    referencia: {proveedor: fred, simbolo: DEXCAUS, invertir: true}
+    alias: [6C, CADUSD]
+    alias_invertidos: [USDCAD, USD/CAD]
+  - id: CHF
+    nombre: Franco suizo
+    grupo: divisas
+    mercado: CME
+    cftc: "092741"
+    precio: {proveedor: yahoo, simbolo: "6S=F"}
+    referencia: {proveedor: fred, simbolo: DEXSZUS, invertir: true}
+    alias: [6S, CHFUSD]
+    alias_invertidos: [USDCHF, USD/CHF]
+  - id: MXN
+    nombre: Peso mexicano
+    grupo: divisas
+    mercado: CME
+    cftc: "095741"
+    precio: {proveedor: yahoo, simbolo: "6M=F"}
+    referencia: {proveedor: fred, simbolo: DEXMXUS, invertir: true}
+    alias: [6M, MXNUSD]
+    alias_invertidos: [USDMXN, USD/MXN]
+  - id: DXY
+    nombre: Índice dólar
+    grupo: divisas
+    mercado: ICE US
+    cftc: "098662"
+    precio: {proveedor: yahoo, simbolo: "DX-Y.NYB"}
+    alias: [DX, USDX, USDOLLAR, DOLLAR]
+    nota: "El precio es el índice de contado de ICE (sin roll); el COT es el futuro USD Index."
+
+  # ------------------------------------------------------------------ metales
+  - id: GC
+    nombre: Oro
+    grupo: metales
+    mercado: COMEX
+    cftc: "088691"
+    precio: {proveedor: yahoo, simbolo: "GC=F"}
+    alias: [XAUUSD, GOLD, ORO, XAU]
+  - id: SI
+    nombre: Plata
+    grupo: metales
+    mercado: COMEX
+    cftc: "084691"
+    precio: {proveedor: yahoo, simbolo: "SI=F"}
+    alias: [XAGUSD, SILVER, PLATA, XAG]
+  - id: PL
+    nombre: Platino
+    grupo: metales
+    mercado: NYMEX
+    cftc: "076651"
+    precio: {proveedor: yahoo, simbolo: "PL=F"}
+    alias: [XPTUSD, PLATINUM, PLATINO]
+  - id: PA
+    nombre: Paladio
+    grupo: metales
+    mercado: NYMEX
+    cftc: "075651"
+    precio: {proveedor: yahoo, simbolo: "PA=F"}
+    alias: [XPDUSD, PALLADIUM, PALADIO]
+  - id: HG
+    nombre: Cobre
+    grupo: metales
+    mercado: COMEX
+    cftc: "085692"
+    precio: {proveedor: yahoo, simbolo: "HG=F"}
+    alias: [COPPER, COBRE, XCUUSD]
+
+  # ------------------------------------------------------------------ energía
+  - id: CL
+    nombre: Petróleo WTI
+    grupo: energia
+    mercado: NYMEX
+    cftc: "067651"
+    precio: {proveedor: yahoo, simbolo: "CL=F"}
+    alias: [USOIL, WTI, XTIUSD, CRUDE, WTIUSD]
+  - id: BZ
+    nombre: Petróleo Brent
+    grupo: energia
+    mercado: NYMEX
+    cftc: "06765T"
+    precio: {proveedor: yahoo, simbolo: "BZ=F"}
+    alias: [UKOIL, BRENT, XBRUSD, BRENTOIL]
+    nota: "COT del contrato 'Brent Last Day' de NYMEX (desde 2011). El Brent de ICE Europe no aparece en el COT de la CFTC."
+  - id: NG
+    nombre: Gas natural
+    grupo: energia
+    mercado: NYMEX
+    cftc: "023651"
+    precio: {proveedor: yahoo, simbolo: "NG=F"}
+    alias: [NATGAS, XNGUSD, GAS]
+  - id: HO
+    nombre: Heating oil (ULSD)
+    grupo: energia
+    mercado: NYMEX
+    cftc: "022651"
+    precio: {proveedor: yahoo, simbolo: "HO=F"}
+    alias: [HEATINGOIL, ULSD]
+  - id: RB
+    nombre: Gasolina RBOB
+    grupo: energia
+    mercado: NYMEX
+    cftc: "111659"
+    precio: {proveedor: yahoo, simbolo: "RB=F"}
+    alias: [RBOB, GASOLINE, GASOLINA]
+
+  # ------------------------------------------------------------------ índices
+  - id: ES
+    nombre: S&P 500 (E-mini)
+    grupo: indices
+    mercado: CME
+    cftc: "13874A"
+    precio: {proveedor: yahoo, simbolo: "ES=F"}
+    referencia: {proveedor: yahoo, simbolo: "^GSPC"}
+    alias: [US500, SPX500, SP500, SPX, USA500]
+  - id: NQ
+    nombre: Nasdaq 100 (E-mini)
+    grupo: indices
+    mercado: CME
+    cftc: "209742"
+    precio: {proveedor: yahoo, simbolo: "NQ=F"}
+    referencia: {proveedor: yahoo, simbolo: "^NDX"}
+    alias: [NAS100, US100, USTEC, NDX, USTECH]
+  - id: YM
+    nombre: Dow Jones (mini $5)
+    grupo: indices
+    mercado: CBOT
+    cftc: "124603"
+    precio: {proveedor: yahoo, simbolo: "YM=F"}
+    referencia: {proveedor: yahoo, simbolo: "^DJI"}
+    alias: [US30, DJ30, DOW, DJI, WS30]
+  - id: RTY
+    nombre: Russell 2000 (E-mini)
+    grupo: indices
+    mercado: CME
+    cftc: "239742"
+    precio: {proveedor: yahoo, simbolo: "RTY=F"}
+    referencia: {proveedor: yahoo, simbolo: "^RUT"}
+    alias: [US2000, RUSSELL, RUT, SMALL2000]
+  - id: NIY
+    nombre: Nikkei 225 (yenes)
+    grupo: indices
+    mercado: CME
+    cftc: "240743"
+    precio: {proveedor: yahoo, simbolo: "NIY=F"}
+    referencia: {proveedor: yahoo, simbolo: "^N225"}
+    alias: [JP225, JPN225, NIKKEI, NKD, NI225]
+    nota: "COT del contrato en yenes (240743). El contrato en dólares (240741) dejó de publicarse el 2026-03-03."
+
+  # ------------------------------------------------------------------ bonos
+  - id: ZN
+    nombre: Nota EE. UU. 10 años
+    grupo: bonos
+    mercado: CBOT
+    cftc: "043602"
+    precio: {proveedor: yahoo, simbolo: "ZN=F"}
+    alias: [TNOTE, US10Y, TY]
+  - id: ZB
+    nombre: Bono EE. UU. 30 años
+    grupo: bonos
+    mercado: CBOT
+    cftc: "020601"
+    precio: {proveedor: yahoo, simbolo: "ZB=F"}
+    alias: [TBOND, USBOND, US30Y]
+  - id: ZF
+    nombre: Nota EE. UU. 5 años
+    grupo: bonos
+    mercado: CBOT
+    cftc: "044601"
+    precio: {proveedor: yahoo, simbolo: "ZF=F"}
+    alias: [US5Y, FV]
+
+  # ------------------------------------------------------------------ agrícolas y softs
+  - id: ZW
+    nombre: Trigo (SRW)
+    grupo: agricolas
+    mercado: CBOT
+    cftc: "001602"
+    precio: {proveedor: yahoo, simbolo: "ZW=F"}
+    alias: [WHEAT, TRIGO]
+  - id: ZC
+    nombre: Maíz
+    grupo: agricolas
+    mercado: CBOT
+    cftc: "002602"
+    precio: {proveedor: yahoo, simbolo: "ZC=F"}
+    alias: [CORN, MAIZ]
+  - id: ZS
+    nombre: Soja
+    grupo: agricolas
+    mercado: CBOT
+    cftc: "005602"
+    precio: {proveedor: yahoo, simbolo: "ZS=F"}
+    alias: [SOYBEAN, SOYBEANS, SOJA]
+  - id: ZM
+    nombre: Harina de soja
+    grupo: agricolas
+    mercado: CBOT
+    cftc: "026603"
+    precio: {proveedor: yahoo, simbolo: "ZM=F"}
+    alias: [SOYMEAL]
+  - id: ZL
+    nombre: Aceite de soja
+    grupo: agricolas
+    mercado: CBOT
+    cftc: "007601"
+    precio: {proveedor: yahoo, simbolo: "ZL=F"}
+    alias: [SOYOIL]
+  - id: KC
+    nombre: Café
+    grupo: agricolas
+    mercado: ICE US
+    cftc: "083731"
+    precio: {proveedor: yahoo, simbolo: "KC=F"}
+    alias: [COFFEE, CAFE]
+  - id: CC
+    nombre: Cacao
+    grupo: agricolas
+    mercado: ICE US
+    cftc: "073732"
+    precio: {proveedor: yahoo, simbolo: "CC=F"}
+    alias: [COCOA, CACAO]
+  - id: SB
+    nombre: Azúcar nº 11
+    grupo: agricolas
+    mercado: ICE US
+    cftc: "080732"
+    precio: {proveedor: yahoo, simbolo: "SB=F"}
+    alias: [SUGAR, AZUCAR]
+  - id: CT
+    nombre: Algodón nº 2
+    grupo: agricolas
+    mercado: ICE US
+    cftc: "033661"
+    precio: {proveedor: yahoo, simbolo: "CT=F"}
+    alias: [COTTON, ALGODON]
+  - id: OJ
+    nombre: Zumo de naranja
+    grupo: agricolas
+    mercado: ICE US
+    cftc: "040701"
+    precio: {proveedor: yahoo, simbolo: "OJ=F"}
+    alias: [ORANGEJUICE, FCOJ]
+  - id: LE
+    nombre: Ganado vivo
+    grupo: agricolas
+    mercado: CME
+    cftc: "057642"
+    precio: {proveedor: yahoo, simbolo: "LE=F"}
+    alias: [LIVECATTLE, CATTLE]
+  - id: GF
+    nombre: Feeder cattle
+    grupo: agricolas
+    mercado: CME
+    cftc: "061641"
+    precio: {proveedor: yahoo, simbolo: "GF=F"}
+    alias: [FEEDERCATTLE]
+  - id: HE
+    nombre: Cerdo magro
+    grupo: agricolas
+    mercado: CME
+    cftc: "054642"
+    precio: {proveedor: yahoo, simbolo: "HE=F"}
+    alias: [LEANHOGS, HOGS]
+
+  # ------------------------------------------------------------------ cripto (futuros CME)
+  - id: BTC
+    nombre: Bitcoin (CME)
+    grupo: cripto
+    mercado: CME
+    cftc: "133741"
+    precio: {proveedor: yahoo, simbolo: "BTC=F"}
+    referencia: {proveedor: yahoo, simbolo: "BTC-USD"}
+    alias: [BTCUSD, BITCOIN, XBTUSD]
+  - id: ETH
+    nombre: Ether (CME)
+    grupo: cripto
+    mercado: CME
+    cftc: "146021"
+    precio: {proveedor: yahoo, simbolo: "ETH=F"}
+    referencia: {proveedor: yahoo, simbolo: "ETH-USD"}
+    alias: [ETHUSD, ETHER, ETHEREUM]

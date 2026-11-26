@@ -1,0 +1,151 @@
+# ============================================================================
+# REGLAS DE ATLAS  (único sitio donde se ajusta el método; no hace falta tocar código)
+# ============================================================================
+# Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
+# propia donde el método no es explícito: está aquí para poder cambiarla.
+version: "2026-11-26-v1"
+
+# ---------------------------------------------------------------------------
+# 1. COT: índice 0-100 (min-max de la posición neta) por ventana
+# ---------------------------------------------------------------------------
+cot:
+  # Ventanas en semanas de calendario. MAX = todo el histórico disponible.
+  ventanas:
+    6M: 26
+    1A: 52
+    2A: 104
+    3A: 156
+    MAX: null
+  # Extremo largo si el índice >= extremo_alto; extremo corto si <= extremo_bajo.
+  extremo_alto: 80
+  extremo_bajo: 20
+  # Una ventana necesita al menos esta fracción de informes válidos; si no, "sin_datos".
+  # (Para MAX se exige la fracción de la ventana más larga, 3A.)
+  fraccion_minima_muestra: 0.8
+  # Cómo se lee cada grupo cuando está en extremo:
+  #   a_favor   = extremo largo -> alcista, extremo corto -> bajista   (Commercials)
+  #   contraria = extremo largo -> bajista, extremo corto -> alcista   (minoristas)
+  #   ninguna   = no da dirección (fondos: solo divergencias)
+  lectura:
+    commercials: a_favor
+    minoristas: contraria
+    fondos: ninguna
+
+# ---------------------------------------------------------------------------
+# 2. COT: ¿ha funcionado antes ese mismo extremo? (casos históricos)
+# ---------------------------------------------------------------------------
+casos:
+  # Horizontes en días de calendario desde la entrada (primer cierre tras la publicación).
+  horizontes:
+    4s: 28
+    8s: 56
+    3m: 91
+  # Filtros: la estadística SOLO es evidencia si cumple los tres.
+  min_casos: 6
+  min_acierto: 0.60          # fracción de casos con movimiento a favor
+  media_a_favor: true        # el movimiento medio (con signo) debe ser > 0
+  # Un caso nuevo solo empieza si el índice NO estaba en ese extremo en el informe
+  # anterior (o si hay un hueco de más de `hueco_max_dias` entre informes).
+  hueco_max_dias: 8
+  # Caducidad: la señal nace con la publicación del primer informe del extremo actual.
+  # Si desde entonces ya ha pasado el horizonte, esa estadística está caducada.
+  # [INTERPRETACIÓN] la señal NO se renueva mientras el extremo persiste.
+  caducidad: true
+
+# ---------------------------------------------------------------------------
+# 3. Fondos (Non-Commercials): divergencias en giros
+# ---------------------------------------------------------------------------
+divergencias:
+  # Un giro es un mínimo (máximo) diario que no se supera en `radio_sesiones` sesiones
+  # a cada lado. [INTERPRETACIÓN] el método no fija este número.
+  radio_sesiones: 10
+  # Solo se comparan los dos últimos giros del mismo tipo dentro de este periodo.
+  busqueda_dias: 270
+  # Separación mínima entre los dos giros comparados.
+  separacion_min_dias: 21
+  # El último giro debe ser reciente para que la divergencia siga viva.
+  vigencia_dias: 56
+  # Alineación en el tiempo: se usa el informe COT cuya fecha (martes) esté a no más
+  # de estos días del giro.
+  alineacion_max_dias: 4
+  # Una divergencia es un AVISO: 0 = no puntúa (ni a favor ni en contra).
+  peso: 0
+
+# ---------------------------------------------------------------------------
+# 4. Estacionalidad (rentabilidad en % por fecha de calendario)
+# ---------------------------------------------------------------------------
+estacionalidad:
+  ventana_dias: 28                 # ventana por defecto: las próximas 4 semanas
+  historicos: [5, 10, 15]          # años hacia atrás
+  principal: 15                    # el histórico que da la dirección
+  # Años mínimos con datos para que un histórico cuente (si no: "sin_datos").
+  min_anios: {5: 5, 10: 8, 15: 12}
+  # Dirección de un histórico: alcista si >= min_acierto de los años sube y la media es > 0
+  # (bajista al revés). En otro caso: neutral.
+  min_acierto: 0.60
+  # Tolerancia para encontrar la sesión de entrada/salida de cada año (días).
+  tolerancia_dias: 7
+  # Robustez: se repite el cálculo moviendo la ventana estos días. Un desplazamiento
+  # "falla" si la media cambia de signo o el acierto baja de min_acierto_robustez.
+  desplazamientos: [-6, -3, 3, 6]
+  min_acierto_robustez: 0.50       # [INTERPRETACIÓN] qué significa "deja de funcionar"
+  fallos_permitidos: 0             # con más fallos que estos -> "frágil" (no vota)
+  # Si un histórico (5/10) da la dirección CONTRARIA al principal -> "contradictoria" (no vota).
+  contradiccion_anula: true
+  # "Dos ventanas de la misma semana se anulan": se calcula también una ventana corta que
+  # empieza el mismo día; si da dirección contraria válida -> "anulada" (no vota).
+  # [INTERPRETACIÓN] duración de la ventana corta.
+  subventana_dias: 14
+
+# ---------------------------------------------------------------------------
+# 5. Valoración: ROC(n) activo - ROC(n) referencia, min-max a -100..+100
+# ---------------------------------------------------------------------------
+valoracion:
+  periodo_roc: 10
+  barras_normalizacion: 100
+  infravalorado: -75               # <= este valor -> infravalorado (alcista)
+  sobrevalorado: 75                # >= este valor -> sobrevalorado (bajista)
+  # La referencia no puede estar más de estos días por detrás del activo.
+  desfase_max_dias: 5
+  # Qué referencias votan. [INTERPRETACIÓN] El tipo a 10 años (DGS10) es casi el espejo
+  # del bono (ZB): si votaran los dos se anularían siempre. Por defecto TIPOS se calcula
+  # y se muestra pero no vota. `invertir: true` cambiaría su signo antes de leerlo.
+  referencias:
+    DXY:   {vota: true}
+    ORO:   {vota: true}
+    BONOS: {vota: true}
+    TIPOS: {vota: false, invertir: false}
+  # Cuántas referencias (de las que votan) deben coincidir para dar dirección.
+  # Si hay referencias en los dos lados a la vez -> "conflicto" (no vota).
+  min_referencias: 1
+
+# ---------------------------------------------------------------------------
+# 6. Sesgo final: combinación
+# ---------------------------------------------------------------------------
+sesgo:
+  # Puntos de cada factor cuando apunta en una dirección (se restan si va en contra).
+  pesos:
+    cot: 2                # hay al menos una estadística COT válida y vigente
+    cot_refuerzo: 1       # extra si Commercials Y minoristas tienen estadística válida en la misma dirección
+    valoracion: 1
+    estacionalidad: 1
+  # Factores que pueden sostener un sesgo. La estacionalidad NO está: nunca decide sola.
+  anclas: [cot, valoracion]
+  # Si las estadísticas COT válidas apuntan en direcciones opuestas -> COT "en conflicto" (no vota).
+  # Si COT y valoración (las dos anclas) se contradicen -> NEUTRAL.
+  conflicto_anclas_neutral: true
+  # Puntuación neta mínima para dar sesgo, y niveles de fuerza.
+  minimo_para_sesgo: 2
+  fuerza:
+    fuerte: 4
+    moderado: 3
+    debil: 2
+  # Grupos en los que el método no vende en corto: un sesgo BAJISTA se convierte en NEUTRAL.
+  solo_alcista: [indices]
+
+# ---------------------------------------------------------------------------
+# 7. Backtest del propio sesgo (`atlas probar`)
+# ---------------------------------------------------------------------------
+backtest:
+  desde: "2012-01-01"
+  paso_dias: 28          # un corte cada 4 semanas
