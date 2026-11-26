@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-26-v1"
+version: "2026-11-27-v2"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -44,12 +44,21 @@ casos:
   min_casos: 6
   min_acierto: 0.60          # fracción de casos con movimiento a favor
   media_a_favor: true        # el movimiento medio (con signo) debe ser > 0
-  # Un caso nuevo solo empieza si el índice NO estaba en ese extremo en el informe
-  # anterior (o si hay un hueco de más de `hueco_max_dias` entre informes).
-  hueco_max_dias: 8
+  # Un caso nuevo solo empieza si el índice NO estaba en ese extremo en el informe anterior.
+  # Tras un hueco de más de `hueco_max_dias` sin informes no se sabe si ya estaba en el
+  # extremo: no nace un caso (ni histórico ni actual).
+  hueco_max_dias: 21
+  # El primer cierre tras la publicación debe llegar en estos días como máximo; si no, hay
+  # un hueco de precios y el caso se descarta.
+  max_espera_entrada_dias: 10
+  # La salida es el último cierre anterior al final del horizonte. Si ese cierre queda a más
+  # de estos días del final (hueco de precios), el caso se descarta: no mide el horizonte.
+  tolerancia_salida_dias: 7
   # Caducidad: la señal nace con la publicación del primer informe del extremo actual.
   # Si desde entonces ya ha pasado el horizonte, esa estadística está caducada.
-  # [INTERPRETACIÓN] la señal NO se renueva mientras el extremo persiste.
+  # [INTERPRETACIÓN] La señal NO se renueva mientras el extremo persiste. Y, igual que en la
+  # muestra histórica (sin solapes), si el índice sale del extremo y vuelve a entrar antes de
+  # que termine el horizonte de la señal anterior, sigue contando la fecha de la anterior.
   caducidad: true
 
 # ---------------------------------------------------------------------------
@@ -68,6 +77,9 @@ divergencias:
   # Alineación en el tiempo: se usa el informe COT cuya fecha (martes) esté a no más
   # de estos días del giro.
   alineacion_max_dias: 4
+  # Si más de esta fracción de las barras del periodo tiene máximo = mínimo, el proveedor no
+  # da el rango diario real y las divergencias no se evalúan ("sin_rango_diario").
+  max_fraccion_barras_planas: 0.30
   # Una divergencia es un AVISO: 0 = no puntúa (ni a favor ni en contra).
   peso: 0
 
@@ -96,6 +108,10 @@ estacionalidad:
   # empieza el mismo día; si da dirección contraria válida -> "anulada" (no vota).
   # [INTERPRETACIÓN] duración de la ventana corta.
   subventana_dias: 14
+  # Los futuros continuos se retroajustan por roll al leerlos (ver atlas/datos/rolls.py).
+  # Los pocos símbolos SIN regla de roll (OJ, GF) conservan los saltos de cambio de contrato,
+  # que aparecerían como estacionalidad falsa: por defecto su estacionalidad no vota.
+  vota_sin_ajuste_de_roll: false
 
 # ---------------------------------------------------------------------------
 # 5. Valoración: ROC(n) activo - ROC(n) referencia, min-max a -100..+100
@@ -120,7 +136,21 @@ valoracion:
   min_referencias: 1
 
 # ---------------------------------------------------------------------------
-# 6. Sesgo final: combinación
+# 6. Frescura de los datos: un dato viejo no se usa como si fuera de hoy
+# ---------------------------------------------------------------------------
+frescura:
+  # Si la última barra del futuro es más antigua que esto respecto a la fecha de corte,
+  # la valoración y las divergencias quedan "sin_datos" (precios_atrasados).
+  max_dias_sin_precio: 10
+  # Lo mismo para la serie de cierres (estacionalidad y casos). Es más amplio porque FRED
+  # publica los tipos de cambio con una semana de retraso y aquí solo importa el histórico.
+  max_dias_sin_cierres: 30
+  # El COT se da por atrasado si falta el informe que el calendario de la CFTC da por
+  # publicado en la fecha de corte (con este margen de días por informes adelantados a lunes).
+  tolerancia_informe_dias: 3
+
+# ---------------------------------------------------------------------------
+# 7. Sesgo final: combinación
 # ---------------------------------------------------------------------------
 sesgo:
   # Puntos de cada factor cuando apunta en una dirección (se restan si va en contra).
@@ -130,7 +160,14 @@ sesgo:
     valoracion: 1
     estacionalidad: 1
   # Factores que pueden sostener un sesgo. La estacionalidad NO está: nunca decide sola.
+  # [INTERPRETACIÓN] Con `anclas: [cot, valoracion]`, valoración (1) + estacionalidad (1)
+  # dan un sesgo débil aunque no haya ninguna evidencia COT. Si se quiere que SOLO el COT
+  # pueda sostener un sesgo, dejar `anclas: [cot]`.
   anclas: [cot, valoracion]
+  # [INTERPRETACIÓN] Una estacionalidad válida EN CONTRA resta su peso: COT (2) con
+  # estacionalidad contraria (-1) queda en 1 y sale NEUTRAL. Con `false`, la estacionalidad
+  # solo puede sumar a favor y nunca resta.
+  estacionalidad_puede_restar: true
   # Si las estadísticas COT válidas apuntan en direcciones opuestas -> COT "en conflicto" (no vota).
   # Si COT y valoración (las dos anclas) se contradicen -> NEUTRAL.
   conflicto_anclas_neutral: true
@@ -144,7 +181,7 @@ sesgo:
   solo_alcista: [indices]
 
 # ---------------------------------------------------------------------------
-# 7. Backtest del propio sesgo (`atlas probar`)
+# 8. Backtest del propio sesgo (`atlas probar`)
 # ---------------------------------------------------------------------------
 backtest:
   desde: "2012-01-01"

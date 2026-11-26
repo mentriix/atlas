@@ -12,9 +12,14 @@ Esquema interno (una fila por informe):
   comm_largo/corto     Commercials
   nocomm_largo/corto   Non-Commercials (fondos)
   norep_largo/corto    Non-Reportable (minoristas)
-  fecha_publicacion    día en que la CFTC lo publicó (ver publicaciones.py)
+  fecha_publicacion    primer día en que el dato actual se pudo usar: el de publicación de la
+                       CFTC (ver publicaciones.py) o, si fue corregido después, el de la corrección
   disponible_utc       instante desde el que se puede usar
   origen_publicacion   cómo se obtuvo esa fecha
+  revisado_utc         (opcional) instante en que ATLAS detectó que la CFTC cambió el dato
+
+Las fechas de publicación se recalculan cada vez que se lee la caché: una corrección del
+calendario surte efecto sin volver a descargar.
 
 Regla anti look-ahead: un cálculo con fecha de corte C solo puede usar filas con
 disponible_utc <= C (función `a_fecha`).
@@ -27,7 +32,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 import pandas as pd
@@ -35,7 +40,7 @@ import requests
 
 from ..config import Activo, dir_datos
 from . import almacen
-from .publicaciones import cota_revision, publicacion
+from .publicaciones import NUEVA_YORK, cota_revision, publicacion
 
 URL_SOCRATA = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"
 URL_ANUAL = "https://www.cftc.gov/files/dea/history/deacot{anio}.zip"
@@ -100,17 +105,42 @@ def normalizar(df: pd.DataFrame) -> pd.DataFrame:
     df = df.drop_duplicates("fecha_informe").sort_values("fecha_informe").reset_index(drop=True)
     if df.iloc[-1][VALORES].isna().any():
         raise ErrorCOT("El último informe COT tiene valores no válidos; se conserva la caché anterior")
+    return fechar(df)
+
+
+def fechar(df: pd.DataFrame) -> pd.DataFrame:
+    """Calcula cuándo se pudo usar cada informe (fecha_publicacion, disponible_utc, origen).
+
+    - calendario de publicación (publicaciones.py);
+    - correcciones anunciadas por la CFTC y revisiones detectadas por ATLAS (`revisado_utc`):
+      el dato actual no existía antes de la corrección;
+    - la disponibilidad nunca retrocede: un informe no es utilizable antes que el anterior.
+    """
+    df = df.sort_values("fecha_informe").reset_index(drop=True)
     pubs = [publicacion(f) for f in df["fecha_informe"]]
-    df["fecha_publicacion"] = [p[0] for p in pubs]
+    fecha_pub = [p[0] for p in pubs]
     disponible = [p[1] for p in pubs]
     origen = [p[2] for p in pubs]
+    if "revisado_utc" in df.columns:
+        revisado = list(pd.to_datetime(df["revisado_utc"], utc=True))
+    else:
+        revisado = [pd.NaT] * len(df)
     for i, (f, c) in enumerate(zip(df["fecha_informe"], df["codigo"])):
         cota = cota_revision(f, c)
         if cota is not None and cota > disponible[i]:
             disponible[i], origen[i] = cota, "oficial_revision"
+        if pd.notna(revisado[i]) and revisado[i].to_pydatetime() > disponible[i]:
+            disponible[i], origen[i] = revisado[i].to_pydatetime(), "revision_detectada"
+        if i and disponible[i] < disponible[i - 1]:
+            disponible[i] = disponible[i - 1]
+        # día (Nueva York) desde el que se puede usar; una cota de fin de día cuenta como ese día
+        dia = (disponible[i] - timedelta(seconds=1)).astimezone(NUEVA_YORK).date()
+        fecha_pub[i] = max(fecha_pub[i], dia)
+    df["fecha_publicacion"] = fecha_pub
     df["disponible_utc"] = pd.to_datetime(disponible, utc=True)
     df["origen_publicacion"] = origen
-    return df[COLUMNAS]
+    extra = ["revisado_utc"] if "revisado_utc" in df.columns else []
+    return df[COLUMNAS + extra]
 
 
 def descargar_socrata(codigo: str, espera: int = 120) -> pd.DataFrame:
@@ -159,20 +189,24 @@ def leer_anual(anio: int, espera: int = 180) -> pd.DataFrame | None:
 
 
 def descargar_anual(codigo: str, anios: list[int]) -> pd.DataFrame:
-    partes = []
+    partes, fallidos = [], []
     for anio in anios:
         df = leer_anual(anio)
-        if df is not None:
-            sel = df[df["codigo"] == codigo]
-            if not sel.empty:
-                partes.append(sel)
+        if df is None:
+            fallidos.append(anio)
+            continue
+        sel = df[df["codigo"] == codigo]
+        if not sel.empty:
+            partes.append(sel)
+    if fallidos:
+        raise ErrorCOT(f"No se pudieron leer los ficheros anuales de {fallidos}: no se guarda un histórico con huecos")
     if not partes:
         raise ErrorCOT(f"Los ficheros anuales no contienen el código {codigo}")
     return normalizar(pd.concat(partes, ignore_index=True))
 
 
-def _registrar_revisiones(id_: str, viejo: pd.DataFrame, nuevo: pd.DataFrame) -> int:
-    """Apunta en cot_revisiones/<id>.jsonl las filas cuyo valor ha cambiado. Devuelve cuántas."""
+def _registrar_revisiones(id_: str, viejo: pd.DataFrame, nuevo: pd.DataFrame) -> list:
+    """Apunta en cot_revisiones/<id>.jsonl las filas cuyo valor ha cambiado. Devuelve sus fechas."""
     cruce = viejo.merge(nuevo, on="fecha_informe", suffixes=("_v", "_n"))
     distinto = np.zeros(len(cruce), dtype=bool)
     for c in VALORES:
@@ -180,7 +214,7 @@ def _registrar_revisiones(id_: str, viejo: pd.DataFrame, nuevo: pd.DataFrame) ->
         distinto |= ((a != b) & ~(a.isna() & b.isna())).to_numpy()
     cambiadas = cruce[distinto]
     if cambiadas.empty:
-        return 0
+        return []
     carpeta = dir_datos() / "cot_revisiones"
     carpeta.mkdir(parents=True, exist_ok=True)
     with open(carpeta / f"{id_}.jsonl", "a", encoding="utf-8") as fh:
@@ -191,7 +225,7 @@ def _registrar_revisiones(id_: str, viejo: pd.DataFrame, nuevo: pd.DataFrame) ->
                 "antes": {c: None if pd.isna(fila[f"{c}_v"]) else float(fila[f"{c}_v"]) for c in VALORES},
                 "ahora": {c: None if pd.isna(fila[f"{c}_n"]) else float(fila[f"{c}_n"]) for c in VALORES},
             }) + "\n")
-    return int(len(cambiadas))
+    return list(cambiadas["fecha_informe"])
 
 
 def cargar(activo: Activo) -> pd.DataFrame | None:
@@ -202,34 +236,51 @@ def cargar(activo: Activo) -> pd.DataFrame | None:
     if not df["codigo"].astype(str).eq(activo.cftc).all():
         return None   # caché de otro contrato: no se calcula con un libro equivocado
     df["fecha_informe"] = pd.to_datetime(df["fecha_informe"]).dt.date
-    df["fecha_publicacion"] = pd.to_datetime(df["fecha_publicacion"]).dt.date
-    df["disponible_utc"] = pd.to_datetime(df["disponible_utc"], utc=True)
-    return df.sort_values("fecha_informe").reset_index(drop=True)
+    if activo.cot_desde:
+        df = df[df["fecha_informe"] >= activo.cot_desde]
+    if df.empty:
+        return None
+    return fechar(df)
 
 
 def actualizar(activo: Activo) -> dict:
     """Descarga el histórico y lo funde con la caché (una descarga corta nunca recorta historia)."""
-    previo = cargar(activo)
+    previo = almacen.cargar("cot", activo.id)
+    if previo is not None and not previo["codigo"].astype(str).eq(activo.cftc).all():
+        previo = None
     try:
-        nuevo = descargar_socrata(activo.cftc)
-        fuente = FUENTE_SOCRATA
-    except Exception as exc:
+        try:
+            nuevo = descargar_socrata(activo.cftc)
+            fuente = FUENTE_SOCRATA
+        except Exception as exc:
+            if previo is not None:
+                return {"estado": "error_se_conserva_cache", "detalle": str(exc)[:200],
+                        "ultimo_informe": str(previo["fecha_informe"].max())[:10]}
+            nuevo = descargar_anual(activo.cftc, list(range(1986, date.today().year + 1)))
+            fuente = "CFTC ficheros anuales (deacot)"
+        revisadas = []
+        nuevo["revisado_utc"] = pd.NaT
         if previo is not None:
-            return {"estado": "error_se_conserva_cache", "detalle": str(exc)[:200],
-                    "ultimo_informe": str(previo["fecha_informe"].max())}
-        nuevo = descargar_anual(activo.cftc, list(range(1986, date.today().year + 1)))
-        fuente = "CFTC ficheros anuales (deacot)"
-    revisadas = 0
-    if previo is not None:
-        revisadas = _registrar_revisiones(activo.id, previo, nuevo)
-        nuevo = (pd.concat([previo, nuevo], ignore_index=True)
-                 .drop_duplicates("fecha_informe", keep="last")
-                 .sort_values("fecha_informe").reset_index(drop=True))
-    guardar = nuevo.assign(fecha_informe=nuevo["fecha_informe"].astype(str),
-                           fecha_publicacion=nuevo["fecha_publicacion"].astype(str))
-    almacen.guardar("cot", activo.id, guardar, fuente=fuente, codigo=activo.cftc,
-                    ultimo_informe=str(nuevo["fecha_informe"].max()))
-    return {"estado": "ok", "informes": int(len(nuevo)), "revisadas": revisadas,
+            previo["fecha_informe"] = pd.to_datetime(previo["fecha_informe"]).dt.date
+            if "revisado_utc" not in previo.columns:
+                previo["revisado_utc"] = pd.NaT
+            revisadas = set(_registrar_revisiones(activo.id, previo, nuevo))
+            # una fila ya marcada conserva su marca; las que acaban de cambiar se marcan ahora
+            marcas = dict(zip(previo["fecha_informe"], previo["revisado_utc"]))
+            ahora = datetime.now(timezone.utc)
+            nuevo["revisado_utc"] = [ahora if f in revisadas else marcas.get(f, pd.NaT)
+                                     for f in nuevo["fecha_informe"]]
+            nuevo = (pd.concat([previo[list(nuevo.columns)], nuevo], ignore_index=True)
+                     .drop_duplicates("fecha_informe", keep="last"))
+        nuevo["revisado_utc"] = pd.to_datetime(nuevo["revisado_utc"], utc=True)
+        nuevo = fechar(nuevo)
+        guardar = nuevo.assign(fecha_informe=nuevo["fecha_informe"].astype(str),
+                               fecha_publicacion=nuevo["fecha_publicacion"].astype(str))
+        almacen.guardar("cot", activo.id, guardar, fuente=fuente, codigo=activo.cftc,
+                        ultimo_informe=str(nuevo["fecha_informe"].max()))
+    except Exception as exc:                      # un activo que falla no tumba la actualización
+        return {"estado": "error", "detalle": f"{type(exc).__name__}: {exc}"[:200]}
+    return {"estado": "ok", "informes": int(len(nuevo)), "revisadas": len(revisadas),
             "ultimo_informe": str(nuevo["fecha_informe"].max())}
 
 

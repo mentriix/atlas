@@ -10,12 +10,17 @@ Fuentes de las fechas, por orden de prioridad:
    (cierres del gobierno de 2013, 2018-19 y 2025, y los anuncios especiales).
    Origen: CFTC "Historical Special Announcements" y calendario de publicación
    de 2026, recogidos en la app auditada (terminal/data/publications.py).
-2. REGLA DE FESTIVOS: viernes de la semana del informe; si hay festivo federal
-   de martes a viernes, el siguiente día hábil. La regla reproduce las 6 fechas
-   aplazadas del calendario oficial de 2026 y los aplazamientos oficiales de
-   2020, 2021 y 2025 (ver tests/test_publicaciones.py).
+2. REGLA DE FESTIVOS: la más tardía de estas dos fechas:
+     a) viernes de la semana del informe; si hay festivo federal de martes a
+        viernes, el siguiente día hábil;
+     b) tercer día hábil federal posterior a la fecha del informe.
+   Los «festivos» incluyen los cierres de oficinas federales por orden ejecutiva
+   (Nochebuena, 26 de diciembre) y los días de luto nacional. La regla reproduce
+   las 6 fechas aplazadas del calendario oficial de 2026 y los aplazamientos
+   oficiales de 2014, 2020, 2021 y 2025 (ver tests/test_publicaciones.py).
 3. ESTIMACIÓN CONSERVADORA para antes del año 2000, cuando la CFTC publicaba
-   con menos frecuencia: +10 días (1990-1999) y +21 días (antes de 1990).
+   cada dos semanas o con menos frecuencia: +14 días (1990-1999) y +21 días
+   (antes de 1990).
 
 LIMITACIÓN DECLARADA: la CFTC no ofrece una lista descargable con la fecha real
 de publicación de cada informe de 1992 a 2025. Lo que no está en la tabla
@@ -53,7 +58,7 @@ OFICIAL_ESPECIAL = _tabla("""
 2025-12-02 2025-12-17
 2025-12-09 2025-12-19
 2025-12-16 2025-12-23
-2025-12-23 2025-12-29
+2025-12-23 2025-12-31
 2023-01-31 2023-02-24
 2023-02-07 2023-03-03
 2023-02-14 2023-03-08
@@ -89,6 +94,7 @@ OFICIAL_REGLA = _tabla("""
 2025-01-07 2025-01-13
 2021-06-15 2021-06-21
 2020-12-21 2020-12-28
+2014-12-23 2014-12-30
 """)
 
 # Informes corregidos por la CFTC: el dato actual no se conocía hasta la corrección.
@@ -99,15 +105,22 @@ REVISIONES_CONOCIDAS = [
         "001602 001612 002602 005602 007601 026603 043602 1170E1 054642 095741 13874A "
         "209742 025608 06665G 075651 076651 084691 088691 033661 073732 080732 083731".split())),
     (date(2019, 10, 15), date(2019, 10, 24), frozenset("002602 005602 007601 026603 135731".split())),
+    (date(2017, 3, 28), date(2017, 4, 4), frozenset(
+        "001602 002602 005602 020601 043602 044601 080732 098662 13874A".split())),
 ]
 
-# Cierres federales extraordinarios (días de luto nacional) que no salen de ninguna fórmula.
+# Cierres federales extraordinarios que no salen de ninguna fórmula: días de luto nacional
+# y cierres de oficinas por orden ejecutiva alrededor de Navidad. Añadir un día aquí solo
+# puede RETRASAR la disponibilidad de un informe (dirección conservadora).
 CIERRES_EXTRAORDINARIOS = {
     date(1994, 4, 27),   # Nixon
     date(2004, 6, 11),   # Reagan
     date(2007, 1, 2),    # Ford
     date(2018, 12, 5),   # G. H. W. Bush
     date(2025, 1, 9),    # Carter
+    date(2007, 12, 24), date(2008, 12, 26), date(2012, 12, 24), date(2014, 12, 26),
+    date(2018, 12, 24), date(2019, 12, 24), date(2020, 12, 24), date(2024, 12, 24),
+    date(2025, 12, 24), date(2025, 12, 26),
 }
 
 
@@ -165,16 +178,25 @@ def es_habil(d: date) -> bool:
     return d.weekday() < 5 and not es_festivo(d)
 
 
+def _tercer_habil(informe: date) -> date:
+    d, n = informe, 0
+    while n < 3:
+        d += timedelta(days=1)
+        n += es_habil(d)
+    return d
+
+
 def _regla_festivos(informe: date) -> date:
-    """Viernes de la semana del informe; con festivo de martes a viernes, siguiente día hábil."""
+    """La más tardía de: (a) viernes de la semana del informe o, con festivo de martes a
+    viernes, el siguiente día hábil; (b) tercer día hábil posterior al informe."""
     lunes = informe - timedelta(days=informe.weekday())
     viernes = lunes + timedelta(days=4)
-    if not any(es_festivo(lunes + timedelta(days=i)) for i in (1, 2, 3, 4)):
-        return viernes
-    d = viernes + timedelta(days=1)
-    while not es_habil(d):
-        d += timedelta(days=1)
-    return d
+    d = viernes
+    if any(es_festivo(lunes + timedelta(days=i)) for i in (1, 2, 3, 4)):
+        d = viernes + timedelta(days=1)
+        while not es_habil(d):
+            d += timedelta(days=1)
+    return max(d, _tercer_habil(informe))
 
 
 def publicacion(informe: date) -> tuple[date, datetime, str]:
@@ -190,7 +212,7 @@ def publicacion(informe: date) -> tuple[date, datetime, str]:
     elif informe >= INICIO_REGLA_VIERNES:
         pub, origen = informe + timedelta(days=7), "estimacion_conservadora"
     elif informe >= INICIO_QUINCENAL:
-        pub, origen = informe + timedelta(days=10), "estimacion_conservadora"
+        pub, origen = informe + timedelta(days=14), "estimacion_conservadora"
     else:
         pub, origen = informe + timedelta(days=21), "estimacion_conservadora"
     instante = datetime.combine(pub, HORA_PUBLICACION, NUEVA_YORK)

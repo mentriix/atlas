@@ -23,10 +23,15 @@ def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: d
     n, barras = int(reglas_val["periodo_roc"]), int(reglas_val["barras_normalizacion"])
     if activo is None or referencia is None or activo.empty or referencia.empty:
         return {"estado": "sin_datos", "motivo": "serie_no_disponible", "valor": None}
-    cruce = activo[["fecha", "cierre"]].merge(referencia[["fecha", "cierre"]], on="fecha", suffixes=("_a", "_r"))
+    cruce = (activo[["fecha", "cierre"]].drop_duplicates("fecha", keep="last")
+             .merge(referencia[["fecha", "cierre"]].drop_duplicates("fecha", keep="last"),
+                    on="fecha", suffixes=("_a", "_r")))
     cruce = cruce.sort_values("fecha").reset_index(drop=True)
     if len(cruce) < n + barras:
         return {"estado": "sin_datos", "motivo": "barras_insuficientes", "valor": None}
+    tramo = cruce.tail(n + barras)
+    if not ((tramo["cierre_a"] > 0) & (tramo["cierre_r"] > 0)).all():
+        return {"estado": "sin_datos", "motivo": "precio_no_positivo", "valor": None}
     ultima_activo, ultima_comun = activo["fecha"].iloc[-1], cruce["fecha"].iloc[-1]
     if (ultima_activo - ultima_comun).days > int(reglas_val["desfase_max_dias"]):
         return {"estado": "sin_datos", "motivo": "referencia_atrasada", "valor": None,
@@ -55,10 +60,11 @@ def _lectura(valor: float | None, reglas_val: dict) -> str | None:
 
 
 def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str, dict],
-             corte: date, reglas_val: dict) -> dict:
+             corte: date, reglas_val: dict, max_dias_sin_precio: int | None = None) -> dict:
     """Valoración del activo frente a todas las referencias, vista en la fecha de corte.
 
     referencias: {clave: {"nombre": str, "datos": DataFrame | None, "activo_propio": id | None}}
+    max_dias_sin_precio: si la última barra del activo es más antigua, "sin_datos" (precios_atrasados).
     """
     salida = {"estado": "sin_datos", "direccion": None, "vota": False, "componentes": {}}
     if activo is None or activo.empty:
@@ -67,6 +73,9 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
     if activo.empty:
         return salida
     salida["precio_hasta"] = str(activo["fecha"].iloc[-1])
+    if max_dias_sin_precio is not None and (corte - activo["fecha"].iloc[-1]).days > max_dias_sin_precio:
+        salida["motivo"] = "precios_atrasados"
+        return salida
     infra, sobre = [], []
     for clave, ref in referencias.items():
         regla = (reglas_val.get("referencias") or {}).get(clave, {"vota": False})

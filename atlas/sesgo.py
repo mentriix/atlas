@@ -7,9 +7,9 @@ Flujo
        - COT:  informes publicados <= corte
        - precios: barras con fecha < fecha de corte
        - casos: solo los que ya habían terminado
-     Si falta un dato, el factor queda en "sin_datos" y no vota. Nada se inventa.
+     Si falta un dato o está atrasado, el factor queda en "sin_datos" y no vota. Nada se inventa.
 
-El resultado es un diccionario pequeño (pocos KB) listo para volcar a JSON.
+El resultado es un diccionario pequeño listo para volcar a JSON.
 """
 from __future__ import annotations
 
@@ -25,10 +25,13 @@ from .calculo.cot_indice import lectura_actual, tabla_indices
 from .config import Activo, Catalogo, cargar_catalogo, cargar_reglas
 from .datos import cot as datos_cot
 from .datos import precios as datos_precios
+from .datos.publicaciones import publicacion
 
 NUEVA_YORK = ZoneInfo("America/New_York")
 NOMBRE = {1: "ALCISTA", -1: "BAJISTA", 0: "NEUTRAL"}
 SIGNO = {"alcista": 1, "bajista": -1}
+CONTRARIO = {"alcista": "bajista", "bajista": "alcista", "ALCISTA": "BAJISTA", "BAJISTA": "ALCISTA"}
+SIN_AJUSTE = "futuro_continuo_sin_ajuste_de_roll"
 
 
 @dataclass
@@ -40,6 +43,8 @@ class DatosActivo:
     ohlc: pd.DataFrame | None         # serie `precio` (futuro)
     cierres: pd.DataFrame | None      # serie para estacionalidad y casos
     referencias: dict                 # {clave: {nombre, datos, activo_propio}}
+    calidad_precio: str | None = None
+    calidad_cierres: str | None = None
 
 
 _CACHE_REFERENCIAS: dict[str, dict] = {}
@@ -66,7 +71,9 @@ def cargar_datos(activo: Activo, catalogo: Catalogo | None = None, reglas: dict 
         tabla = tabla_indices(cot, reglas["cot"])
         if cierres is not None and not cierres.empty:
             casos = construir_casos(tabla, cierres, reglas)
-    return DatosActivo(activo, cot, tabla, casos, ohlc, cierres, cargar_referencias(catalogo))
+    return DatosActivo(activo, cot, tabla, casos, ohlc, cierres, cargar_referencias(catalogo),
+                       calidad_precio=datos_precios.calidad(activo.precio)["calidad"],
+                       calidad_cierres=datos_precios.calidad(activo.serie_cierres)["calidad"])
 
 
 def instante_de_corte(fecha: str | date | None) -> tuple[datetime, date]:
@@ -82,26 +89,40 @@ def instante_de_corte(fecha: str | date | None) -> tuple[datetime, date]:
     return datetime(d.year, d.month, d.day, tzinfo=timezone.utc), d
 
 
+def informe_esperado(corte_dt: datetime) -> date | None:
+    """Martes del último informe que el calendario de la CFTC da por publicado en `corte_dt`."""
+    d = corte_dt.date()
+    for _ in range(120):
+        if d.weekday() == 1 and publicacion(d)[1] <= corte_dt:
+            return d
+        d -= timedelta(days=1)
+    return None
+
+
 # ----------------------------------------------------------------------------- factores
 def _factor_cot(datos: DatosActivo, corte_dt: datetime, corte: date, reglas: dict) -> dict:
+    nada = {"direccion": None, "vota": False, "reforzado": False, "casos": []}
     if datos.cot is None or datos.tabla is None:
-        return {"estado": "sin_datos", "direccion": None, "vota": False, "motivo": "cot_no_descargado"}
+        return {**nada, "estado": "sin_datos", "motivo": "cot_no_descargado"}
     visible = datos_cot.a_fecha(datos.cot, corte_dt)
     if visible.empty:
-        return {"estado": "sin_datos", "direccion": None, "vota": False, "motivo": "sin_informes_publicados"}
+        return {**nada, "estado": "sin_datos", "motivo": "sin_informes_publicados"}
     lectura = lectura_actual(visible, reglas["cot"])
+    salida = {**nada, "lectura": lectura}
+    esperado = informe_esperado(corte_dt)
+    margen = timedelta(days=int(reglas["frescura"]["tolerancia_informe_dias"]))
+    if esperado is not None and visible["fecha_informe"].iloc[-1] < esperado - margen:
+        return {**salida, "estado": "sin_datos", "motivo": "cot_atrasado", "informe_esperado": str(esperado)}
     tabla = datos.tabla[datos.tabla["disponible_utc"] <= pd.Timestamp(corte_dt)].reset_index(drop=True)
     if datos.casos is None:
-        senales, motivo_casos = [], "sin_precios_para_medir_casos"
-    else:
-        senales, motivo_casos = senales_actuales(tabla, datos.casos, corte, reglas), None
+        return {**salida, "estado": "sin_datos", "motivo": "sin_precios_para_medir_casos"}
+    if _atrasado(datos.cierres, corte, reglas["frescura"]["max_dias_sin_cierres"]):
+        return {**salida, "estado": "sin_datos", "motivo": "cierres_atrasados"}
+    senales = senales_actuales(tabla, datos.casos, corte, reglas)
     cuentan = [s for s in senales if s["cuenta"]]
     direcciones = {s["direccion"] for s in cuentan}
-    grupos = {s["grupo"] for s in cuentan}
-    salida = {"lectura": lectura, "casos": senales, "direccion": None, "vota": False, "reforzado": False}
-    if motivo_casos:
-        salida.update(estado="sin_datos", motivo=motivo_casos)
-    elif not senales:
+    salida["casos"] = senales
+    if not senales:
         salida["estado"] = "sin_extremo"
     elif not cuentan:
         salida["estado"] = "sin_evidencia_valida"
@@ -109,29 +130,56 @@ def _factor_cot(datos: DatosActivo, corte_dt: datetime, corte: date, reglas: dic
         salida["estado"] = "conflicto"
     else:
         salida.update(estado="con_evidencia", direccion=direcciones.pop(), vota=True,
-                      reforzado=len(grupos) > 1)
+                      reforzado=len({s["grupo"] for s in cuentan}) > 1)
     return salida
+
+
+def _atrasado(serie: pd.DataFrame | None, corte: date, max_dias: int) -> bool:
+    if serie is None or serie.empty:
+        return True
+    previas = serie[serie["fecha"] < corte]
+    return previas.empty or (corte - previas["fecha"].iloc[-1]).days > int(max_dias)
 
 
 def _factor_estacional(datos: DatosActivo, corte: date, reglas: dict,
                        desde: date | None = None, hasta: date | None = None) -> dict:
     desde = desde or corte
     hasta = hasta or desde + timedelta(days=int(reglas["estacionalidad"]["ventana_dias"]))
+    base = {"desde": str(desde), "hasta": str(hasta), "estado": "sin_datos", "direccion": None, "vota": False}
     if datos.cierres is None or datos.cierres.empty:
-        return {"desde": str(desde), "hasta": str(hasta), "estado": "sin_datos", "direccion": None, "vota": False}
-    return estacional.analizar(datos.cierres, desde, hasta, corte, reglas["estacionalidad"])
+        return base
+    if _atrasado(datos.cierres, corte, reglas["frescura"]["max_dias_sin_cierres"]):
+        return {**base, "motivo": "cierres_atrasados"}
+    r = estacional.analizar(datos.cierres, desde, hasta, corte, reglas["estacionalidad"])
+    if (r.get("vota") and datos.calidad_cierres == SIN_AJUSTE
+            and not reglas["estacionalidad"].get("vota_sin_ajuste_de_roll", False)):
+        r.update(estado="sin_ajuste_de_roll", vota=False)
+    return r
 
 
 def _factor_valoracion(datos: DatosActivo, corte: date, reglas: dict) -> dict:
-    return valoracion.analizar(datos.activo.id, datos.ohlc, datos.referencias, corte, reglas["valoracion"])
+    return valoracion.analizar(datos.activo.id, datos.ohlc, datos.referencias, corte, reglas["valoracion"],
+                               max_dias_sin_precio=int(reglas["frescura"]["max_dias_sin_precio"]))
 
 
 # ----------------------------------------------------------------------------- textos de evidencia
-def _texto_caso(s: dict) -> str:
-    quien = {"commercials": "Commercials", "minoristas": "Minoristas"}[s["grupo"]]
-    return (f"{quien} en extremo {s['extremo']} en {s['ventana']} (índice {s['indice']}): "
-            f"{s['casos']} casos, {s['acierto'] * 100:.0f} % de acierto y {s['mov_medio'] * 100:+.2f} % de media "
-            f"a {s['horizonte']} (señal del {s['senal_desde']}, vence el {s['vence']})")
+def _evidencias_cot(casos: list[dict]) -> list[tuple[int, dict]]:
+    """Una evidencia por grupo y ventana, con sus horizontes válidos y vigentes."""
+    grupos: dict[tuple, list] = {}
+    for s in casos:
+        if s["cuenta"]:
+            grupos.setdefault((s["grupo"], s["ventana"]), []).append(s)
+    salida = []
+    for (grupo, ventana), lista in grupos.items():
+        s0 = lista[0]
+        quien = {"commercials": "Commercials", "minoristas": "Minoristas"}[grupo]
+        detalle = "; ".join(f"a {s['horizonte']}: {s['casos']} casos, {s['acierto'] * 100:.0f} % de acierto, "
+                            f"{s['mov_medio'] * 100:+.2f} % de media (vence el {s['vence']})" for s in lista)
+        salida.append((SIGNO[s0["direccion"]], {
+            "factor": "cot", "direccion": s0["direccion"],
+            "texto": f"{quien} en extremo {s0['extremo']} en {ventana} (índice {s0['indice']}, "
+                     f"señal del {min(s['senal_desde'] for s in lista)}) -> {detalle}"}))
+    return salida
 
 
 def _texto_estacional(e: dict) -> str:
@@ -159,21 +207,23 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
     if est.get("vota"):
         factores["estacionalidad"] = (SIGNO[est["direccion"]], pesos["estacionalidad"])
     peso_div = reglas["divergencias"].get("peso", 0)
-    for tipo in ("alcista", "bajista"):
-        d = div.get(tipo)
-        if peso_div and d and d.get("estado") == "vigente":
-            s0, p0 = factores.get("divergencia", (0, 0))
-            factores["divergencia"] = (SIGNO[tipo], peso_div) if not s0 else (s0, p0)
+    vigentes = [t for t in ("alcista", "bajista") if (div.get(t) or {}).get("estado") == "vigente"]
+    if peso_div and len(vigentes) == 1:           # con las dos a la vez se anulan: no puntúa ninguna
+        factores["divergencia"] = (SIGNO[vigentes[0]], peso_div)
 
-    puntuacion = sum(s * p for s, p in factores.values())
     anclas = {n: factores[n][0] for n in rs["anclas"] if n in factores}
+    # [regla] una estacionalidad contraria a las anclas puede restar o no
+    if ("estacionalidad" in factores and anclas and not rs.get("estacionalidad_puede_restar", True)
+            and factores["estacionalidad"][0] not in anclas.values()):
+        factores["estacionalidad"] = (factores["estacionalidad"][0], 0)
+    puntuacion = sum(s * p for s, p in factores.values())
     motivo = None
     if not anclas:
         signo, motivo = 0, ("la_estacionalidad_nunca_decide_sola" if "estacionalidad" in factores
                             else "sin_evidencia")
     elif len(set(anclas.values())) > 1 and rs.get("conflicto_anclas_neutral", True):
         signo, motivo = 0, "cot_y_valoracion_se_contradicen"
-    elif abs(puntuacion) < rs["minimo_para_sesgo"]:
+    elif puntuacion == 0 or abs(puntuacion) < rs["minimo_para_sesgo"]:
         signo, motivo = 0, "puntuacion_insuficiente"
     else:
         signo = 1 if puntuacion > 0 else -1
@@ -185,64 +235,76 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
 
     fuerza = None
     if signo:
+        fuerza = "debil"
         for nombre in ("fuerte", "moderado", "debil"):
             if abs(puntuacion) >= rs["fuerza"][nombre]:
                 fuerza = nombre
                 break
 
-    # Evidencias: a favor / en contra respecto a la dirección que marcan las anclas o la puntuación
+    # Evidencias: a favor / en contra respecto al sesgo; si es NEUTRAL, respecto a la dirección
+    # que marcan la puntuación o las anclas. Sin ninguna dirección clara no se clasifican.
     referencia = signo or (1 if puntuacion > 0 else -1 if puntuacion < 0 else 0)
-    if not referencia and anclas:
+    if not referencia and len(set(anclas.values())) == 1:
         referencia = next(iter(anclas.values()))
-    a_favor, en_contra, avisos = [], [], []
-
-    def anotar(sig: int, item: dict):
-        (a_favor if sig == referencia or referencia == 0 else en_contra).append(item)
-
-    for s in cot.get("casos", []):
-        if s["cuenta"]:
-            anotar(SIGNO[s["direccion"]], {"factor": "cot", "direccion": s["direccion"], "texto": _texto_caso(s)})
+    todas = list(_evidencias_cot(cot.get("casos", [])))
     if est.get("vota"):
-        anotar(SIGNO[est["direccion"]], {"factor": "estacionalidad", "direccion": est["direccion"],
-                                         "texto": _texto_estacional(est)})
+        todas.append((SIGNO[est["direccion"]], {"factor": "estacionalidad", "direccion": est["direccion"],
+                                                "texto": _texto_estacional(est)}))
     if val.get("vota"):
-        anotar(SIGNO[val["direccion"]], {"factor": "valoracion", "direccion": val["direccion"],
-                                         "texto": _texto_valoracion(val)})
+        todas.append((SIGNO[val["direccion"]], {"factor": "valoracion", "direccion": val["direccion"],
+                                                "texto": _texto_valoracion(val)}))
+    if "divergencia" in factores:
+        d = div[vigentes[0]]
+        todas.append((SIGNO[vigentes[0]], {"factor": "divergencia", "direccion": vigentes[0],
+                                           "texto": f"Divergencia {vigentes[0]} de los fondos entre el "
+                                                    f"{d['giro_1']['fecha']} y el {d['giro_2']['fecha']}"}))
+    a_favor = [e for s, e in todas if referencia and s == referencia]
+    en_contra = [e for s, e in todas if referencia and s != referencia]
+    sin_clasificar = [e for s, e in todas if not referencia]
 
     # Avisos: lo que conviene saber pero no puntúa
-    for tipo in ("alcista", "bajista"):
-        d = div.get(tipo)
-        if d and d.get("estado") == "vigente":
-            contra = referencia and SIGNO[tipo] != referencia
-            avisos.append(f"Divergencia {tipo} de los fondos entre el {d['giro_1']['fecha']} y el {d['giro_2']['fecha']}"
-                          + (" (en contra del sesgo: es un aviso, no cancela)" if contra else ""))
+    avisos = []
+    for tipo in vigentes:
+        d = div[tipo]
+        if "divergencia" in factores:
+            continue
+        contra = referencia and SIGNO[tipo] != referencia
+        avisos.append(f"Divergencia {tipo} de los fondos entre el {d['giro_1']['fecha']} y el {d['giro_2']['fecha']}"
+                      + (" (en contra del sesgo: es un aviso, no cancela)" if contra else ""))
     if cot.get("estado") == "conflicto":
         avisos.append("COT en conflicto: hay estadísticas válidas en las dos direcciones; el COT no vota")
+    con_evidencia = {(c["grupo"], c["extremo"]) for c in cot.get("casos", []) if c["cuenta"]}
     descartes: dict[tuple, list] = {}
     for s in cot.get("casos", []):
-        if not s["cuenta"]:
+        if not s["cuenta"] and (s["grupo"], s["extremo"]) not in con_evidencia:
             descartes.setdefault((s["grupo"], s["extremo"], s["direccion"]), []).append(s)
     for (g, ext, direc), lista in descartes.items():
-        if any(c["cuenta"] and c["grupo"] == g for c in cot.get("casos", [])):
-            continue
         caducadas = sum(1 for c in lista if c["caducada"])
         avisos.append(f"{g.capitalize()} en extremo {ext} ({direc}) en {len({c['ventana'] for c in lista})} ventana(s), "
                       f"pero ninguna estadística pasa los filtros o sigue vigente"
                       + (f" ({caducadas} caducadas)" if caducadas else "") + ": no cuenta")
     if est.get("estado") in ("fragil", "contradictoria", "anulada"):
         avisos.append(f"Estacionalidad {est.get('direccion')} {est['estado']}: se ignora")
+    if est.get("estado") == "sin_ajuste_de_roll":
+        avisos.append("Estacionalidad calculada sobre un futuro continuo sin ajuste de roll: no vota")
     if val.get("estado") == "conflicto":
         avisos.append("Valoración en conflicto entre referencias: no vota")
+    explicacion = {"cot_no_descargado": "ejecuta `atlas actualizar`",
+                   "cot_atrasado": "falta el último informe publicado; ejecuta `atlas actualizar`",
+                   "precios_atrasados": "precios atrasados respecto a la fecha de corte; ejecuta `atlas actualizar`",
+                   "cierres_atrasados": "precios atrasados respecto a la fecha de corte; ejecuta `atlas actualizar`"}
     for nombre, f in (("COT", cot), ("estacionalidad", est), ("valoración", val)):
         if f.get("estado") == "sin_datos":
-            avisos.append(f"Sin datos de {nombre}: no vota")
+            extra = explicacion.get(f.get("motivo"))
+            avisos.append(f"Sin datos de {nombre}: no vota" + (f" ({extra})" if extra else ""))
 
     return {"sesgo": NOMBRE[signo], "fuerza": fuerza, "puntuacion": puntuacion, "motivo_neutral": motivo,
             "sesgo_sin_restriccion": sin_restriccion,
             "evidencias_respecto_a": {1: "alcista", -1: "bajista", 0: None}[referencia],
             "factores": {n: {"direccion": "alcista" if s > 0 else "bajista", "puntos": s * p}
                          for n, (s, p) in factores.items()},
-            "evidencias_a_favor": a_favor, "evidencias_en_contra": en_contra, "avisos": avisos}
+            "evidencias_a_favor": a_favor, "evidencias_en_contra": en_contra,
+            "evidencias_sin_clasificar": sin_clasificar, "avisos": avisos}
 
 
 # ----------------------------------------------------------------------------- salida
@@ -259,16 +321,43 @@ def _resumen_cot(cot: dict) -> dict:
             "extremos": {w: v["extremo"] for w, v in g["ventanas"].items() if v["extremo"]},
             "ventanas_en_extremo": g["ventanas_en_extremo"],
         }
-    claves = ("grupo", "ventana", "extremo", "indice", "direccion", "senal_desde", "semanas_en_extremo",
+    claves = ("grupo", "ventana", "extremo", "direccion", "senal_desde", "semanas_en_extremo",
               "horizonte", "vence", "casos", "acierto", "mov_medio", "valida", "caducada", "cuenta", "motivo")
-    return {"estado": cot["estado"], "direccion": cot["direccion"], "reforzado": cot["reforzado"],
-            "informe": lec["informe"], "publicado": lec["publicado"],
-            "origen_publicacion": lec["origen_publicacion"], "grupos": grupos,
-            "casos": [{k: s.get(k) for k in claves} for s in cot["casos"]]}
+    salida = {"estado": cot["estado"], "direccion": cot["direccion"], "reforzado": cot["reforzado"],
+              "informe": lec["informe"], "publicado": lec["publicado"],
+              "origen_publicacion": lec["origen_publicacion"], "grupos": grupos,
+              "casos": [{k: s.get(k) for k in claves} for s in cot["casos"]]}
+    for k in ("motivo", "informe_esperado"):
+        if cot.get(k):
+            salida[k] = cot[k]
+    return salida
 
 
-def _invertir(texto: str) -> str:
-    return {"ALCISTA": "BAJISTA", "BAJISTA": "ALCISTA"}.get(texto, texto)
+def _resumen_estacional(est: dict) -> dict:
+    salida = dict(est)
+    anios = salida.pop("anios_usados", None)
+    if anios:
+        salida["anios_usados"] = f"{anios[0]}-{anios[-1]}"
+    return salida
+
+
+def _invertir_salida(salida: dict, solicitado: str, id_futuro: str) -> None:
+    """Da la vuelta a todo lo que expresa dirección para un par que va al revés que el futuro."""
+    salida["sesgo_del_futuro"] = salida["sesgo"]
+    salida["puntuacion_del_futuro"] = salida["puntuacion"]
+    salida["sesgo"] = CONTRARIO.get(salida["sesgo"], salida["sesgo"])
+    salida["puntuacion"] = -salida["puntuacion"]
+    if salida.get("evidencias_respecto_a"):
+        salida["evidencias_respecto_a"] = CONTRARIO[salida["evidencias_respecto_a"]]
+    salida["factores"] = {n: {"direccion": CONTRARIO[f["direccion"]], "puntos": -f["puntos"]}
+                          for n, f in salida["factores"].items()}
+    for lista in ("evidencias_a_favor", "evidencias_en_contra", "evidencias_sin_clasificar"):
+        salida[lista] = [{**e, "direccion": CONTRARIO[e["direccion"]],
+                          "texto": f"[sobre el futuro {id_futuro}] {e['texto']}"} for e in salida[lista]]
+    salida["par_invertido"] = (
+        f"{solicitado} va al revés que el futuro {id_futuro}. Ya están invertidos para {solicitado}: sesgo, "
+        f"puntuación, factores y la dirección de cada evidencia. Los textos de las evidencias, los avisos y los "
+        f"bloques cot, estacionalidad, valoracion y divergencia_fondos describen el FUTURO {id_futuro}.")
 
 
 def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict | None = None,
@@ -282,7 +371,10 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     est = _factor_estacional(datos, corte, reglas, desde, hasta)
     val = _factor_valoracion(datos, corte, reglas)
     visible = datos_cot.a_fecha(datos.cot, corte_dt) if datos.cot is not None else None
-    div = divergencias.analizar(datos.ohlc, visible, corte, reglas["divergencias"])
+    if _atrasado(datos.ohlc, corte, reglas["frescura"]["max_dias_sin_precio"]) or cot.get("motivo") == "cot_atrasado":
+        div = {"estado": "sin_datos", "alcista": None, "bajista": None}
+    else:
+        div = divergencias.analizar(datos.ohlc, visible, corte, reglas["divergencias"])
     comb = combinar(cot, est, val, div, a.grupo, reglas)
 
     ohlc = datos.ohlc[datos.ohlc["fecha"] < corte] if datos.ohlc is not None else None
@@ -297,19 +389,21 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
         "evidencias_respecto_a": comb["evidencias_respecto_a"],
         "evidencias_a_favor": comb["evidencias_a_favor"],
         "evidencias_en_contra": comb["evidencias_en_contra"],
+        "evidencias_sin_clasificar": comb["evidencias_sin_clasificar"],
         "avisos": comb["avisos"],
         "datos": {
             "cot_informe": cot.get("lectura", {}).get("informe"),
             "cot_publicado": cot.get("lectura", {}).get("publicado"),
             "precio_hasta": str(ohlc["fecha"].iloc[-1]) if ohlc is not None and not ohlc.empty else None,
             "precio_fuente": a.precio.clave,
+            "calidad_precio": datos.calidad_precio,
             "cierres_hasta": str(cierres["fecha"].iloc[-1]) if cierres is not None and not cierres.empty else None,
             "cierres_fuente": a.serie_cierres.clave,
-            "calidad_precio": datos_precios.calidad(a.precio).get("calidad"),
+            "calidad_cierres": datos.calidad_cierres,
         },
         "cot": _resumen_cot(cot),
         "divergencia_fondos": div,
-        "estacionalidad": est,
+        "estacionalidad": _resumen_estacional(est),
         "valoracion": val,
         "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
     }
@@ -318,10 +412,7 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     if a.nota:
         salida["nota_activo"] = a.nota
     if invertido:
-        salida["sesgo_del_futuro"] = salida["sesgo"]
-        salida["sesgo"] = _invertir(salida["sesgo"])
-        salida["par_invertido"] = (f"{solicitado} va al revés que el futuro {a.id}: el sesgo mostrado ya está "
-                                   f"invertido para {solicitado}; las evidencias se describen sobre el futuro.")
+        _invertir_salida(salida, solicitado or a.id, a.id)
     return salida
 
 

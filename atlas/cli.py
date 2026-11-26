@@ -6,6 +6,8 @@
     atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
     atlas probar [ACTIVO ...] [--desde 2012-01-01] [--paso 28]
     atlas activos
+
+Códigos de salida: 0 correcto; 1 hubo errores de datos; 2 petición no válida.
 """
 from __future__ import annotations
 
@@ -15,14 +17,46 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from .config import cargar_catalogo, cargar_reglas
+from .config import ActivoDesconocido, ReglasNoValidas, cargar_catalogo, cargar_reglas
+
+GRUPOS = ("divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto")
 
 
-def _imprimir(obj) -> None:
+class PeticionNoValida(ValueError):
+    pass
+
+
+def _imprimir(obj, ascii_: bool | None = None) -> None:
+    """JSON por la salida estándar.
+
+    En una terminal se escribe en UTF-8 legible. Si la salida va a un archivo o a otra
+    orden (tubería), los caracteres no ASCII se escapan (\\u00ed): así ningún intérprete de
+    órdenes de Windows puede estropear los acentos y cualquier lector de JSON los recupera.
+    """
+    if ascii_ is None:
+        ascii_ = not sys.stdout.isatty()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    json.dump(obj, sys.stdout, ensure_ascii=False, indent=2, default=str)
+    json.dump(obj, sys.stdout, ensure_ascii=ascii_, indent=2, default=str, allow_nan=False)
     sys.stdout.write("\n")
+
+
+def _fecha(texto: str | None, nombre: str) -> date | None:
+    if texto is None:
+        return None
+    try:
+        return date.fromisoformat(texto)
+    except ValueError:
+        raise PeticionNoValida(f"--{nombre} debe tener el formato AAAA-MM-DD (recibido: {texto!r})") from None
+
+
+def _seguro(funcion, etiqueta):
+    def envoltura(x):
+        try:
+            return funcion(x)
+        except Exception as exc:                  # un fallo no tumba el resto de la actualización
+            return {"estado": "error", "detalle": f"{type(exc).__name__}: {exc}"[:200]}
+    return envoltura
 
 
 def cmd_actualizar(args) -> int:
@@ -35,8 +69,8 @@ def cmd_actualizar(args) -> int:
         claves |= {f"{r['serie'].proveedor}:{r['serie'].simbolo}" for r in cat.referencias_valoracion.values()}
         series = [s for s in series if f"{s.proveedor}:{s.simbolo}" in claves]
     with ThreadPoolExecutor(max_workers=4) as ex:
-        res_cot = dict(zip([a.id for a in activos], ex.map(cot.actualizar, activos)))
-        res_px = dict(zip([s.clave for s in series], ex.map(precios.actualizar, series)))
+        res_cot = dict(zip([a.id for a in activos], ex.map(_seguro(cot.actualizar, "cot"), activos)))
+        res_px = dict(zip([s.clave for s in series], ex.map(_seguro(precios.actualizar, "precios"), series)))
     errores = [k for k, v in {**res_cot, **res_px}.items() if v.get("estado") != "ok"]
     _imprimir({"cot": res_cot, "precios": res_px, "errores": errores})
     return 1 if errores else 0
@@ -52,28 +86,38 @@ def cmd_activos(args) -> int:
 
 def cmd_sesgo(args) -> int:
     from .sesgo import sesgo_de
+    _fecha(args.fecha, "fecha")
     _imprimir(sesgo_de(args.activo, args.fecha))
     return 0
 
 
 def cmd_escanear(args) -> int:
     from .sesgo import calcular, cargar_datos, fila_resumen, instante_de_corte
+    _fecha(args.fecha, "fecha")
+    if args.grupo and args.grupo not in GRUPOS:
+        raise PeticionNoValida(f"--grupo debe ser uno de: {', '.join(GRUPOS)}")
     cat, reglas = cargar_catalogo(), cargar_reglas()
     filas, errores = [], {}
     for a in cat.activos:
         if args.grupo and a.grupo != args.grupo:
             continue
         try:
-            filas.append(fila_resumen(calcular(cargar_datos(a, cat, reglas), args.fecha, reglas)))
+            fila = fila_resumen(calcular(cargar_datos(a, cat, reglas), args.fecha, reglas))
+            if a.alias_invertidos:
+                fila["pares_invertidos"] = list(a.alias_invertidos)
+            filas.append(fila)
         except Exception as exc:                      # un activo roto no tumba el escaneo
             errores[a.id] = f"{type(exc).__name__}: {exc}"[:200]
     orden_fuerza = {"fuerte": 0, "moderado": 1, "debil": 2, None: 3}
     filas.sort(key=lambda f: (f["sesgo"] == "NEUTRAL", orden_fuerza[f["fuerza"]], -abs(f["puntuacion"]), f["activo"]))
     _, corte = instante_de_corte(args.fecha)
-    _imprimir({"fecha_corte": str(corte), "reglas": reglas.get("version"),
-               "con_sesgo": sum(f["sesgo"] != "NEUTRAL" for f in filas), "total": len(filas),
-               "activos": filas, "errores": errores})
-    return 0
+    salida = {"fecha_corte": str(corte), "reglas": reglas.get("version"),
+              "con_sesgo": sum(f["sesgo"] != "NEUTRAL" for f in filas), "total": len(filas),
+              "activos": filas, "errores": errores}
+    if filas and all(f["cot_informe"] is None and f["precio_hasta"] is None for f in filas):
+        salida["aviso"] = "La caché de datos está vacía: ejecuta `atlas actualizar`."
+    _imprimir(salida)
+    return 1 if errores else 0
 
 
 def cmd_estacional(args) -> int:
@@ -81,31 +125,46 @@ def cmd_estacional(args) -> int:
 
     from .calculo import estacional
     from .datos import precios
-    from .sesgo import instante_de_corte
+    from .sesgo import CONTRARIO, instante_de_corte
     cat, reglas = cargar_catalogo(), cargar_reglas()
-    activo, _ = cat.resolver(args.activo)
+    activo, invertido = cat.resolver(args.activo)
+    _fecha(args.fecha, "fecha")
     _, corte = instante_de_corte(args.fecha)
-    desde = date.fromisoformat(args.desde) if args.desde else corte
-    hasta = (date.fromisoformat(args.hasta) if args.hasta
-             else desde + timedelta(days=int(reglas["estacionalidad"]["ventana_dias"])))
+    desde = _fecha(args.desde, "desde") or corte
+    hasta = _fecha(args.hasta, "hasta") or desde + timedelta(days=int(reglas["estacionalidad"]["ventana_dias"]))
+    if hasta <= desde:
+        raise PeticionNoValida("--hasta debe ser posterior a --desde")
     cierres = precios.cargar(activo.serie_cierres, cat)
     if cierres is None:
-        _imprimir({"activo": activo.id, "estado": "sin_datos", "motivo": "precios_no_descargados"})
+        _imprimir({"activo": activo.id, "estado": "sin_datos",
+                   "motivo": "precios_no_descargados: ejecuta `atlas actualizar`"})
         return 1
     r = estacional.analizar(cierres, desde, hasta, corte, reglas["estacionalidad"])
     visibles = cierres[cierres["fecha"] < corte]
     fechas = np.array(visibles["fecha"].tolist(), dtype="datetime64[D]")
-    anios = [desde.year - k for k in range(1, int(reglas["estacionalidad"]["principal"]) + 1)]
+    anios = estacional.anios_terminados(desde, hasta, corte, int(reglas["estacionalidad"]["principal"]))
     por_anio = estacional.retornos_ventana(fechas, visibles["cierre"].to_numpy(), desde, hasta, anios, corte,
                                            reglas["estacionalidad"]["tolerancia_dias"])
-    _imprimir({"activo": activo.id, "nombre": activo.nombre, "serie": activo.serie_cierres.clave,
-               "fecha_corte": str(corte), **r,
-               "retorno_por_anio": {str(a): round(v, 5) for a, v in sorted(por_anio.items())}})
+    salida = {"activo": activo.id, "nombre": activo.nombre, "solicitado": args.activo.upper(),
+              "serie": activo.serie_cierres.clave, "calidad_serie": precios.calidad(activo.serie_cierres)["calidad"],
+              "fecha_corte": str(corte), **r,
+              "retorno_por_anio": {str(a): round(v, 5) for a, v in sorted(por_anio.items())}}
+    if invertido:
+        salida["direccion_del_par"] = CONTRARIO.get(r.get("direccion"))
+        salida["par_invertido"] = (f"{args.activo.upper()} va al revés que el futuro {activo.id}: todo lo anterior "
+                                   f"(dirección, años, medias y retornos) describe el futuro {activo.id}; "
+                                   f"`direccion_del_par` es la dirección para {args.activo.upper()}.")
+    _imprimir(salida)
     return 0
 
 
 def cmd_probar(args) -> int:
     from .backtest import probar
+    if args.paso is not None and args.paso < 1:
+        raise PeticionNoValida("--paso debe ser un número de días mayor que 0")
+    desde, hasta = _fecha(args.desde, "desde"), _fecha(args.hasta, "hasta")
+    if desde and hasta and hasta < desde:
+        raise PeticionNoValida("--hasta debe ser posterior a --desde")
     _imprimir(probar(args.activos or None, desde=args.desde, hasta=args.hasta, paso_dias=args.paso))
     return 0
 
@@ -125,7 +184,7 @@ def construir_parser() -> argparse.ArgumentParser:
 
     a = sub.add_parser("escanear", help="todos los activos, ordenados por fuerza del sesgo")
     a.add_argument("--fecha", help="AAAA-MM-DD")
-    a.add_argument("--grupo", help="divisas | metales | energia | indices | bonos | agricolas | cripto")
+    a.add_argument("--grupo", help=" | ".join(GRUPOS))
     a.set_defaults(func=cmd_escanear)
 
     a = sub.add_parser("estacional", help="estacionalidad de una ventana concreta")
@@ -151,10 +210,10 @@ def main(argv: list[str] | None = None) -> int:
     args = construir_parser().parse_args(argv)
     try:
         return args.func(args)
-    except KeyError as exc:
+    except ActivoDesconocido as exc:
         _imprimir({"error": str(exc).strip("'\"")})
         return 2
-    except ValueError as exc:
+    except (PeticionNoValida, ReglasNoValidas) as exc:
         _imprimir({"error": str(exc)})
         return 2
 

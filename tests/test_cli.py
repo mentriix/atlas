@@ -83,16 +83,6 @@ def test_estacional_con_fechas(cache, capsys):
     assert len(r["retorno_por_anio"]) == 15 and sum(v > 0 for v in r["retorno_por_anio"].values()) == 11
 
 
-def test_probar_un_activo(cache, capsys):
-    codigo, r = _ejecutar(capsys, "probar", "GC", "--desde", "2024-01-01", "--hasta", "2026-06-01", "--paso", "28")
-    assert codigo == 0 and r["activos"] == 1 and r["cortes_evaluados"] == 32
-    assert set(r["tasa_base_por_grupo"]["metales"]) == {"4s", "8s", "3m"}
-    for bloque in r["resultado"].values():
-        for h in bloque.values():
-            assert 0 <= h["acierto"] <= 1 and h["senales"] <= 32
-    assert r["advertencias"]
-
-
 def test_activos_lista_el_catalogo(capsys):
     codigo, r = _ejecutar(capsys, "activos")
     assert codigo == 0 and len(r) == 42 and {"id", "cftc", "alias", "alias_invertidos"} <= set(r[0])

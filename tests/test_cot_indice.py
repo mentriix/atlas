@@ -10,7 +10,7 @@ from atlas.calculo.cot_indice import lectura_actual, tabla_indices
 from atlas.config import cargar_reglas
 from atlas.datos.cot import CAMPOS_SOCRATA, a_fecha, normalizar
 
-from .conftest import FIXTURES, cot_fixture, cot_oficial
+from .conftest import FIXTURES, cot_combinado, cot_combinado_df
 
 REGLAS = cargar_reglas()
 GRUPO = {"Commercial": "commercials", "Non-Commercial": "fondos", "Non-Reportable": "minoristas"}
@@ -19,10 +19,12 @@ EXTREMO = {"LONG_EXTREME": "largo", "SHORT_EXTREME": "corto", "NONE": None}
 
 
 @pytest.mark.parametrize("id_", ["RTY", "YM", "NQ", "ES", "NG", "RB", "EUR", "JPY", "GC", "CL", "ZC"])
-def test_indices_frente_a_valores_congelados_de_la_cftc(id_):
-    """11 mercados x 3 grupos x 5 ventanas: índice, mínimo, máximo, nº de informes y extremo."""
-    esperado = cot_oficial(id_)["expected"]
-    df = a_fecha(cot_fixture(id_), datetime(2026, 9, 29, tzinfo=timezone.utc))
+def test_regresion_aritmetica_frente_al_motor_auditado(id_):
+    """11 mercados x 3 grupos x 5 ventanas: índice, mínimo, máximo, nº de informes y extremo
+    coinciden con lo que calculaba el motor auditado sobre las mismas filas.
+    (Filas del informe COMBINADO: es una regresión de la aritmética, no un contraste de datos.)"""
+    esperado = cot_combinado(id_)["expected"]
+    df = a_fecha(cot_combinado_df(id_), datetime(2026, 9, 29, tzinfo=timezone.utc))
     lectura = lectura_actual(df, REGLAS["cot"])
     for grupo_cftc, valores in esperado.items():
         g = lectura["grupos"][GRUPO[grupo_cftc]]
@@ -104,9 +106,31 @@ def test_el_indice_historico_es_causal():
 
 
 def test_muestra_insuficiente_no_da_indice():
+    """Umbral del 80 %: la ventana de 1 año necesita 42 informes; con 41 no hay índice."""
     _, df = _cot_17nov("GC")
-    corto = df.iloc[:30]          # 30 informes: no llegan ni al 80 % de una ventana de 1 año
-    lectura = lectura_actual(corto, REGLAS["cot"])
-    v = lectura["grupos"]["commercials"]["ventanas"]
-    assert v["1A"]["estado"] == "sin_datos" and v["1A"]["indice"] is None and v["1A"]["extremo"] is None
-    assert v["MAX"]["estado"] == "sin_datos"
+    semanal = df[df.fecha_informe >= __import__("datetime").date(2020, 1, 1)].reset_index(drop=True)
+    con_41 = lectura_actual(semanal.iloc[:41], REGLAS["cot"])["grupos"]["commercials"]["ventanas"]
+    con_42 = lectura_actual(semanal.iloc[:42], REGLAS["cot"])["grupos"]["commercials"]["ventanas"]
+    assert con_41["1A"]["estado"] == "sin_datos" and con_41["1A"]["indice"] is None and con_41["1A"]["extremo"] is None
+    assert con_42["1A"]["estado"] == "ok" and con_42["1A"]["indice"] is not None
+    assert con_41["6M"]["estado"] == "ok" and con_42["MAX"]["estado"] == "sin_datos"   # MAX pide 125
+
+
+def test_la_ventana_tiene_exactamente_n_informes_tambien_en_informes_de_lunes():
+    """Un informe adelantado a lunes por un festivo no mete un informe de más en la ventana."""
+    from datetime import date
+    from atlas.calculo.cot_indice import indice_historico, netos
+    _, df = _cot_17nov("GC")
+    nt = netos(df)
+    desde = df.fecha_informe >= date(2010, 1, 1)
+    lunes = [f for f in df.fecha_informe[desde] if f.weekday() == 0]
+    assert len(lunes) >= 5                                   # 2012-12-24, 2018-12-31, 2023-07-03...
+    for semanas in (26, 52, 104, 156):
+        n = indice_historico(df.fecha_informe, nt["commercials"], semanas, REGLAS["cot"])["n"]
+        assert set(n[desde.to_numpy()]) == {float(semanas)}, semanas
+    # y el valor coincide con «los últimos 26 informes» en un informe de lunes
+    i = df.index[df.fecha_informe == date(2023, 7, 3)][0]
+    tramo = nt["commercials"].iloc[i - 25:i + 1]
+    a_mano = (tramo.iloc[-1] - tramo.min()) / (tramo.max() - tramo.min()) * 100
+    motor = indice_historico(df.fecha_informe, nt["commercials"], 26, REGLAS["cot"])["indice"].iloc[i]
+    assert motor == pytest.approx(a_mano)

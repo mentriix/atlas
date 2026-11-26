@@ -14,6 +14,10 @@
 #   alias              otros nombres aceptados, en el MISMO sentido que el futuro
 #   alias_invertidos   nombres de pares que van AL REVÉS que el futuro (USDJPY frente al futuro JPY);
 #                      al pedirlos, el sesgo final se da ya invertido para ese par
+#   cot_desde  (opcional) se ignoran los informes COT anteriores a esa fecha
+#   No se admiten como alias los tickers de RENTABILIDAD (US10Y, US30Y...): van al revés que
+#   el precio del futuro del bono y llevarían a leer el sesgo invertido.
+#   También se acepta el símbolo de precio (GC=F) y se ignoran los sufijos de bróker (XAUUSD.m).
 #   nota       aclaraciones
 
 # Barras excluidas POR DECLARACIÓN: impresiones del proveedor que ningún mercado pudo
@@ -222,6 +226,8 @@ activos:
     precio: {proveedor: yahoo, simbolo: "RTY=F"}
     referencia: {proveedor: yahoo, simbolo: "^RUT"}
     alias: [US2000, RUSSELL, RUT, SMALL2000]
+    cot_desde: "2017-07-01"
+    nota: "El código 239742 mezcla el mini Russell de 2002-2008 con el E-mini actual (desde julio de 2017). Solo se usa el COT desde 2017."
   - id: NIY
     nombre: Nikkei 225 (yenes)
     grupo: indices
@@ -239,21 +245,21 @@ activos:
     mercado: CBOT
     cftc: "043602"
     precio: {proveedor: yahoo, simbolo: "ZN=F"}
-    alias: [TNOTE, US10Y, TY]
+    alias: [TNOTE, TY]
   - id: ZB
     nombre: Bono EE. UU. 30 años
     grupo: bonos
     mercado: CBOT
     cftc: "020601"
     precio: {proveedor: yahoo, simbolo: "ZB=F"}
-    alias: [TBOND, USBOND, US30Y]
+    alias: [TBOND, USBOND]
   - id: ZF
     nombre: Nota EE. UU. 5 años
     grupo: bonos
     mercado: CBOT
     cftc: "044601"
     precio: {proveedor: yahoo, simbolo: "ZF=F"}
-    alias: [US5Y, FV]
+    alias: [FV, FIVEYEAR]
 
   # ------------------------------------------------------------------ agrícolas y softs
   - id: ZW

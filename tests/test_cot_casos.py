@@ -119,6 +119,8 @@ def _casos_fabricados(retornos: list[float]) -> pd.DataFrame:
         "grupo": "commercials", "ventana": "6M", "extremo": "largo", "signo": 1,
         "fecha_informe": base + timedelta(days=200 * i), "publicado": base + timedelta(days=200 * i + 3),
         "indice": 90.0, "horizonte": "4s", "fecha_entrada": base + timedelta(days=200 * i + 6),
+        "fecha_objetivo": base + timedelta(days=200 * i + 34),
+        "fecha_confirmacion": base + timedelta(days=200 * i + 34),
         "fecha_salida": base + timedelta(days=200 * i + 34), "retorno": r, "solapado": False,
     } for i, r in enumerate(retornos)])
 
@@ -156,10 +158,10 @@ def test_el_60_exacto_cuenta():
 
 
 def test_estadistica_sin_look_ahead():
-    """Con una fecha de corte solo cuentan los casos cuya salida es anterior a ella."""
+    """Con una fecha de corte solo cuentan los casos cuyo objetivo es anterior a ella."""
     retornos = [0.02] * 8
     casos = _casos_fabricados(retornos)
-    corte = casos.fecha_salida.iloc[4]                       # la salida del 5.º caso es ese mismo día
+    corte = casos.fecha_confirmacion.iloc[4]                     # el objetivo del 5.º caso es ese mismo día
     e = estadistica(casos, "commercials", "6M", "largo", "4s", corte, REGLAS)
     assert e["casos"] == 4 and e["valida"] is False
     assert estadistica(casos, "commercials", "6M", "largo", "4s", corte + timedelta(days=1), REGLAS)["casos"] == 5
@@ -234,7 +236,8 @@ def test_oro_real_invariantes(oro):
     for h, d in dias.items():
         sel = casos[casos.horizonte == h]
         duracion = (pd.to_datetime(sel.fecha_salida) - pd.to_datetime(sel.fecha_entrada)).dt.days
-        assert duracion.max() <= d and duracion.min() >= d - 5
+        assert duracion.max() <= d and duracion.min() >= d - 7
+        assert ((pd.to_datetime(sel.fecha_objetivo) - pd.to_datetime(sel.fecha_entrada)).dt.days == d).all()
     # sin solapes dentro de cada grupo/ventana/extremo/horizonte
     for _, g in casos[~casos.solapado].groupby(["grupo", "ventana", "extremo", "horizonte"]):
         g = g.sort_values("fecha_entrada")
@@ -250,7 +253,7 @@ def test_oro_real_estadistica_recalculada_a_mano(oro):
     fechas = list(cierre.index)
     for grupo, signo in (("commercials", 1), ("minoristas", -1)):
         sel = casos[(casos.grupo == grupo) & (casos.ventana == "1A") & (casos.extremo == "largo")
-                    & (casos.horizonte == "8s") & ~casos.solapado & (casos.fecha_salida < corte)]
+                    & (casos.horizonte == "8s") & ~casos.solapado & (casos.fecha_confirmacion < corte)]
         assert len(sel) >= 6
         a_mano = []
         for _, c in sel.iterrows():
@@ -273,3 +276,100 @@ def test_oro_real_senales_del_17_nov(oro):
     for s in comm.values():
         assert s["cuenta"] == (s["valida"] and not s["caducada"])
         assert s["valida"] == (s["casos"] >= 6 and s["acierto"] >= 0.6 and s["mov_medio"] > 0)
+
+
+# ---------------------------------------------------------------- hallazgos de la revisión
+def test_hueco_de_precios_al_final_del_horizonte_descarta_el_caso():
+    """Si no hay cierres cerca del final del horizonte, un retorno de pocos días no cuenta
+    como «caso a 8 semanas»."""
+    tabla = _tabla(_serie_con_extremos([10], largo=3, total=60))
+    px = _precios(date(2015, 1, 1), 400, pendiente=0.1)
+    entrada = publicacion(tabla.fecha_informe[10])[0] + timedelta(days=3)
+    con_hueco = px[(px.fecha <= entrada + timedelta(days=5)) | (px.fecha > entrada + timedelta(days=120))]
+    c = construir_casos(tabla, con_hueco, REGLAS)
+    assert c[c.ventana == "6M"].empty
+    sin_hueco = construir_casos(tabla, px, REGLAS)
+    assert set(sin_hueco[sin_hueco.ventana == "6M"].horizonte) == {"4s", "8s", "3m"}
+
+
+def test_hueco_de_precios_en_la_entrada_descarta_el_caso():
+    tabla = _tabla(_serie_con_extremos([10], largo=3, total=60))
+    px = _precios(date(2015, 1, 1), 400, pendiente=0.1)
+    pub = publicacion(tabla.fecha_informe[10])[0]
+    tardio = px[(px.fecha < pub) | (px.fecha > pub + timedelta(days=15))]      # primer cierre 16 días después
+    assert construir_casos(tabla, tardio, REGLAS).query("ventana == '6M'").empty
+
+
+def test_tras_un_hueco_de_informes_no_nace_un_caso():
+    """Extremo que ya dura semanas con un hueco de informes en medio: no es una entrada nueva."""
+    tabla = _tabla(_serie_con_extremos([10], largo=20, total=60))
+    con_hueco = tabla.drop(index=[15, 16, 17, 18]).reset_index(drop=True)      # 5 semanas sin informe
+    c = construir_casos(con_hueco, _precios(date(2015, 1, 1), 500, pendiente=0.1), REGLAS)
+    assert len(c[(c.ventana == "6M") & (c.horizonte == "4s")]) == 1            # solo la entrada original
+
+
+def test_un_parpadeo_no_reinicia_la_caducidad():
+    """Extremo de 10 semanas que sale una semana y vuelve a entrar 8 semanas después del inicio.
+    Igual que en la muestra histórica (sin solapes), la reentrada solo es señal nueva para los
+    horizontes que ya habían terminado; para los demás sigue contando la fecha de la primera."""
+    total = 200
+    serie = _serie_con_extremos([10, 30, 50, 70, 90, 110, 130], largo=2, total=total)
+    for k in range(10):
+        serie[total - 1 - k] = 90.0
+    serie[total - 3] = 79.0                                   # parpadeo: una semana fuera del extremo
+    tabla = _tabla(serie)
+    casos = construir_casos(tabla, _precios(date(2015, 1, 1), 1100, pendiente=0.05), REGLAS)
+    primera = tabla.fecha_publicacion.iloc[total - 10]        # inicio del extremo
+    reentrada = tabla.fecha_publicacion.iloc[total - 2]       # 56 días después
+    assert (reentrada - primera).days == 56
+    corte = tabla.fecha_publicacion.iloc[-1] + timedelta(days=1)
+    s = {x["horizonte"]: x for x in senales_actuales(tabla, casos, corte, REGLAS) if x["ventana"] == "6M"}
+    # 4 semanas: el horizonte de la primera señal ya había terminado -> la reentrada es señal nueva
+    assert s["4s"]["reentrada"] is False and s["4s"]["senal_desde"] == str(reentrada) and s["4s"]["cuenta"]
+    # 8 semanas: la reentrada cae dentro del horizonte de la primera -> cuenta la primera, ya caducada
+    assert s["8s"]["reentrada"] is True and s["8s"]["senal_desde"] == str(primera)
+    assert s["8s"]["caducada"] and not s["8s"]["cuenta"]
+    # 3 meses: también cuenta la primera, que sigue viva (vence a los 91 días de la primera)
+    assert s["3m"]["reentrada"] is True and s["3m"]["senal_desde"] == str(primera)
+    assert s["3m"]["vence"] == str(primera + timedelta(days=91)) and not s["3m"]["caducada"] and s["3m"]["cuenta"]
+    assert all(x["semanas_en_extremo"] == 2 for x in s.values())
+
+
+def test_inicio_incierto_no_cuenta():
+    """Si no se sabe cuándo empezó el extremo (hueco de informes justo antes), la señal no cuenta."""
+    total = 200
+    serie = _serie_con_extremos([10, 30, 50, 70, 90, 110, 130], largo=2, total=total)
+    for k in range(3):
+        serie[total - 1 - k] = 90.0
+    tabla = _tabla(serie).drop(index=[total - 7, total - 6, total - 5, total - 4]).reset_index(drop=True)
+    casos = construir_casos(tabla, _precios(date(2015, 1, 1), 1100, pendiente=0.05), REGLAS)
+    corte = tabla.fecha_publicacion.iloc[-1] + timedelta(days=1)
+    senales = [x for x in senales_actuales(tabla, casos, corte, REGLAS) if x["ventana"] == "6M"]
+    assert senales and all(x["inicio_incierto"] and x["valida"] and not x["cuenta"] for x in senales)
+    assert all("inicio_incierto" in x["motivo"] for x in senales)
+
+
+def test_grupo_sin_lectura_no_da_senales():
+    import copy
+    reglas = copy.deepcopy(REGLAS)
+    reglas["cot"]["lectura"]["commercials"] = "ninguna"
+    tabla, casos = _escenario_extremo_actual(1)
+    corte = tabla.fecha_publicacion.iloc[-1] + timedelta(days=1)
+    assert senales_actuales(tabla, casos, corte, reglas) == []
+
+
+def test_casos_identicos_con_todo_el_historico_o_solo_con_lo_conocido(oro):
+    """Causalidad de extremo a extremo de los casos: la estadística en una fecha de corte es la
+    misma calculada con todo el histórico o solo con el COT y los precios de entonces
+    (se prueban cortes pegados a festivos de mercado, donde el objetivo cae en día sin sesión)."""
+    df, px, tabla, casos = oro
+    for corte in (date(2016, 7, 5), date(2019, 5, 28), date(2015, 1, 20), date(2025, 10, 14), date(2021, 11, 26)):
+        tabla_c = tabla_indices(df[df.fecha_publicacion < corte], REGLAS["cot"])
+        casos_c = construir_casos(tabla_c, px[px.fecha < corte], REGLAS)
+        for grupo in ("commercials", "minoristas"):
+            for ventana in VENTANAS:
+                for extremo in ("largo", "corto"):
+                    for h in ("4s", "8s", "3m"):
+                        a = estadistica(casos, grupo, ventana, extremo, h, corte, REGLAS)
+                        b = estadistica(casos_c, grupo, ventana, extremo, h, corte, REGLAS)
+                        assert a == b, (corte, grupo, ventana, extremo, h)

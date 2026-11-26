@@ -1,0 +1,1245 @@
+{
+  "desde": "2012-01-01",
+  "hasta": "2026-11-27",
+  "paso_dias": 28,
+  "activos": 42,
+  "cortes_evaluados": 8190,
+  "reglas": "2026-11-26-v1",
+  "resultado": {
+    "ALCISTA": {
+      "4s": {
+        "senales": 2015,
+        "acierto": 0.5459,
+        "mov_medio": 0.00831,
+        "mediana": 0.00503
+      },
+      "8s": {
+        "senales": 2000,
+        "acierto": 0.5425,
+        "mov_medio": 0.01484,
+        "mediana": 0.00899
+      },
+      "3m": {
+        "senales": 1989,
+        "acierto": 0.5721,
+        "mov_medio": 0.02192,
+        "mediana": 0.01162
+      }
+    },
+    "TODOS": {
+      "4s": {
+        "senales": 2679,
+        "acierto": 0.5297,
+        "mov_medio": 0.00583,
+        "mediana": 0.00309
+      },
+      "8s": {
+        "senales": 2662,
+        "acierto": 0.5316,
+        "mov_medio": 0.01066,
+        "mediana": 0.00583
+      },
+      "3m": {
+        "senales": 2648,
+        "acierto": 0.5532,
+        "mov_medio": 0.01489,
+        "mediana": 0.00946
+      }
+    },
+    "BAJISTA": {
+      "4s": {
+        "senales": 664,
+        "acierto": 0.4804,
+        "mov_medio": -0.00168,
+        "mediana": -0.00175
+      },
+      "8s": {
+        "senales": 662,
+        "acierto": 0.4985,
+        "mov_medio": -0.00197,
+        "mediana": -0.00024
+      },
+      "3m": {
+        "senales": 659,
+        "acierto": 0.4962,
+        "mov_medio": -0.00631,
+        "mediana": -0.00062
+      }
+    }
+  },
+  "por_fuerza": {
+    "debil": {
+      "4s": {
+        "senales": 1618,
+        "acierto": 0.5247,
+        "mov_medio": 0.00513,
+        "mediana": 0.00247
+      },
+      "8s": {
+        "senales": 1604,
+        "acierto": 0.5181,
+        "mov_medio": 0.0079,
+        "mediana": 0.00262
+      },
+      "3m": {
+        "senales": 1595,
+        "acierto": 0.5367,
+        "mov_medio": 0.0095,
+        "mediana": 0.00655
+      }
+    },
+    "moderado": {
+      "4s": {
+        "senales": 862,
+        "acierto": 0.551,
+        "mov_medio": 0.01041,
+        "mediana": 0.00596
+      },
+      "8s": {
+        "senales": 860,
+        "acierto": 0.5628,
+        "mov_medio": 0.01824,
+        "mediana": 0.01169
+      },
+      "3m": {
+        "senales": 856,
+        "acierto": 0.5841,
+        "mov_medio": 0.0268,
+        "mediana": 0.01498
+      }
+    },
+    "fuerte": {
+      "4s": {
+        "senales": 199,
+        "acierto": 0.4774,
+        "mov_medio": -0.00826,
+        "mediana": -0.00191
+      },
+      "8s": {
+        "senales": 198,
+        "acierto": 0.5051,
+        "mov_medio": 0.00012,
+        "mediana": 0.00241
+      },
+      "3m": {
+        "senales": 197,
+        "acierto": 0.5533,
+        "mov_medio": 0.0068,
+        "mediana": 0.00892
+      }
+    }
+  },
+  "por_grupo": {
+    "divisas": {
+      "4s": {
+        "senales": 451,
+        "acierto": 0.5033,
+        "mov_medio": 0.00023,
+        "mediana": 0.00013
+      },
+      "8s": {
+        "senales": 446,
+        "acierto": 0.509,
+        "mov_medio": 0.00069,
+        "mediana": 0.0011
+      },
+      "3m": {
+        "senales": 441,
+        "acierto": 0.5193,
+        "mov_medio": 0.0017,
+        "mediana": 0.00197
+      }
+    },
+    "metales": {
+      "4s": {
+        "senales": 400,
+        "acierto": 0.535,
+        "mov_medio": 0.00547,
+        "mediana": 0.00555
+      },
+      "8s": {
+        "senales": 397,
+        "acierto": 0.5239,
+        "mov_medio": 0.01454,
+        "mediana": 0.00924
+      },
+      "3m": {
+        "senales": 397,
+        "acierto": 0.5768,
+        "mov_medio": 0.02514,
+        "mediana": 0.01754
+      }
+    },
+    "energia": {
+      "4s": {
+        "senales": 384,
+        "acierto": 0.4896,
+        "mov_medio": 0.00787,
+        "mediana": -0.00128
+      },
+      "8s": {
+        "senales": 383,
+        "acierto": 0.5196,
+        "mov_medio": 0.01225,
+        "mediana": 0.0126
+      },
+      "3m": {
+        "senales": 382,
+        "acierto": 0.5026,
+        "mov_medio": 0.01279,
+        "mediana": 0.00159
+      }
+    },
+    "indices": {
+      "4s": {
+        "senales": 285,
+        "acierto": 0.6702,
+        "mov_medio": 0.01323,
+        "mediana": 0.01612
+      },
+      "8s": {
+        "senales": 281,
+        "acierto": 0.6797,
+        "mov_medio": 0.02667,
+        "mediana": 0.02706
+      },
+      "3m": {
+        "senales": 279,
+        "acierto": 0.7312,
+        "mov_medio": 0.03497,
+        "mediana": 0.03953
+      }
+    },
+    "bonos": {
+      "4s": {
+        "senales": 194,
+        "acierto": 0.4639,
+        "mov_medio": -0.0015,
+        "mediana": -0.00166
+      },
+      "8s": {
+        "senales": 194,
+        "acierto": 0.4639,
+        "mov_medio": -0.00184,
+        "mediana": -0.0011
+      },
+      "3m": {
+        "senales": 194,
+        "acierto": 0.4691,
+        "mov_medio": -0.00174,
+        "mediana": -0.00199
+      }
+    },
+    "agricolas": {
+      "4s": {
+        "senales": 934,
+        "acierto": 0.5289,
+        "mov_medio": 0.00685,
+        "mediana": 0.00423
+      },
+      "8s": {
+        "senales": 930,
+        "acierto": 0.5204,
+        "mov_medio": 0.00924,
+        "mediana": 0.00725
+      },
+      "3m": {
+        "senales": 925,
+        "acierto": 0.5427,
+        "mov_medio": 0.0123,
+        "mediana": 0.01021
+      }
+    },
+    "cripto": {
+      "4s": {
+        "senales": 31,
+        "acierto": 0.4839,
+        "mov_medio": 0.01425,
+        "mediana": -0.01065
+      },
+      "8s": {
+        "senales": 31,
+        "acierto": 0.5161,
+        "mov_medio": 0.06056,
+        "mediana": 0.00254
+      },
+      "3m": {
+        "senales": 30,
+        "acierto": 0.6,
+        "mov_medio": 0.10077,
+        "mediana": 0.06719
+      }
+    }
+  },
+  "por_activo": {
+    "EUR": {
+      "4s": {
+        "senales": 16,
+        "acierto": 0.4375,
+        "mov_medio": -0.00566,
+        "mediana": -0.00634
+      },
+      "8s": {
+        "senales": 16,
+        "acierto": 0.4375,
+        "mov_medio": -0.01167,
+        "mediana": -0.01431
+      },
+      "3m": {
+        "senales": 16,
+        "acierto": 0.375,
+        "mov_medio": -0.02005,
+        "mediana": -0.02268
+      }
+    },
+    "GBP": {
+      "4s": {
+        "senales": 71,
+        "acierto": 0.4507,
+        "mov_medio": -0.00167,
+        "mediana": -0.00268
+      },
+      "8s": {
+        "senales": 70,
+        "acierto": 0.4286,
+        "mov_medio": -0.0025,
+        "mediana": -0.00676
+      },
+      "3m": {
+        "senales": 70,
+        "acierto": 0.4286,
+        "mov_medio": -0.00219,
+        "mediana": -0.00756
+      }
+    },
+    "JPY": {
+      "4s": {
+        "senales": 18,
+        "acierto": 0.4444,
+        "mov_medio": -0.01071,
+        "mediana": -0.01483
+      },
+      "8s": {
+        "senales": 18,
+        "acierto": 0.4444,
+        "mov_medio": -0.02239,
+        "mediana": -0.01357
+      },
+      "3m": {
+        "senales": 18,
+        "acierto": 0.3889,
+        "mov_medio": -0.03384,
+        "mediana": -0.02832
+      }
+    },
+    "AUD": {
+      "4s": {
+        "senales": 39,
+        "acierto": 0.5128,
+        "mov_medio": 0.00218,
+        "mediana": 0.0023
+      },
+      "8s": {
+        "senales": 39,
+        "acierto": 0.5385,
+        "mov_medio": 0.00235,
+        "mediana": 0.00141
+      },
+      "3m": {
+        "senales": 37,
+        "acierto": 0.5676,
+        "mov_medio": 0.0076,
+        "mediana": 0.01433
+      }
+    },
+    "NZD": {
+      "4s": {
+        "senales": 43,
+        "acierto": 0.5116,
+        "mov_medio": 0.0011,
+        "mediana": 0.00644
+      },
+      "8s": {
+        "senales": 42,
+        "acierto": 0.5,
+        "mov_medio": -0.00422,
+        "mediana": -0.00449
+      },
+      "3m": {
+        "senales": 42,
+        "acierto": 0.5476,
+        "mov_medio": -0.00236,
+        "mediana": 0.00365
+      }
+    },
+    "CAD": {
+      "4s": {
+        "senales": 67,
+        "acierto": 0.5075,
+        "mov_medio": -0.00072,
+        "mediana": 0.00022
+      },
+      "8s": {
+        "senales": 67,
+        "acierto": 0.5224,
+        "mov_medio": 0.00453,
+        "mediana": 0.00293
+      },
+      "3m": {
+        "senales": 66,
+        "acierto": 0.5455,
+        "mov_medio": 0.00572,
+        "mediana": 0.0042
+      }
+    },
+    "CHF": {
+      "4s": {
+        "senales": 79,
+        "acierto": 0.5316,
+        "mov_medio": 0.00311,
+        "mediana": 0.00394
+      },
+      "8s": {
+        "senales": 78,
+        "acierto": 0.5385,
+        "mov_medio": 0.00222,
+        "mediana": 0.00574
+      },
+      "3m": {
+        "senales": 77,
+        "acierto": 0.5455,
+        "mov_medio": 0.00531,
+        "mediana": 0.00423
+      }
+    },
+    "MXN": {
+      "4s": {
+        "senales": 87,
+        "acierto": 0.5172,
+        "mov_medio": 0.00203,
+        "mediana": 0.00095
+      },
+      "8s": {
+        "senales": 86,
+        "acierto": 0.5465,
+        "mov_medio": 0.0077,
+        "mediana": 0.00432
+      },
+      "3m": {
+        "senales": 85,
+        "acierto": 0.5176,
+        "mov_medio": 0.0078,
+        "mediana": 0.00109
+      }
+    },
+    "DXY": {
+      "4s": {
+        "senales": 31,
+        "acierto": 0.5484,
+        "mov_medio": -9e-05,
+        "mediana": 0.00025
+      },
+      "8s": {
+        "senales": 30,
+        "acierto": 0.5333,
+        "mov_medio": 0.0007,
+        "mediana": 0.00107
+      },
+      "3m": {
+        "senales": 30,
+        "acierto": 0.6667,
+        "mov_medio": 0.00677,
+        "mediana": 0.00685
+      }
+    },
+    "GC": {
+      "4s": {
+        "senales": 87,
+        "acierto": 0.5747,
+        "mov_medio": 0.00595,
+        "mediana": 0.00478
+      },
+      "8s": {
+        "senales": 87,
+        "acierto": 0.5172,
+        "mov_medio": 0.01137,
+        "mediana": 0.00936
+      },
+      "3m": {
+        "senales": 87,
+        "acierto": 0.5747,
+        "mov_medio": 0.02412,
+        "mediana": 0.01932
+      }
+    },
+    "SI": {
+      "4s": {
+        "senales": 101,
+        "acierto": 0.6238,
+        "mov_medio": 0.01778,
+        "mediana": 0.01696
+      },
+      "8s": {
+        "senales": 100,
+        "acierto": 0.59,
+        "mov_medio": 0.02737,
+        "mediana": 0.02375
+      },
+      "3m": {
+        "senales": 100,
+        "acierto": 0.61,
+        "mov_medio": 0.03392,
+        "mediana": 0.0286
+      }
+    },
+    "PL": {
+      "4s": {
+        "senales": 65,
+        "acierto": 0.4308,
+        "mov_medio": -0.00766,
+        "mediana": -0.00938
+      },
+      "8s": {
+        "senales": 64,
+        "acierto": 0.4375,
+        "mov_medio": 0.01047,
+        "mediana": -0.01942
+      },
+      "3m": {
+        "senales": 64,
+        "acierto": 0.5781,
+        "mov_medio": 0.02521,
+        "mediana": 0.0093
+      }
+    },
+    "PA": {
+      "4s": {
+        "senales": 84,
+        "acierto": 0.5,
+        "mov_medio": 0.00292,
+        "mediana": -0.00108
+      },
+      "8s": {
+        "senales": 83,
+        "acierto": 0.506,
+        "mov_medio": 0.01128,
+        "mediana": 0.00681
+      },
+      "3m": {
+        "senales": 83,
+        "acierto": 0.5181,
+        "mov_medio": 0.01993,
+        "mediana": 0.00313
+      }
+    },
+    "HG": {
+      "4s": {
+        "senales": 63,
+        "acierto": 0.4921,
+        "mov_medio": 0.00199,
+        "mediana": -0.00158
+      },
+      "8s": {
+        "senales": 63,
+        "acierto": 0.5397,
+        "mov_medio": 0.00698,
+        "mediana": 0.00499
+      },
+      "3m": {
+        "senales": 63,
+        "acierto": 0.6032,
+        "mov_medio": 0.01939,
+        "mediana": 0.02715
+      }
+    },
+    "CL": {
+      "4s": {
+        "senales": 66,
+        "acierto": 0.4545,
+        "mov_medio": -0.00483,
+        "mediana": -0.00764
+      },
+      "8s": {
+        "senales": 66,
+        "acierto": 0.4697,
+        "mov_medio": 0.004,
+        "mediana": -0.00398
+      },
+      "3m": {
+        "senales": 66,
+        "acierto": 0.5455,
+        "mov_medio": 0.0149,
+        "mediana": 0.01449
+      }
+    },
+    "BZ": {
+      "4s": {
+        "senales": 73,
+        "acierto": 0.5342,
+        "mov_medio": 0.01099,
+        "mediana": 0.01159
+      },
+      "8s": {
+        "senales": 72,
+        "acierto": 0.5278,
+        "mov_medio": 0.00867,
+        "mediana": 0.01008
+      },
+      "3m": {
+        "senales": 71,
+        "acierto": 0.4648,
+        "mov_medio": 0.0106,
+        "mediana": -0.01266
+      }
+    },
+    "NG": {
+      "4s": {
+        "senales": 78,
+        "acierto": 0.5,
+        "mov_medio": 0.01793,
+        "mediana": -3e-05
+      },
+      "8s": {
+        "senales": 78,
+        "acierto": 0.4872,
+        "mov_medio": 0.01185,
+        "mediana": -0.00204
+      },
+      "3m": {
+        "senales": 78,
+        "acierto": 0.4744,
+        "mov_medio": -0.00154,
+        "mediana": -0.01787
+      }
+    },
+    "HO": {
+      "4s": {
+        "senales": 95,
+        "acierto": 0.4421,
+        "mov_medio": 0.00192,
+        "mediana": -0.00262
+      },
+      "8s": {
+        "senales": 95,
+        "acierto": 0.5474,
+        "mov_medio": 0.01572,
+        "mediana": 0.01622
+      },
+      "3m": {
+        "senales": 95,
+        "acierto": 0.5158,
+        "mov_medio": 0.0113,
+        "mediana": 0.00551
+      }
+    },
+    "RB": {
+      "4s": {
+        "senales": 72,
+        "acierto": 0.5278,
+        "mov_medio": 0.01329,
+        "mediana": 0.02241
+      },
+      "8s": {
+        "senales": 72,
+        "acierto": 0.5556,
+        "mov_medio": 0.01927,
+        "mediana": 0.01661
+      },
+      "3m": {
+        "senales": 72,
+        "acierto": 0.5139,
+        "mov_medio": 0.03052,
+        "mediana": 0.0056
+      }
+    },
+    "ES": {
+      "4s": {
+        "senales": 63,
+        "acierto": 0.6667,
+        "mov_medio": 0.0092,
+        "mediana": 0.01985
+      },
+      "8s": {
+        "senales": 62,
+        "acierto": 0.6129,
+        "mov_medio": 0.02029,
+        "mediana": 0.02542
+      },
+      "3m": {
+        "senales": 62,
+        "acierto": 0.7581,
+        "mov_medio": 0.0306,
+        "mediana": 0.03465
+      }
+    },
+    "NQ": {
+      "4s": {
+        "senales": 73,
+        "acierto": 0.7123,
+        "mov_medio": 0.01923,
+        "mediana": 0.0175
+      },
+      "8s": {
+        "senales": 72,
+        "acierto": 0.7639,
+        "mov_medio": 0.03647,
+        "mediana": 0.0398
+      },
+      "3m": {
+        "senales": 72,
+        "acierto": 0.7778,
+        "mov_medio": 0.04909,
+        "mediana": 0.05521
+      }
+    },
+    "YM": {
+      "4s": {
+        "senales": 80,
+        "acierto": 0.675,
+        "mov_medio": 0.01277,
+        "mediana": 0.01541
+      },
+      "8s": {
+        "senales": 80,
+        "acierto": 0.7,
+        "mov_medio": 0.02396,
+        "mediana": 0.02025
+      },
+      "3m": {
+        "senales": 79,
+        "acierto": 0.7215,
+        "mov_medio": 0.02706,
+        "mediana": 0.02575
+      }
+    },
+    "RTY": {
+      "4s": {
+        "senales": 37,
+        "acierto": 0.6757,
+        "mov_medio": 0.01342,
+        "mediana": 0.01613
+      },
+      "8s": {
+        "senales": 36,
+        "acierto": 0.6389,
+        "mov_medio": 0.02937,
+        "mediana": 0.02133
+      },
+      "3m": {
+        "senales": 35,
+        "acierto": 0.6857,
+        "mov_medio": 0.04514,
+        "mediana": 0.06344
+      }
+    },
+    "NIY": {
+      "4s": {
+        "senales": 32,
+        "acierto": 0.5625,
+        "mov_medio": 0.0084,
+        "mediana": 0.00957
+      },
+      "8s": {
+        "senales": 31,
+        "acierto": 0.6129,
+        "mov_medio": 0.02052,
+        "mediana": 0.02964
+      },
+      "3m": {
+        "senales": 31,
+        "acierto": 0.6452,
+        "mov_medio": 0.01956,
+        "mediana": 0.03972
+      }
+    },
+    "ZN": {
+      "4s": {
+        "senales": 74,
+        "acierto": 0.5135,
+        "mov_medio": 0.00037,
+        "mediana": 0.00079
+      },
+      "8s": {
+        "senales": 74,
+        "acierto": 0.527,
+        "mov_medio": 0.00108,
+        "mediana": 0.00102
+      },
+      "3m": {
+        "senales": 74,
+        "acierto": 0.527,
+        "mov_medio": -0.00088,
+        "mediana": 0.00243
+      }
+    },
+    "ZB": {
+      "4s": {
+        "senales": 69,
+        "acierto": 0.4783,
+        "mov_medio": -0.00291,
+        "mediana": -0.00072
+      },
+      "8s": {
+        "senales": 69,
+        "acierto": 0.4783,
+        "mov_medio": -0.00361,
+        "mediana": -0.00081
+      },
+      "3m": {
+        "senales": 69,
+        "acierto": 0.5362,
+        "mov_medio": -0.00033,
+        "mediana": 0.00842
+      }
+    },
+    "ZF": {
+      "4s": {
+        "senales": 51,
+        "acierto": 0.3725,
+        "mov_medio": -0.00232,
+        "mediana": -0.00321
+      },
+      "8s": {
+        "senales": 51,
+        "acierto": 0.3529,
+        "mov_medio": -0.00369,
+        "mediana": -0.00308
+      },
+      "3m": {
+        "senales": 51,
+        "acierto": 0.2941,
+        "mov_medio": -0.0049,
+        "mediana": -0.00472
+      }
+    },
+    "ZW": {
+      "4s": {
+        "senales": 86,
+        "acierto": 0.6047,
+        "mov_medio": 0.02043,
+        "mediana": 0.01499
+      },
+      "8s": {
+        "senales": 86,
+        "acierto": 0.593,
+        "mov_medio": 0.03583,
+        "mediana": 0.02247
+      },
+      "3m": {
+        "senales": 86,
+        "acierto": 0.686,
+        "mov_medio": 0.05292,
+        "mediana": 0.04766
+      }
+    },
+    "ZC": {
+      "4s": {
+        "senales": 77,
+        "acierto": 0.5195,
+        "mov_medio": 0.00147,
+        "mediana": 0.00273
+      },
+      "8s": {
+        "senales": 77,
+        "acierto": 0.4416,
+        "mov_medio": -0.01439,
+        "mediana": -0.02203
+      },
+      "3m": {
+        "senales": 77,
+        "acierto": 0.5195,
+        "mov_medio": -0.01193,
+        "mediana": 0.00238
+      }
+    },
+    "ZS": {
+      "4s": {
+        "senales": 89,
+        "acierto": 0.5506,
+        "mov_medio": 0.01218,
+        "mediana": 0.01413
+      },
+      "8s": {
+        "senales": 89,
+        "acierto": 0.5506,
+        "mov_medio": 0.01448,
+        "mediana": 0.01375
+      },
+      "3m": {
+        "senales": 89,
+        "acierto": 0.573,
+        "mov_medio": 0.00915,
+        "mediana": 0.01572
+      }
+    },
+    "ZM": {
+      "4s": {
+        "senales": 91,
+        "acierto": 0.4835,
+        "mov_medio": 0.00157,
+        "mediana": -0.00326
+      },
+      "8s": {
+        "senales": 90,
+        "acierto": 0.4778,
+        "mov_medio": 0.00776,
+        "mediana": -0.00683
+      },
+      "3m": {
+        "senales": 89,
+        "acierto": 0.5843,
+        "mov_medio": 0.01562,
+        "mediana": 0.01796
+      }
+    },
+    "ZL": {
+      "4s": {
+        "senales": 88,
+        "acierto": 0.5341,
+        "mov_medio": 0.00832,
+        "mediana": 0.00485
+      },
+      "8s": {
+        "senales": 87,
+        "acierto": 0.5287,
+        "mov_medio": 0.01084,
+        "mediana": 0.00855
+      },
+      "3m": {
+        "senales": 86,
+        "acierto": 0.5116,
+        "mov_medio": 0.02318,
+        "mediana": 0.00272
+      }
+    },
+    "KC": {
+      "4s": {
+        "senales": 81,
+        "acierto": 0.4074,
+        "mov_medio": -0.01063,
+        "mediana": -0.01632
+      },
+      "8s": {
+        "senales": 81,
+        "acierto": 0.4568,
+        "mov_medio": -0.01491,
+        "mediana": -0.01291
+      },
+      "3m": {
+        "senales": 81,
+        "acierto": 0.3704,
+        "mov_medio": -0.04516,
+        "mediana": -0.05677
+      }
+    },
+    "CC": {
+      "4s": {
+        "senales": 91,
+        "acierto": 0.5495,
+        "mov_medio": 0.01791,
+        "mediana": 0.01277
+      },
+      "8s": {
+        "senales": 90,
+        "acierto": 0.5444,
+        "mov_medio": 0.02204,
+        "mediana": 0.03384
+      },
+      "3m": {
+        "senales": 89,
+        "acierto": 0.5506,
+        "mov_medio": 0.03723,
+        "mediana": 0.01955
+      }
+    },
+    "SB": {
+      "4s": {
+        "senales": 24,
+        "acierto": 0.5417,
+        "mov_medio": -0.00565,
+        "mediana": 0.00633
+      },
+      "8s": {
+        "senales": 24,
+        "acierto": 0.5417,
+        "mov_medio": -0.00858,
+        "mediana": 0.01694
+      },
+      "3m": {
+        "senales": 24,
+        "acierto": 0.375,
+        "mov_medio": -0.04332,
+        "mediana": -0.02904
+      }
+    },
+    "CT": {
+      "4s": {
+        "senales": 37,
+        "acierto": 0.5946,
+        "mov_medio": 0.00548,
+        "mediana": 0.01449
+      },
+      "8s": {
+        "senales": 37,
+        "acierto": 0.5946,
+        "mov_medio": 0.01966,
+        "mediana": 0.01531
+      },
+      "3m": {
+        "senales": 37,
+        "acierto": 0.5946,
+        "mov_medio": 0.03155,
+        "mediana": 0.00822
+      }
+    },
+    "OJ": {
+      "4s": {
+        "senales": 98,
+        "acierto": 0.4796,
+        "mov_medio": 0.00276,
+        "mediana": -0.00384
+      },
+      "8s": {
+        "senales": 97,
+        "acierto": 0.4948,
+        "mov_medio": 0.00812,
+        "mediana": -0.00072
+      },
+      "3m": {
+        "senales": 97,
+        "acierto": 0.5361,
+        "mov_medio": 0.01533,
+        "mediana": 0.00902
+      }
+    },
+    "LE": {
+      "4s": {
+        "senales": 69,
+        "acierto": 0.5797,
+        "mov_medio": 0.00476,
+        "mediana": 0.00693
+      },
+      "8s": {
+        "senales": 69,
+        "acierto": 0.5362,
+        "mov_medio": 0.00447,
+        "mediana": 0.01535
+      },
+      "3m": {
+        "senales": 69,
+        "acierto": 0.5652,
+        "mov_medio": 0.00466,
+        "mediana": 0.01947
+      }
+    },
+    "GF": {
+      "4s": {
+        "senales": 51,
+        "acierto": 0.4706,
+        "mov_medio": -0.00067,
+        "mediana": -0.00369
+      },
+      "8s": {
+        "senales": 51,
+        "acierto": 0.5294,
+        "mov_medio": 0.01013,
+        "mediana": 0.00229
+      },
+      "3m": {
+        "senales": 50,
+        "acierto": 0.5,
+        "mov_medio": 0.01524,
+        "mediana": -0.00729
+      }
+    },
+    "HE": {
+      "4s": {
+        "senales": 52,
+        "acierto": 0.6346,
+        "mov_medio": 0.02251,
+        "mediana": 0.02052
+      },
+      "8s": {
+        "senales": 52,
+        "acierto": 0.5385,
+        "mov_medio": 0.0149,
+        "mediana": 0.02302
+      },
+      "3m": {
+        "senales": 51,
+        "acierto": 0.5882,
+        "mov_medio": 0.02345,
+        "mediana": 0.02047
+      }
+    },
+    "BTC": {
+      "4s": {
+        "senales": 20,
+        "acierto": 0.5,
+        "mov_medio": 0.00756,
+        "mediana": 7e-05
+      },
+      "8s": {
+        "senales": 20,
+        "acierto": 0.45,
+        "mov_medio": 0.00042,
+        "mediana": -0.02647
+      },
+      "3m": {
+        "senales": 19,
+        "acierto": 0.5789,
+        "mov_medio": 0.06105,
+        "mediana": 0.03448
+      }
+    },
+    "ETH": {
+      "4s": {
+        "senales": 11,
+        "acierto": 0.4545,
+        "mov_medio": 0.02641,
+        "mediana": -0.01392
+      },
+      "8s": {
+        "senales": 11,
+        "acierto": 0.6364,
+        "mov_medio": 0.1699,
+        "mediana": 0.19882
+      },
+      "3m": {
+        "senales": 11,
+        "acierto": 0.6364,
+        "mov_medio": 0.16939,
+        "mediana": 0.24573
+      }
+    }
+  },
+  "tasa_base_por_grupo": {
+    "divisas": {
+      "4s": {
+        "cortes": 1746,
+        "sube": 0.4914,
+        "mov_medio": -0.00095
+      },
+      "8s": {
+        "cortes": 1737,
+        "sube": 0.4876,
+        "mov_medio": -0.00192
+      },
+      "3m": {
+        "cortes": 1720,
+        "sube": 0.4797,
+        "mov_medio": -0.00329
+      }
+    },
+    "metales": {
+      "4s": {
+        "cortes": 970,
+        "sube": 0.5144,
+        "mov_medio": 0.0048
+      },
+      "8s": {
+        "cortes": 965,
+        "sube": 0.5078,
+        "mov_medio": 0.00962
+      },
+      "3m": {
+        "cortes": 960,
+        "sube": 0.525,
+        "mov_medio": 0.01629
+      }
+    },
+    "energia": {
+      "4s": {
+        "cortes": 970,
+        "sube": 0.5196,
+        "mov_medio": 0.00768
+      },
+      "8s": {
+        "cortes": 965,
+        "sube": 0.5347,
+        "mov_medio": 0.01482
+      },
+      "3m": {
+        "cortes": 960,
+        "sube": 0.5031,
+        "mov_medio": 0.024
+      }
+    },
+    "indices": {
+      "4s": {
+        "cortes": 970,
+        "sube": 0.6423,
+        "mov_medio": 0.01073
+      },
+      "8s": {
+        "cortes": 965,
+        "sube": 0.6611,
+        "mov_medio": 0.02164
+      },
+      "3m": {
+        "cortes": 960,
+        "sube": 0.6896,
+        "mov_medio": 0.03265
+      }
+    },
+    "bonos": {
+      "4s": {
+        "cortes": 582,
+        "sube": 0.4725,
+        "mov_medio": -0.00131
+      },
+      "8s": {
+        "cortes": 579,
+        "sube": 0.4473,
+        "mov_medio": -0.00226
+      },
+      "3m": {
+        "cortes": 576,
+        "sube": 0.4392,
+        "mov_medio": -0.00363
+      }
+    },
+    "agricolas": {
+      "4s": {
+        "cortes": 2522,
+        "sube": 0.5111,
+        "mov_medio": 0.00417
+      },
+      "8s": {
+        "cortes": 2509,
+        "sube": 0.5161,
+        "mov_medio": 0.00729
+      },
+      "3m": {
+        "cortes": 2496,
+        "sube": 0.5176,
+        "mov_medio": 0.01166
+      }
+    },
+    "cripto": {
+      "4s": {
+        "cortes": 276,
+        "sube": 0.5507,
+        "mov_medio": 0.04701
+      },
+      "8s": {
+        "cortes": 274,
+        "sube": 0.5584,
+        "mov_medio": 0.10448
+      },
+      "3m": {
+        "cortes": 272,
+        "sube": 0.5368,
+        "mov_medio": 0.17063
+      }
+    }
+  },
+  "sin_datos": [],
+  "advertencias": [
+    "Medición descriptiva del pasado; no es una promesa de rentabilidad.",
+    "Cortes cada 28 días: los horizontes más largos que el paso se solapan (no son independientes).",
+    "COT histórico = versión actual de la CFTC (incluye correcciones posteriores).",
+    "Futuros = continuo del proveedor sin ajuste de roll.",
+    "Comparar el acierto con `tasa_base_por_grupo` (lo que sube el activo sin ninguna señal)."
+  ]
+}

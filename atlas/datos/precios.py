@@ -7,8 +7,13 @@ Reglas de honestidad de datos:
     y se cuentan en los metadatos.
   * Las barras excluidas por declaración (catalogo.yaml -> exclusiones) se quitan al leer.
   * Nunca se rellenan huecos.
-  * Los futuros de Yahoo son el continuo del proveedor SIN ajuste de roll: en cada
-    cambio de contrato puede haber un salto. Se declara en `calidad`.
+  * Máximos, mínimos y aperturas imposibles (cierre fuera del rango, valores <= 0) se
+    anulan (NaN) y se cuentan; el cierre se conserva.
+  * Una descarga más corta que la caché (menos historia o muchas menos barras) se rechaza
+    y se conserva la caché.
+  * Los futuros de Yahoo son el continuo del proveedor sin ajustar. Al LEER se retroajustan
+    por ratio los saltos de roll detectados (ver rolls.py); la caché guarda el dato crudo.
+    El tipo de serie se declara en `calidad`.
 
 Con fecha de corte C solo se usan barras con fecha < C.
 """
@@ -23,7 +28,7 @@ import pandas as pd
 import requests
 
 from ..config import Catalogo, Serie
-from . import almacen
+from . import almacen, rolls
 
 URL_YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{simbolo}"
 URL_FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv"
@@ -87,6 +92,13 @@ def _limpiar(df: pd.DataFrame, hoy_bolsa: date, info: dict) -> tuple[pd.DataFram
     info["descartadas_sin_cierre_valido"] = int((~validos).sum())
     info["descartadas_en_curso"] = en_curso
     df = df[validos].drop_duplicates("fecha", keep="last").sort_values("fecha").reset_index(drop=True)
+    # rango diario imposible: se anula el rango (no el cierre) y se cuenta
+    con_rango = df["maximo"].notna() | df["minimo"].notna() | df["apertura"].notna()
+    imposible = con_rango & ~((df["minimo"] > 0) & (df["minimo"] <= df["cierre"]) & (df["cierre"] <= df["maximo"])
+                             & (df["apertura"] > 0) & (df["minimo"] <= df["apertura"]) & (df["apertura"] <= df["maximo"]))
+    df.loc[imposible, ["apertura", "maximo", "minimo"]] = np.nan
+    info["barras_con_rango_anulado"] = int(imposible.sum())
+    info["barras_planas"] = int((df["maximo"] == df["minimo"]).sum())
     if df.empty:
         raise ErrorPrecios("Serie sin ninguna barra cerrada válida")
     info.update(filas_recibidas=total, desde=str(df["fecha"].iloc[0]), hasta=str(df["fecha"].iloc[-1]))
@@ -94,28 +106,35 @@ def _limpiar(df: pd.DataFrame, hoy_bolsa: date, info: dict) -> tuple[pd.DataFram
 
 
 DESCARGAS = {"yahoo": descargar_yahoo, "fred": descargar_fred}
+MIN_FRACCION_HISTORIA = 0.9      # una descarga con menos del 90 % de las barras de la caché se rechaza
 
 
 def actualizar(serie: Serie) -> dict:
     """Descarga la serie completa y sustituye la caché (si falla, se conserva la anterior)."""
     nombre = f"{serie.proveedor}_{serie.simbolo}"
+    previo = almacen.metadatos("precios", nombre)
     try:
         df, info = DESCARGAS[serie.proveedor](serie.simbolo)
+        if previo.get("desde") and previo.get("filas"):
+            if info["desde"] > previo["desde"] or len(df) < MIN_FRACCION_HISTORIA * previo["filas"]:
+                raise ErrorPrecios(f"descarga incompleta ({len(df)} barras desde {info['desde']}; "
+                                   f"la caché tiene {previo['filas']} desde {previo['desde']})")
+        tipo = ("contado" if serie.proveedor == "fred" or info.get("tipo") in ("INDEX", "CRYPTOCURRENCY", "CURRENCY")
+                else "futuro")
+        almacen.guardar("precios", nombre, df.assign(fecha=df["fecha"].astype(str)),
+                        fuente=f"{serie.proveedor}:{serie.simbolo}", tipo_serie=tipo, **info)
     except Exception as exc:
-        previo = almacen.metadatos("precios", nombre)
         return {"estado": "error_se_conserva_cache" if previo else "error",
-                "detalle": str(exc)[:200], "hasta": previo.get("hasta")}
-    calidad = ("contado" if serie.proveedor == "fred" or info.get("tipo") in ("INDEX", "CRYPTOCURRENCY", "CURRENCY")
-               else "futuro_continuo_sin_ajuste_de_roll")
-    almacen.guardar("precios", nombre, df.assign(fecha=df["fecha"].astype(str)),
-                    fuente=f"{serie.proveedor}:{serie.simbolo}", calidad=calidad, **info)
+                "detalle": f"{type(exc).__name__}: {exc}"[:200], "hasta": previo.get("hasta")}
     return {"estado": "ok", "barras": int(len(df)), "desde": info["desde"], "hasta": info["hasta"]}
 
 
-def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = None) -> pd.DataFrame | None:
+def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = None,
+           ajustar_roll: bool = True) -> pd.DataFrame | None:
     """Serie desde la caché: columnas fecha, apertura, maximo, minimo, cierre.
 
     - quita las barras excluidas por declaración,
+    - retroajusta por ratio los saltos de roll de los futuros continuos (rolls.py),
     - invierte (1/x) si la serie lo pide,
     - con `corte`, deja solo las barras con fecha < corte.
     """
@@ -128,14 +147,30 @@ def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = 
                  if e["proveedor"] == serie.proveedor and e["simbolo"] == serie.simbolo}
         if fuera:
             df = df[~df["fecha"].isin(fuera)]
+    df = df.sort_values("fecha").reset_index(drop=True)
+    if ajustar_roll and serie.proveedor == "yahoo" and rolls.regla_de(serie.simbolo) is not None:
+        df, _ = rolls.ajustar(df, serie.simbolo)
     if serie.invertir:
-        df = df.assign(apertura=1.0 / df["apertura"], cierre=1.0 / df["cierre"],
-                       maximo=1.0 / df["minimo"], minimo=1.0 / df["maximo"])
+        def inv(col):
+            return 1.0 / col.where(col > 0)
+        df = df.assign(apertura=inv(df["apertura"]), cierre=inv(df["cierre"]),
+                       maximo=inv(df["minimo"]), minimo=inv(df["maximo"]))
     if corte is not None:
         df = df[df["fecha"] < corte]
-    return df.sort_values("fecha").reset_index(drop=True)
+    return df.reset_index(drop=True)
 
 
 def calidad(serie: Serie) -> dict:
+    """Tipo de serie, para declararlo en el resultado."""
     meta = almacen.metadatos("precios", f"{serie.proveedor}_{serie.simbolo}")
-    return {"fuente": serie.clave, "calidad": meta.get("calidad"), "hasta": meta.get("hasta")}
+    tipo = meta.get("tipo_serie")
+    if tipo == "futuro" or (tipo is None and serie.simbolo.upper().endswith("=F")):
+        regla = rolls.regla_de(serie.simbolo) if serie.proveedor == "yahoo" else None
+        if regla is None:
+            tipo = "futuro_continuo_sin_ajuste_de_roll"
+        elif regla.perfil == "curva_plana":
+            tipo = "futuro_continuo_curva_plana_casi_sin_ajuste_de_roll"
+        else:
+            tipo = "futuro_continuo_retroajustado_por_roll"
+    return {"fuente": serie.clave, "calidad": tipo, "hasta": meta.get("hasta"),
+            "barras_planas": meta.get("barras_planas")}

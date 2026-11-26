@@ -1,4 +1,10 @@
-"""Fechas de publicación del COT: regla de festivos frente a fechas oficiales de la CFTC."""
+"""Fechas de publicación del COT: regla de festivos frente a fechas oficiales de la CFTC.
+
+Fechas oficiales usadas como prueba (OFICIAL_REGLA): calendario de publicación de 2026 de la
+CFTC (6 aplazamientos) y anuncios especiales de 2014, 2020, 2021 y 2025.
+`test_festivos_historicos` NO es una fuente externa: fija el comportamiento de la regla en
+festivos típicos (es una prueba de regresión).
+"""
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -60,7 +66,25 @@ def test_cierres_del_gobierno_usan_la_tabla_oficial():
 
 def test_antes_de_2000_estimacion_conservadora():
     pub, _, origen = publicacion(date(1995, 3, 21))
-    assert (pub - date(1995, 3, 21)).days == 10 and origen == "estimacion_conservadora"
+    assert (pub - date(1995, 3, 21)).days == 14 and origen == "estimacion_conservadora"
+    pub, _, origen = publicacion(date(1988, 6, 30))
+    assert (pub - date(1988, 6, 30)).days == 21 and origen == "estimacion_conservadora"
+
+
+def test_navidad_2025_usa_el_anuncio_especial_del_19_de_diciembre():
+    # cierre de oficinas federales el 24 y el 26 de diciembre: publicado el miércoles 31
+    assert publicacion(date(2025, 12, 23))[0] == date(2025, 12, 31)
+
+
+def test_la_regla_nunca_publica_antes_del_tercer_dia_habil():
+    from datetime import timedelta as td
+    from atlas.datos.publicaciones import es_habil
+    martes = date(2000, 1, 4)
+    while martes < date(2027, 12, 31):
+        pub = publicacion(martes)[0]
+        habiles = sum(es_habil(martes + td(days=k)) for k in range(1, (pub - martes).days + 1))
+        assert habiles >= 3 and es_habil(pub), martes
+        martes += td(days=7)
 
 
 def test_festivos_federales_2026():

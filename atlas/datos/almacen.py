@@ -16,13 +16,12 @@ def _nombre_seguro(nombre: str) -> str:
 
 
 def ruta(categoria: str, nombre: str) -> Path:
-    carpeta = dir_datos() / categoria
-    carpeta.mkdir(parents=True, exist_ok=True)
-    return carpeta / f"{_nombre_seguro(nombre)}.parquet"
+    return dir_datos() / categoria / f"{_nombre_seguro(nombre)}.parquet"
 
 
 def guardar(categoria: str, nombre: str, df: pd.DataFrame, **meta) -> None:
     destino = ruta(categoria, nombre)
+    destino.parent.mkdir(parents=True, exist_ok=True)
     temporal = destino.with_suffix(".tmp")
     df.to_parquet(temporal, index=False)
     temporal.replace(destino)

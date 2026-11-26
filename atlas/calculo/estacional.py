@@ -75,8 +75,24 @@ def _resumen(retornos: dict[int, float], pedido: int, reglas_est: dict) -> dict:
             "mediana": round(float(np.median(r)), 5)}
 
 
+def anios_terminados(desde: date, hasta: date, corte: date, pedido: int) -> list[int]:
+    """Los `pedido` años más recientes cuya ventana ya había terminado en la fecha de corte.
+
+    Un año cuya ventana no ha terminado se salta y se sustituye por uno más antiguo: «15 años»
+    son siempre las 15 últimas ventanas completas. (Un año terminado pero sin precios NO se
+    sustituye: simplemente falta.)
+    """
+    salto = hasta.year - desde.year
+    anios, anio = [], desde.year - 1
+    while len(anios) < pedido and anio > desde.year - pedido - 6:
+        if _con_anio(hasta, anio + salto) < corte:
+            anios.append(anio)
+        anio -= 1
+    return anios
+
+
 def _calcular(fechas, cierres, desde, hasta, corte, pedido, reglas_est) -> tuple[dict, dict[int, float]]:
-    anios = [desde.year - k for k in range(1, pedido + 1)]
+    anios = anios_terminados(desde, hasta, corte, pedido)
     ret = retornos_ventana(fechas, cierres, desde, hasta, anios, corte, reglas_est["tolerancia_dias"])
     return _resumen(ret, pedido, reglas_est), ret
 

@@ -2,10 +2,13 @@
 
 Definiciones
   CASO     primer informe en el que el índice de un grupo entra en un extremo en una
-           ventana (el informe anterior no estaba en ese extremo, o hubo un hueco de
-           informes). Mientras el extremo persiste no nacen casos nuevos.
+           ventana (el informe anterior tenía índice y no estaba en ese extremo). Mientras
+           el extremo persiste no nacen casos nuevos. Tras un hueco de informes o un
+           índice no calculable no se sabe si ya estaba en el extremo: no nace un caso.
   ENTRADA  primer cierre con fecha POSTERIOR al día de publicación del informe.
-  SALIDA   último cierre con fecha <= entrada + horizonte (días de calendario).
+  OBJETIVO entrada + horizonte (días de calendario).
+  SALIDA   último cierre con fecha <= objetivo. Si queda lejos del objetivo (hueco de
+           precios), el caso se descarta: no mide ese horizonte.
   RETORNO  salida/entrada - 1, con el signo de la dirección esperada
            (Commercials a favor, minoristas a la contra): > 0 = acierto.
   SIN SOLAPES  dentro de un mismo grupo/ventana/extremo/horizonte, un caso que empieza
@@ -14,7 +17,9 @@ Definiciones
 Una estadística SOLO es evidencia si pasa los tres filtros de reglas_sesgo.yaml
 (mínimo de casos, mínimo de acierto y movimiento medio a favor) y no está caducada.
 
-Sin look-ahead: con fecha de corte C solo cuentan los casos cuya salida es anterior a C.
+Sin look-ahead: con fecha de corte C solo cuentan los casos CONFIRMADOS antes de C: ya existe
+un cierre con fecha >= objetivo y anterior a C
+(con los datos de ese día el caso ya había terminado).
 """
 from __future__ import annotations
 
@@ -26,7 +31,8 @@ import pandas as pd
 from .cot_indice import clasificar, direccion_lectura
 
 GRUPOS_CON_CASOS = ("commercials", "minoristas")
-MAX_ESPERA_ENTRADA = 10   # días máximos entre publicación y primer cierre (si no, hueco de precios)
+COLUMNAS = ["grupo", "ventana", "extremo", "signo", "fecha_informe", "publicado", "indice", "horizonte",
+            "fecha_entrada", "fecha_objetivo", "fecha_confirmacion", "fecha_salida", "retorno", "solapado"]
 
 
 def _estados(indices: np.ndarray, reglas_cot: dict) -> list[str | None]:
@@ -34,13 +40,13 @@ def _estados(indices: np.ndarray, reglas_cot: dict) -> list[str | None]:
 
 
 def _es_inicio(i: int, estados: list, indices: np.ndarray, fechas: list[date], hueco_max: int) -> bool:
-    """¿El informe i inicia un extremo nuevo?"""
+    """¿El informe i inicia un extremo nuevo (y se sabe con certeza)?"""
     if estados[i] is None or i == 0:
         return False
     if (fechas[i] - fechas[i - 1]).days > hueco_max:
-        return True
+        return False          # hueco de informes: no se sabe si ya estaba en extremo
     if not np.isfinite(indices[i - 1]):
-        return False          # no se sabe si ya estaba en extremo: no se cuenta
+        return False          # sin índice previo: tampoco se sabe
     return estados[i - 1] != estados[i]
 
 
@@ -57,8 +63,8 @@ def construir_casos(tabla: pd.DataFrame, cierres: pd.DataFrame, reglas: dict) ->
     publicados = tabla["fecha_publicacion"].tolist()
     filas = []
     if len(px) == 0:
-        return _vacio()
-    ultima_px = fechas_px[-1]
+        return pd.DataFrame(columns=COLUMNAS)
+    espera, tolerancia = int(rk["max_espera_entrada_dias"]), int(rk["tolerancia_salida_dias"])
     for grupo in GRUPOS_CON_CASOS:
         for ventana in rc["ventanas"]:
             indices = tabla[f"{grupo}|{ventana}"].to_numpy(dtype=float)
@@ -73,32 +79,30 @@ def construir_casos(tabla: pd.DataFrame, cierres: pd.DataFrame, reglas: dict) ->
                     continue
                 pub = np.datetime64(publicados[i], "D")
                 e = int(np.searchsorted(fechas_px, pub, side="right"))
-                if e >= len(px) or (fechas_px[e] - pub).astype(int) > MAX_ESPERA_ENTRADA:
+                if e >= len(px) or (fechas_px[e] - pub).astype(int) > espera:
                     continue
                 for horizonte, dias in rk["horizontes"].items():
                     objetivo = fechas_px[e] + np.timedelta64(int(dias), "D")
-                    if ultima_px < objetivo:
+                    c = int(np.searchsorted(fechas_px, objetivo, side="left"))
+                    if c >= len(px):
                         continue          # el horizonte aún no ha terminado: caso incompleto
                     s = int(np.searchsorted(fechas_px, objetivo, side="right")) - 1
-                    if s <= e:
-                        continue
+                    if s <= e or (objetivo - fechas_px[s]).astype(int) > tolerancia:
+                        continue          # hueco de precios: no mide el horizonte
                     clave = (extremo, horizonte)
                     solapado = clave in ultima_salida and fechas_px[e] <= ultima_salida[clave]
                     if not solapado:
-                        ultima_salida[clave] = fechas_px[s]
+                        ultima_salida[clave] = objetivo
                     filas.append({
                         "grupo": grupo, "ventana": ventana, "extremo": extremo, "signo": signo,
                         "fecha_informe": fechas_inf[i], "publicado": publicados[i],
                         "indice": float(indices[i]), "horizonte": horizonte,
-                        "fecha_entrada": fechas_px[e].astype(object), "fecha_salida": fechas_px[s].astype(object),
+                        "fecha_entrada": fechas_px[e].astype(object), "fecha_objetivo": objetivo.astype(object),
+                        "fecha_confirmacion": fechas_px[c].astype(object),
+                        "fecha_salida": fechas_px[s].astype(object),
                         "retorno": float((px[s] / px[e] - 1.0) * signo), "solapado": bool(solapado),
                     })
-    return pd.DataFrame(filas) if filas else _vacio()
-
-
-def _vacio() -> pd.DataFrame:
-    return pd.DataFrame(columns=["grupo", "ventana", "extremo", "signo", "fecha_informe", "publicado", "indice",
-                                 "horizonte", "fecha_entrada", "fecha_salida", "retorno", "solapado"])
+    return pd.DataFrame(filas, columns=COLUMNAS)
 
 
 def estadistica(casos: pd.DataFrame, grupo: str, ventana: str, extremo: str, horizonte: str,
@@ -109,7 +113,7 @@ def estadistica(casos: pd.DataFrame, grupo: str, ventana: str, extremo: str, hor
         sel = casos
     else:
         sel = casos[(casos["grupo"] == grupo) & (casos["ventana"] == ventana) & (casos["extremo"] == extremo)
-                    & (casos["horizonte"] == horizonte) & ~casos["solapado"] & (casos["fecha_salida"] < corte)]
+                    & (casos["horizonte"] == horizonte) & ~casos["solapado"] & (casos["fecha_confirmacion"] < corte)]
     n = int(len(sel))
     if n == 0:
         return {"casos": 0, "acierto": None, "mov_medio": None, "valida": False, "motivo": "sin_casos"}
@@ -120,7 +124,7 @@ def estadistica(casos: pd.DataFrame, grupo: str, ventana: str, extremo: str, hor
     if n < rk["min_casos"]:
         motivos.append(f"menos_de_{rk['min_casos']}_casos")
     if acierto < rk["min_acierto"]:
-        motivos.append(f"acierto_menor_de_{int(rk['min_acierto'] * 100)}")
+        motivos.append(f"acierto_menor_de_{int(round(rk['min_acierto'] * 100))}")
     if rk.get("media_a_favor", True) and not media > 0:
         motivos.append("movimiento_medio_en_contra")
     return {"casos": n, "aciertos": int((r > 0).sum()), "acierto": round(acierto, 4),
@@ -131,14 +135,21 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
     """Para cada grupo y ventana que AHORA está en extremo: su estadística por horizonte.
 
     `tabla` debe contener solo los informes ya publicados en la fecha de corte.
-    Cada elemento lleva: valida (pasa los filtros), caducada (el horizonte ya pasó desde
-    que nació la señal) y cuenta (valida y no caducada).
+
+    Fecha de la señal (para la caducidad), con la misma regla «sin solapes» que la muestra
+    histórica: se recorren las entradas en ese extremo por orden; una entrada que llega antes
+    de que termine el horizonte de la señal vigente NO es una señal nueva. Así, salir del
+    extremo una semana y volver a entrar no reinicia el reloj.
+
+    Cada elemento lleva: valida (pasa los filtros), caducada (el horizonte ya pasó desde que
+    nació la señal) y cuenta (valida, no caducada y con inicio conocido).
     """
     rc, rk = reglas["cot"], reglas["casos"]
     if tabla.empty:
         return []
     fechas_inf = tabla["fecha_informe"].tolist()
     publicados = tabla["fecha_publicacion"].tolist()
+    hueco = int(rk["hueco_max_dias"])
     salida = []
     ult = len(tabla) - 1
     for grupo in GRUPOS_CON_CASOS:
@@ -147,36 +158,44 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
             extremo = clasificar(indices[ult], rc)
             if extremo is None:
                 continue
-            # inicio del extremo actual: se retrocede mientras siga en el mismo extremo sin huecos
-            inicio, inicio_incierto = ult, False
-            while inicio > 0:
-                if (fechas_inf[inicio] - fechas_inf[inicio - 1]).days > rk["hueco_max_dias"]:
-                    break
-                previo = indices[inicio - 1]
-                if not np.isfinite(previo):
-                    inicio_incierto = True
-                    break
-                if clasificar(previo, rc) != extremo:
-                    break
-                inicio -= 1
-            if inicio == 0:
-                inicio_incierto = True
-            desde = publicados[inicio]
             signo = direccion_lectura(grupo, extremo, rc)
+            if signo == 0:
+                continue                  # este grupo no da dirección (reglas: lectura = ninguna)
+            estados = _estados(indices, rc)
+            # inicio del extremo actual: se retrocede mientras siga en el mismo extremo sin huecos
+            inicio = ult
+            while inicio > 0 and (fechas_inf[inicio] - fechas_inf[inicio - 1]).days <= hueco \
+                    and estados[inicio - 1] == extremo:
+                inicio -= 1
+            inicio_incierto = not _es_inicio(inicio, estados, indices, fechas_inf, hueco)
+            entradas = [i for i in range(inicio + 1)
+                        if estados[i] == extremo and _es_inicio(i, estados, indices, fechas_inf, hueco)]
             for horizonte, dias in rk["horizontes"].items():
+                referencia = None
+                for i in entradas:        # misma lógica «sin solapes» que en la muestra histórica
+                    if referencia is None or publicados[i] > publicados[referencia] + timedelta(days=int(dias)):
+                        referencia = i
+                if referencia is None:
+                    referencia = inicio
+                desde = publicados[referencia]
                 est = estadistica(casos, grupo, ventana, extremo, horizonte, corte, reglas)
                 vence = desde + timedelta(days=int(dias))
                 caducada = bool(rk.get("caducidad", True) and corte > vence)
+                motivo = est["motivo"]
+                if inicio_incierto:
+                    motivo = ",".join(x for x in (motivo, "inicio_incierto") if x)
                 salida.append({
                     "grupo": grupo, "ventana": ventana, "extremo": extremo,
                     "indice": round(float(indices[ult]), 1),
                     "direccion": "alcista" if signo > 0 else "bajista",
                     "senal_desde": str(desde), "informe_inicio": str(fechas_inf[inicio]),
                     "inicio_incierto": inicio_incierto,
+                    "reentrada": referencia != inicio,
                     "semanas_en_extremo": ult - inicio + 1,
                     "horizonte": horizonte, "vence": str(vence),
                     **est,
+                    "motivo": motivo,
                     "caducada": caducada,
-                    "cuenta": bool(est["valida"] and not caducada),
+                    "cuenta": bool(est["valida"] and not caducada and not inicio_incierto),
                 })
     return salida

@@ -2,8 +2,9 @@
 
     índice = (neto_actual - mínimo_ventana) / (máximo_ventana - mínimo_ventana) * 100
 
-La ventana de N semanas contiene los informes con fecha en (fecha_actual - N*7 días,
-fecha_actual]. MAX usa todo el histórico hasta ese informe. Cada valor histórico del
+La ventana de N semanas contiene los informes de las últimas N semanas: los de fecha en
+(fecha_actual - (N*7 - 3) días, fecha_actual]. Los 3 días de margen hacen que un informe
+adelantado a lunes por un festivo no meta un informe de más. MAX usa todo el histórico. Cada valor histórico del
 índice se calcula solo con informes anteriores o iguales a él (causal): sirve tal cual
 para medir casos pasados sin mirar al futuro.
 
@@ -41,10 +42,11 @@ def indice_historico(fechas, neto, semanas: int | None, reglas_cot: dict) -> pd.
     """Índice, mínimo, máximo y nº de informes válidos de la ventana, para cada informe."""
     serie = pd.Series(np.asarray(neto, dtype=float), index=pd.DatetimeIndex(pd.to_datetime(list(fechas))))
     minimo_n = _minimo_muestra(semanas, reglas_cot)
+    dias = f"{semanas * 7 - 3}D" if semanas else None
     ventana = (serie.expanding(min_periods=minimo_n) if not semanas
-               else serie.rolling(f"{semanas * 7}D", min_periods=minimo_n))
+               else serie.rolling(dias, min_periods=minimo_n))
     lo, hi = ventana.min(), ventana.max()
-    n = (serie.expanding().count() if not semanas else serie.rolling(f"{semanas * 7}D").count())
+    n = (serie.expanding().count() if not semanas else serie.rolling(dias).count())
     indice = (serie - lo) / (hi - lo).where(hi > lo) * 100.0
     return pd.DataFrame({"indice": indice.to_numpy(), "minimo": lo.to_numpy(),
                          "maximo": hi.to_numpy(), "n": n.to_numpy()})
