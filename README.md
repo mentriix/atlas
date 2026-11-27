@@ -420,6 +420,14 @@ python -m pytest            # tests con datos reales congelados; no necesita int
 python -m pytest --red      # añade los contrastes en vivo con la CFTC (unos 4 minutos)
 ```
 
+**Versiones de Python.** ATLAS pide Python 3.11 o posterior. La suite pasa entera en 3.11 (también con las versiones mínimas declaradas: pandas 2.2, numpy 1.26, pyarrow 16), en 3.12 y en 3.14, y el paquete instalado con `pip install .` funciona fuera del repositorio. Para repetirlo (necesita [uv](https://docs.astral.sh/uv/), que descarga los intérpretes):
+
+```bash
+scripts/probar_versiones.sh          # añade --red para los contrastes en vivo
+```
+
+El resultado de la última pasada está en `docs/resultados/tests_python_3.11_3.12.txt`.
+
 Los tests usan instantáneas reales guardadas en `tests/fixtures` (filas literales de la CFTC y precios de Yahoo y FRED). Con `--red` se comprueba además que la API de la CFTC y sus ficheros anuales coinciden celda a celda en los 42 futuros.
 
 ---
