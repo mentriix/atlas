@@ -5,6 +5,7 @@
     atlas escanear [--fecha AAAA-MM-DD] [--grupo metales] [--solo-con-cot] [--minimo-fuerza moderado]
     atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
     atlas probar [ACTIVO ...] [--desde 2012-01-01] [--paso 28]
+    atlas estado
     atlas activos
 
 Códigos de salida: 0 correcto; 1 hubo errores de datos; 2 petición no válida.
@@ -176,6 +177,13 @@ def cmd_estacional(args) -> int:
     return 0
 
 
+def cmd_estado(args) -> int:
+    from .estado import estado
+    r = estado()
+    _imprimir(r)
+    return 0 if r["al_dia"] else 1
+
+
 def cmd_probar(args) -> int:
     from .backtest import probar
     if args.paso is not None and args.paso < 1:
@@ -224,6 +232,10 @@ def construir_parser() -> argparse.ArgumentParser:
     a.add_argument("--hasta", help="AAAA-MM-DD (por defecto, hoy)")
     a.add_argument("--paso", type=int, help="días entre cortes (por defecto, el de reglas_sesgo.yaml)")
     a.set_defaults(func=cmd_probar)
+
+    a = sub.add_parser("estado", help="¿falta algún informe COT ya publicado o hay precios atrasados? "
+                                      "(código 0 = al día, 1 = hay que actualizar)")
+    a.set_defaults(func=cmd_estado)
 
     a = sub.add_parser("activos", help="lista el catálogo con sus alias")
     a.set_defaults(func=cmd_activos)
