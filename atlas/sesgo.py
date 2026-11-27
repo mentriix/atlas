@@ -428,6 +428,10 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
         "valoracion": val,
         "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
     }
+    if datos.calidad_cierres == datos_precios.CALIDAD_PARCIAL:
+        salida["avisos"].append(
+            "Precios de futuros con ajuste de roll solo parcial: la estadística de casos COT y la "
+            "estacionalidad pueden incluir saltos de cambio de contrato (sesgo al alza en épocas de contango)")
     if comb["sesgo_sin_restriccion"] != comb["sesgo"]:
         salida["sesgo_sin_restriccion"] = comb["sesgo_sin_restriccion"]
     if a.nota:

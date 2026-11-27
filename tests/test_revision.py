@@ -540,3 +540,27 @@ def test_periodos_del_backtest_mal_escritos(periodos, texto):
     reglas["backtest"]["periodos"] = periodos
     with pytest.raises(ReglasNoValidas, match=texto):
         validar_reglas(reglas)
+
+
+# ================================================================ aviso de ajuste de roll parcial
+def test_aviso_cuando_los_futuros_solo_tienen_ajuste_parcial(oro):
+    """Energía, granos, softs y carnes: el JSON avisa de que la serie está ajustada solo en parte."""
+    parcial = copy.copy(oro)
+    parcial.calidad_cierres = "futuro_continuo_ajuste_parcial_de_roll"
+    r = calcular(parcial, "2026-11-26", REGLAS)
+    assert sum("ajuste de roll solo parcial" in a for a in r["avisos"]) == 1
+    assert r["datos"]["calidad_cierres"] == "futuro_continuo_ajuste_parcial_de_roll"
+    for limpia in ("contado", "futuro_retroajustado_por_el_proveedor", "futuro_continuo_curva_plana_casi_sin_ajuste_de_roll"):
+        otra = copy.copy(oro)
+        otra.calidad_cierres = limpia
+        assert not any("ajuste de roll solo parcial" in a for a in calcular(otra, "2026-11-26", REGLAS)["avisos"])
+
+
+def test_que_activos_del_catalogo_llevan_el_aviso_de_roll_parcial():
+    from atlas.datos import rolls
+    cat = cargar_catalogo()
+    parciales = sorted(a.id for a in cat.activos if a.serie_cierres.proveedor == "yahoo"
+                       and a.serie_cierres.simbolo.endswith("=F")
+                       and rolls.regla_de(a.serie_cierres.simbolo).perfil == "curva_marcada")
+    assert parciales == sorted(["CL", "BZ", "NG", "HO", "RB", "ZW", "ZC", "ZS", "ZM", "ZL",
+                                "KC", "CC", "SB", "CT", "OJ", "LE", "GF", "HE"])

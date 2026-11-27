@@ -1,4 +1,26 @@
-"""Precios diarios: Yahoo Finance (OHLC) y FRED (cierres oficiales de la Reserva Federal).
+"""Precios diarios. Proveedores incluidos: Yahoo Finance (OHLC), FRED (cierres oficiales de la
+Reserva Federal) y `csv` (archivos propios, pensado para futuros retroajustados de pago).
+
+CÓMO ENCHUFAR OTRO PROVEEDOR (Databento, Norgate...) sin tocar el resto del motor
+  A) Sin programar: exporta la serie a `<ATLAS_DATA_DIR>/importados/<SIMBOLO>.csv` con las
+     columnas fecha, apertura, maximo, minimo, cierre (o date, open, high, low, close) y en
+     catalogo.yaml pon `precio: {proveedor: csv, simbolo: <SIMBOLO>}`. `atlas actualizar` la
+     importa. La serie debe venir YA retroajustada por ratio (precios siempre positivos).
+  B) Programando: escribe un módulo que llame a `registrar_proveedor(...)` y declara su nombre
+     en la variable de entorno ATLAS_PROVEEDORES (varios separados por comas). Ejemplo:
+
+         # mi_databento.py
+         from atlas.datos import precios
+         def descargar(simbolo):
+             df = ...   # DataFrame con fecha, apertura, maximo, minimo, cierre
+             return df, {"nota": "Databento, continuo retroajustado por ratio"}
+         precios.registrar_proveedor("databento", descargar, tipo_serie="futuro_retroajustado")
+
+     y en catalogo.yaml: `precio: {proveedor: databento, simbolo: CL.c.0}`.
+
+  Un proveedor declara qué tipo de serie entrega (`tipo_serie`): "contado", "futuro" (continuo
+  sin ajustar: ATLAS le aplica su ajuste de roll parcial) o "futuro_retroajustado" (ya viene
+  bien ajustado: ATLAS no lo toca y lo declara así en `calidad`).
 
 Reglas de honestidad de datos:
   * Solo se guardan barras CERRADAS: la barra del día en curso (en la zona horaria
@@ -21,15 +43,19 @@ Con fecha de corte C solo se usan barras con fecha < C.
 """
 from __future__ import annotations
 
+import importlib
 import io
+import os
+from dataclasses import dataclass
 from datetime import date, datetime, timezone
+from typing import Callable
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 import requests
 
-from ..config import Catalogo, Serie
+from ..config import Catalogo, Serie, dir_datos
 from . import almacen, rolls
 
 URL_YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/{simbolo}"
@@ -113,7 +139,73 @@ def _limpiar(df: pd.DataFrame, hoy_bolsa: date, info: dict) -> tuple[pd.DataFram
     return df, info
 
 
-DESCARGAS = {"yahoo": descargar_yahoo, "fred": descargar_fred}
+ALIAS_COLUMNAS = {"date": "fecha", "open": "apertura", "high": "maximo", "low": "minimo", "close": "cierre",
+                  "settle": "cierre", "settlement": "cierre"}
+
+
+def descargar_csv(simbolo: str) -> tuple[pd.DataFrame, dict]:
+    """Serie propia en <ATLAS_DATA_DIR>/importados/<simbolo>.csv (ver la cabecera del módulo)."""
+    ruta = dir_datos() / "importados" / f"{simbolo}.csv"
+    if not ruta.exists():
+        raise ErrorPrecios(f"no existe {ruta}: exporta ahí la serie de {simbolo}")
+    crudo = pd.read_csv(ruta)
+    crudo.columns = [ALIAS_COLUMNAS.get(str(c).strip().lower(), str(c).strip().lower()) for c in crudo.columns]
+    if "fecha" not in crudo.columns or "cierre" not in crudo.columns:
+        raise ErrorPrecios(f"{ruta.name}: hacen falta al menos las columnas fecha y cierre")
+    df = pd.DataFrame({"fecha": pd.to_datetime(crudo["fecha"]).dt.date})
+    for col in COLUMNAS[1:]:
+        df[col] = pd.to_numeric(crudo[col], errors="coerce") if col in crudo.columns else np.nan
+    hoy = datetime.now(ZoneInfo("America/New_York")).date()
+    return _limpiar(df, hoy, {"zona_horaria": "America/New_York", "archivo": ruta.name})
+
+
+@dataclass(frozen=True)
+class Proveedor:
+    """Un origen de precios. `descargar(simbolo)` devuelve (barras, info); las barras llevan las
+    columnas fecha, apertura, maximo, minimo, cierre (los tres del medio pueden faltar)."""
+    nombre: str
+    descargar: Callable[[str], tuple[pd.DataFrame, dict]]
+    tipo_serie: str | None = None      # contado | futuro | futuro_retroajustado | None (lo dice info["tipo"])
+    descripcion: str = ""
+
+
+TIPOS_DE_SERIE = ("contado", "futuro", "futuro_retroajustado")
+PROVEEDORES: dict[str, Proveedor] = {}
+_complementos_cargados = False
+
+
+def registrar_proveedor(nombre: str, descargar: Callable, tipo_serie: str | None = None,
+                        descripcion: str = "") -> None:
+    """Da de alta (o sustituye) un proveedor de precios. Ver la cabecera del módulo."""
+    if tipo_serie is not None and tipo_serie not in TIPOS_DE_SERIE:
+        raise ValueError(f"tipo_serie debe ser uno de {TIPOS_DE_SERIE} o None")
+    PROVEEDORES[nombre] = Proveedor(nombre, descargar, tipo_serie, descripcion)
+
+
+registrar_proveedor("yahoo", descargar_yahoo, None, "Yahoo Finance (futuro continuo sin ajustar, índices, cripto)")
+registrar_proveedor("fred", descargar_fred, "contado", "FRED, Reserva Federal (solo cierres)")
+registrar_proveedor("csv", descargar_csv, "futuro_retroajustado",
+                    "Archivo propio en <ATLAS_DATA_DIR>/importados (serie ya retroajustada por ratio)")
+
+
+def proveedor(nombre: str) -> Proveedor:
+    """Proveedor por nombre; la primera vez carga los módulos de ATLAS_PROVEEDORES."""
+    global _complementos_cargados
+    if not _complementos_cargados:
+        _complementos_cargados = True
+        for modulo in filter(None, (m.strip() for m in os.environ.get("ATLAS_PROVEEDORES", "").split(","))):
+            importlib.import_module(modulo)
+    if nombre not in PROVEEDORES:
+        raise ErrorPrecios(f"proveedor de precios desconocido: {nombre!r} (disponibles: {sorted(PROVEEDORES)})")
+    return PROVEEDORES[nombre]
+
+
+def _tipo_de_serie(prov: Proveedor, info: dict) -> str:
+    if prov.tipo_serie:
+        return prov.tipo_serie
+    return "contado" if info.get("tipo") in ("INDEX", "CRYPTOCURRENCY", "CURRENCY") else "futuro"
+
+
 MIN_FRACCION_HISTORIA = 0.9      # una descarga con menos del 90 % de las barras de la caché se rechaza
 
 
@@ -122,15 +214,16 @@ def actualizar(serie: Serie) -> dict:
     nombre = f"{serie.proveedor}_{serie.simbolo}"
     previo = almacen.metadatos("precios", nombre)
     try:
-        df, info = DESCARGAS[serie.proveedor](serie.simbolo)
+        prov = proveedor(serie.proveedor)
+        df, info = prov.descargar(serie.simbolo)
+        df = df[COLUMNAS]
+        info = {**info, "desde": str(df["fecha"].iloc[0]), "hasta": str(df["fecha"].iloc[-1])}
         if previo.get("desde") and previo.get("filas"):
             if info["desde"] > previo["desde"] or len(df) < MIN_FRACCION_HISTORIA * previo["filas"]:
                 raise ErrorPrecios(f"descarga incompleta ({len(df)} barras desde {info['desde']}; "
                                    f"la caché tiene {previo['filas']} desde {previo['desde']})")
-        tipo = ("contado" if serie.proveedor == "fred" or info.get("tipo") in ("INDEX", "CRYPTOCURRENCY", "CURRENCY")
-                else "futuro")
         almacen.guardar("precios", nombre, df.assign(fecha=df["fecha"].astype(str)),
-                        fuente=f"{serie.proveedor}:{serie.simbolo}", tipo_serie=tipo, **info)
+                        fuente=f"{serie.proveedor}:{serie.simbolo}", tipo_serie=_tipo_de_serie(prov, info), **info)
     except Exception as exc:
         return {"estado": "error_se_conserva_cache" if previo else "error",
                 "detalle": f"{type(exc).__name__}: {exc}"[:200], "hasta": previo.get("hasta")}
@@ -142,7 +235,8 @@ def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = 
     """Serie desde la caché: columnas fecha, apertura, maximo, minimo, cierre.
 
     - quita las barras excluidas por declaración,
-    - retroajusta por ratio los saltos de roll de los futuros continuos (rolls.py),
+    - retroajusta por ratio los saltos de roll de los futuros continuos SIN ajustar (rolls.py);
+      una serie que el proveedor ya entrega retroajustada no se toca,
     - invierte (1/x) si la serie lo pide,
     - con `corte`, deja solo las barras con fecha < corte.
     """
@@ -156,7 +250,7 @@ def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = 
         if fuera:
             df = df[~df["fecha"].isin(fuera)]
     df = df.sort_values("fecha").reset_index(drop=True)
-    if ajustar_roll and serie.proveedor == "yahoo" and rolls.regla_de(serie.simbolo) is not None:
+    if ajustar_roll and _tipo_guardado(serie) == "futuro" and rolls.regla_de(serie.simbolo) is not None:
         df, _ = rolls.ajustar(df, serie.simbolo)
     if serie.invertir:
         def inv(col):
@@ -168,16 +262,30 @@ def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = 
     return df.reset_index(drop=True)
 
 
+def _tipo_guardado(serie: Serie) -> str | None:
+    """Tipo de serie anotado al descargar (cachés antiguas sin anotar: se deduce del símbolo)."""
+    tipo = almacen.metadatos("precios", f"{serie.proveedor}_{serie.simbolo}").get("tipo_serie")
+    if tipo is None and serie.simbolo.upper().endswith("=F"):
+        tipo = "futuro"
+    return tipo
+
+
+CALIDAD_PARCIAL = "futuro_continuo_ajuste_parcial_de_roll"
+CALIDAD_PROVEEDOR = "futuro_retroajustado_por_el_proveedor"
+
+
 def calidad(serie: Serie) -> dict:
     """Tipo de serie, para declararlo en el resultado."""
     meta = almacen.metadatos("precios", f"{serie.proveedor}_{serie.simbolo}")
-    tipo = meta.get("tipo_serie")
-    if tipo == "futuro" or (tipo is None and serie.simbolo.upper().endswith("=F")):
-        regla = rolls.regla_de(serie.simbolo) if serie.proveedor == "yahoo" else None
+    tipo = _tipo_guardado(serie)
+    if tipo == "futuro_retroajustado":
+        tipo = CALIDAD_PROVEEDOR
+    elif tipo == "futuro":
+        regla = rolls.regla_de(serie.simbolo)
         if regla is None:
             tipo = "futuro_continuo_sin_ajuste_de_roll"
         elif regla.perfil == "curva_plana":
             tipo = "futuro_continuo_curva_plana_casi_sin_ajuste_de_roll"
         else:
-            tipo = "futuro_continuo_ajuste_parcial_de_roll"
+            tipo = CALIDAD_PARCIAL
     return {"fuente": serie.clave, "calidad": tipo, "hasta": meta.get("hasta")}

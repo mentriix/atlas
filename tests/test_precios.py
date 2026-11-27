@@ -94,29 +94,29 @@ def _descarga(df):
 
 
 def test_una_descarga_incompleta_no_sustituye_la_cache(cache, monkeypatch):
-    serie, completa = Serie("yahoo", "XX=F"), _serie_larga()
-    monkeypatch.setitem(precios.DESCARGAS, "yahoo", _descarga(completa))
+    serie, completa = Serie("prueba", "XX=F"), _serie_larga()
+    precios.registrar_proveedor("prueba", _descarga(completa), "futuro")
     assert precios.actualizar(serie)["barras"] == 300
-    monkeypatch.setitem(precios.DESCARGAS, "yahoo", _descarga(completa.tail(2)))
+    precios.registrar_proveedor("prueba", _descarga(completa.tail(2)), "futuro")
     r = precios.actualizar(serie)
     assert r["estado"] == "error_se_conserva_cache" and "incompleta" in r["detalle"]
     assert len(precios.cargar(serie)) == 300
-    monkeypatch.setitem(precios.DESCARGAS, "yahoo", _descarga(completa.iloc[50:]))     # historia recortada
+    precios.registrar_proveedor("prueba", _descarga(completa.iloc[50:]), "futuro")     # historia recortada
     assert precios.actualizar(serie)["estado"] == "error_se_conserva_cache"
 
 
 def test_si_falla_la_descarga_se_conserva_la_cache(cache, monkeypatch):
-    serie = Serie("yahoo", "XX=F")
-    monkeypatch.setitem(precios.DESCARGAS, "yahoo", _descarga(_serie_larga()))
+    serie = Serie("prueba", "XX=F")
+    precios.registrar_proveedor("prueba", _descarga(_serie_larga()), "futuro")
     precios.actualizar(serie)
 
     def falla(simbolo):
         raise ConnectionError("sin red")
-    monkeypatch.setitem(precios.DESCARGAS, "yahoo", falla)
+    precios.registrar_proveedor("prueba", falla, "futuro")
     r = precios.actualizar(serie)
     assert r["estado"] == "error_se_conserva_cache" and r["hasta"] == str(_serie_larga().fecha.iloc[-1])
     assert len(precios.cargar(serie)) == 300
-    assert precios.actualizar(Serie("yahoo", "NUNCA=F"))["estado"] == "error"            # sin caché previa
+    assert precios.actualizar(Serie("prueba", "NUNCA=F"))["estado"] == "error"           # sin caché previa
 
 
 def test_leer_no_crea_la_carpeta_de_datos(tmp_path, monkeypatch):
@@ -266,3 +266,85 @@ def test_todos_los_futuros_usados_para_estadisticas_tienen_regla_de_roll():
     sin_regla = sorted(a.id for a in cat.activos
                        if a.serie_cierres.simbolo.endswith("=F") and rolls.regla_de(a.serie_cierres.simbolo) is None)
     assert sin_regla == []
+
+
+# ---------------------------------------------------------------- proveedores enchufables
+@pytest.fixture()
+def proveedores_limpios():
+    antes = dict(precios.PROVEEDORES)
+    yield
+    precios.PROVEEDORES.clear()
+    precios.PROVEEDORES.update(antes)
+    precios._complementos_cargados = True
+
+
+def test_proveedores_incluidos_cubren_el_catalogo():
+    cat = cargar_catalogo()
+    assert {s.proveedor for s in cat.series()} <= set(precios.PROVEEDORES)
+    assert {"yahoo", "fred", "csv"} <= set(precios.PROVEEDORES)
+
+
+def test_proveedor_registrado_de_futuros_retroajustados(cache, proveedores_limpios):
+    """Un proveedor nuevo se usa sin tocar nada más: se descarga, se guarda, NO recibe el ajuste
+    de roll local y se declara como retroajustado por el proveedor."""
+    roll = date(2024, 9, 26)
+    df = _continuo({roll: 0.08})                    # con un «salto» que ATLAS ajustaría si fuera Yahoo
+    precios.registrar_proveedor("databento_prueba", lambda simbolo: (df.copy(), {"nota": simbolo}),
+                                tipo_serie="futuro_retroajustado")
+    serie = Serie("databento_prueba", "NG=F")
+    assert precios.actualizar(serie) == {"estado": "ok", "barras": len(df), "desde": str(df.fecha.iloc[0]),
+                                         "hasta": str(df.fecha.iloc[-1])}
+    leida = precios.cargar(serie)
+    assert np.allclose(leida.cierre, df.cierre)      # intacta: el proveedor ya la entrega ajustada
+    assert precios.calidad(serie)["calidad"] == "futuro_retroajustado_por_el_proveedor"
+    # el mismo dato servido como futuro sin ajustar sí recibe el ajuste local
+    precios.registrar_proveedor("crudo_prueba", lambda simbolo: (df.copy(), {}), tipo_serie="futuro")
+    precios.actualizar(Serie("crudo_prueba", "NG=F"))
+    assert precios.cargar(Serie("crudo_prueba", "NG=F")).cierre.iloc[0] == pytest.approx(df.cierre.iloc[0] * 1.08)
+    assert precios.calidad(Serie("crudo_prueba", "NG=F"))["calidad"] == "futuro_continuo_ajuste_parcial_de_roll"
+
+
+def test_proveedor_desconocido_da_error_claro(cache):
+    r = precios.actualizar(Serie("norgate", "CL"))
+    assert r["estado"] == "error" and "proveedor de precios desconocido" in r["detalle"] and "csv" in r["detalle"]
+    with pytest.raises(ValueError):
+        precios.registrar_proveedor("x", lambda s: None, tipo_serie="inventado")
+
+
+@pytest.mark.parametrize("cabecera", ["fecha,apertura,maximo,minimo,cierre", "Date,Open,High,Low,Close"])
+def test_proveedor_csv_importa_un_archivo_propio(cache, cabecera):
+    carpeta = cache / "importados"
+    carpeta.mkdir()
+    lineas = [cabecera] + [f"2026-0{m}-1{d},70.1,71.5,69.8,70.{d}" for m in (1, 2, 3) for d in range(0, 9)]
+    (carpeta / "CL_retro.csv").write_text("\n".join(lineas), encoding="utf-8")
+    serie = Serie("csv", "CL_retro")
+    r = precios.actualizar(serie)
+    assert r["estado"] == "ok" and r["barras"] == 27 and r["desde"] == "2026-01-10"
+    leida = precios.cargar(serie)
+    assert list(leida.columns) == ["fecha", "apertura", "maximo", "minimo", "cierre"]
+    assert leida.maximo.iloc[0] == 71.5 and leida.cierre.iloc[3] == 70.3
+    assert precios.calidad(serie)["calidad"] == "futuro_retroajustado_por_el_proveedor"
+
+
+def test_proveedor_csv_sin_archivo_o_sin_columnas(cache):
+    assert "no existe" in precios.actualizar(Serie("csv", "FALTA"))["detalle"]
+    (cache / "importados").mkdir()
+    (cache / "importados" / "MAL.csv").write_text("dia,precio\n2026-01-02,70\n", encoding="utf-8")
+    assert "columnas fecha y cierre" in precios.actualizar(Serie("csv", "MAL"))["detalle"]
+
+
+def test_proveedores_de_la_variable_de_entorno(cache, proveedores_limpios, tmp_path, monkeypatch):
+    """ATLAS_PROVEEDORES=modulo carga un módulo propio que registra su proveedor."""
+    (tmp_path / "mi_proveedor_atlas.py").write_text(
+        "import pandas as pd\n"
+        "from datetime import date\n"
+        "from atlas.datos import precios\n"
+        "def descargar(simbolo):\n"
+        "    fechas = [d.date() for d in pd.bdate_range('2026-01-05', periods=30)]\n"
+        "    return pd.DataFrame({'fecha': fechas, 'apertura': 50.0, 'maximo': 51.0, 'minimo': 49.0, 'cierre': 50.5}), {}\n"
+        "precios.registrar_proveedor('mio', descargar, tipo_serie='futuro_retroajustado')\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv("ATLAS_PROVEEDORES", "mi_proveedor_atlas")
+    precios._complementos_cargados = False
+    assert precios.actualizar(Serie("mio", "ZC"))["barras"] == 30
+    assert precios.cargar(Serie("mio", "ZC")).cierre.iloc[-1] == 50.5
