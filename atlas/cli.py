@@ -2,7 +2,7 @@
 
     atlas actualizar [ACTIVO ...]
     atlas sesgo GC [--fecha 2024-03-01] [--resumen]
-    atlas escanear [--fecha AAAA-MM-DD] [--grupo metales]
+    atlas escanear [--fecha AAAA-MM-DD] [--grupo metales] [--solo-con-cot] [--minimo-fuerza moderado]
     atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
     atlas probar [ACTIVO ...] [--desde 2012-01-01] [--paso 28]
     atlas activos
@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from .config import ActivoDesconocido, ReglasNoValidas, cargar_catalogo, cargar_reglas
 
 GRUPOS = ("divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto")
+NIVELES_FUERZA = ("debil", "moderado", "fuerte")
 
 
 class PeticionNoValida(ValueError):
@@ -116,10 +117,21 @@ def cmd_escanear(args) -> int:
     orden_fuerza = {"fuerte": 0, "moderado": 1, "debil": 2, None: 3}
     filas.sort(key=lambda f: (f["sesgo"] == "NEUTRAL", orden_fuerza[f["fuerza"]], -abs(f["puntuacion"]), f["activo"]))
     _, corte = instante_de_corte(args.fecha)
+    analizados = len(filas)
+    cache_vacia = bool(filas) and all(f["cot_informe"] is None and f["precio_hasta"] is None for f in filas)
+    filtros = {}
+    if args.solo_con_cot:
+        filtros["solo_con_cot"] = True
+        filas = [f for f in filas if f["cot_estadisticas_validas"] > 0]
+    if args.minimo_fuerza:
+        filtros["minimo_fuerza"] = args.minimo_fuerza
+        minimo = NIVELES_FUERZA.index(args.minimo_fuerza)
+        filas = [f for f in filas if f["fuerza"] in NIVELES_FUERZA and NIVELES_FUERZA.index(f["fuerza"]) >= minimo]
     salida = {"fecha_corte": str(corte), "reglas": reglas.get("version"),
               "con_sesgo": sum(f["sesgo"] != "NEUTRAL" for f in filas), "total": len(filas),
+              "analizados": analizados, "filtros": filtros,
               "activos": filas, "errores": errores}
-    if filas and all(f["cot_informe"] is None and f["precio_hasta"] is None for f in filas):
+    if cache_vacia:
         salida["aviso"] = "La caché de datos está vacía: ejecuta `atlas actualizar`."
     _imprimir(salida)
     return 1 if errores else 0
@@ -193,6 +205,10 @@ def construir_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("escanear", help="todos los activos, ordenados por fuerza del sesgo")
     a.add_argument("--fecha", help="AAAA-MM-DD")
     a.add_argument("--grupo", help=" | ".join(GRUPOS))
+    a.add_argument("--solo-con-cot", action="store_true", dest="solo_con_cot",
+                   help="solo activos con alguna estadística COT válida y vigente")
+    a.add_argument("--minimo-fuerza", choices=NIVELES_FUERZA, dest="minimo_fuerza",
+                   help="solo activos con sesgo de esta fuerza o mayor (deja fuera los neutrales)")
     a.set_defaults(func=cmd_escanear)
 
     a = sub.add_parser("estacional", help="estacionalidad de una ventana concreta")

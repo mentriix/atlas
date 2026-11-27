@@ -132,3 +132,49 @@ def test_resumen_recorta_los_avisos_para_no_pasar_de_1_kb():
     assert all(a.endswith("…") for a in r["avisos"]) and r["avisos"][0].startswith("Aviso número 0")
     corto = resumen({**completo, "avisos": ["uno", "dos"]})
     assert corto["avisos"] == ["uno", "dos"]                                 # si cabe, no se toca
+
+
+# ---------------------------------------------------------------- filtros de atlas escanear
+@pytest.fixture()
+def escaneo_fabricado(monkeypatch, cache):
+    """Cinco metales con resultados fijos para probar filtros y orden sin depender de los datos."""
+    from atlas import sesgo
+    falsos = {"GC": ("ALCISTA", "debil", 2, 1), "SI": ("BAJISTA", "fuerte", -4, 6), "PL": ("NEUTRAL", None, 1, 0),
+              "PA": ("ALCISTA", "moderado", 3, 2), "HG": ("NEUTRAL", None, 1, 3)}
+
+    def fila(r):
+        s, f, p, n = falsos[r["activo"]]
+        return {"activo": r["activo"], "sesgo": s, "fuerza": f, "puntuacion": p, "cot_estadisticas_validas": n,
+                "cot_informe": "2026-11-17", "precio_hasta": "2026-11-25"}
+    monkeypatch.setattr(sesgo, "fila_resumen", fila)
+
+
+def _ids(r):
+    return [f["activo"] for f in r["activos"]]
+
+
+def test_escanear_solo_con_cot(escaneo_fabricado, capsys):
+    _, r = _ejecutar(capsys, "escanear", "--grupo", "metales", "--solo-con-cot")
+    assert sorted(_ids(r)) == ["GC", "HG", "PA", "SI"]           # PL no tiene ninguna estadística COT válida
+    assert r["filtros"] == {"solo_con_cot": True} and r["analizados"] == 5 and r["total"] == 4
+    assert r["con_sesgo"] == 3
+
+
+@pytest.mark.parametrize("nivel,esperados", [("debil", ["GC", "PA", "SI"]), ("moderado", ["PA", "SI"]), ("fuerte", ["SI"])])
+def test_escanear_minimo_fuerza(escaneo_fabricado, capsys, nivel, esperados):
+    _, r = _ejecutar(capsys, "escanear", "--grupo", "metales", "--minimo-fuerza", nivel)
+    assert sorted(_ids(r)) == esperados and r["filtros"] == {"minimo_fuerza": nivel}
+    assert all(f["sesgo"] != "NEUTRAL" for f in r["activos"])   # los neutrales quedan fuera
+
+
+def test_escanear_filtros_combinados_y_sin_filtros(escaneo_fabricado, capsys):
+    _, r = _ejecutar(capsys, "escanear", "--grupo", "metales", "--solo-con-cot", "--minimo-fuerza", "moderado")
+    assert sorted(_ids(r)) == ["PA", "SI"] and r["filtros"] == {"solo_con_cot": True, "minimo_fuerza": "moderado"}
+    _, todo = _ejecutar(capsys, "escanear", "--grupo", "metales")
+    assert len(todo["activos"]) == todo["analizados"] == 5 and todo["filtros"] == {}
+
+
+def test_escanear_nivel_de_fuerza_desconocido(cache, capsys):
+    with pytest.raises(SystemExit) as salida:
+        cli.main(["escanear", "--minimo-fuerza", "enorme"])
+    assert salida.value.code == 2
