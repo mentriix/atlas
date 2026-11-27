@@ -1,5 +1,7 @@
 # ATLAS — Informe final
 
+> **Este es el informe de la primera versión (commit `b768b9d`, reglas v2).** Las reglas han cambiado después: solo el COT sostiene un sesgo, la valoración es más exigente y el backtest se separa en ajuste y validación. Lo vigente está en [INFORME_CAMBIOS_v2.md](INFORME_CAMBIOS_v2.md). Los archivos de resultados de esta versión son `resultados/backtest_v2_2012_2026.json` y `resultados/escaneo_v2_2026-11-26.json`. Lo que sigue se conserva tal como se escribió.
+
 Fecha: 2026-11-27 · Datos hasta: COT del 2026-11-17 (publicado el 20) y precios del 2026-11-25.
 
 ## 1. Resumen
@@ -92,7 +94,7 @@ Donde hay alternativa sin roll, se usa: índices de contado para ES, NQ, YM, RTY
 
 ## 5. Backtest del propio sesgo
 
-`atlas probar`: 42 activos, un corte cada 28 días de 2012 a 2026 (8.190 cortes). Resultado completo en [docs/resultados/backtest_2012_2026.json](resultados/backtest_2012_2026.json).
+`atlas probar`: 42 activos, un corte cada 28 días de 2012 a 2026 (8.190 cortes). Resultado completo en [docs/resultados/backtest_v2_2012_2026.json](resultados/backtest_v2_2012_2026.json).
 
 Cómo leerlo: **acierto** es la fracción de señales en las que el precio fue a favor; **esperado** es lo que habría acertado esa misma dirección sin ninguna señal en los mismos activos (su tasa base de subidas o bajadas); **exceso** es la diferencia, lo único que aporta el sesgo.
 
@@ -188,7 +190,7 @@ Pendiente, menor y declarado:
 
 ## 8. Resultado de `atlas escanear` de hoy
 
-Fecha de corte 2026-11-26 (Nueva York). 23 de 42 activos con sesgo. Archivo: [docs/resultados/escaneo_2026-11-26.json](resultados/escaneo_2026-11-26.json).
+Fecha de corte 2026-11-26 (Nueva York). 23 de 42 activos con sesgo. Archivo: [docs/resultados/escaneo_v2_2026-11-26.json](resultados/escaneo_v2_2026-11-26.json).
 
 | Activo | Nombre | Sesgo | Fuerza | Puntos | COT (estadísticas válidas) | Estacionalidad | Valoración |
 |---|---|---|---|---|---|---|---|

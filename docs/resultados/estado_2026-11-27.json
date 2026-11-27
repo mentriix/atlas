@@ -1,0 +1,35 @@
+{
+  "ahora_utc": "2026-11-27T08:55:55+00:00",
+  "fecha_nueva_york": "2026-11-27",
+  "al_dia": true,
+  "accion": "ninguna",
+  "cot": {
+    "al_dia": true,
+    "informe_esperado": "2026-11-17",
+    "informe_esperado_publicado": "2026-11-20",
+    "ultimo_disponible": "2026-11-17",
+    "mas_atrasado": "2026-11-17",
+    "activos_al_dia": 42,
+    "activos": 42,
+    "faltan": [],
+    "sin_descargar": [],
+    "proximo_informe": {
+      "informe": "2026-11-24",
+      "se_publica": "2026-11-30",
+      "se_publica_utc": "2026-11-30T20:30+00:00",
+      "origen": "regla_festivo"
+    }
+  },
+  "precios": {
+    "al_dia": true,
+    "ultima_barra": "2026-11-26",
+    "mas_atrasada": "2026-11-20",
+    "series": 58,
+    "atrasadas": [],
+    "sin_descargar": []
+  },
+  "reglas": {
+    "version": "2026-11-27-v6",
+    "sha256": "b039ef49271856bf"
+  }
+}

@@ -472,9 +472,9 @@
     },
     "yahoo:^N225": {
       "estado": "ok",
-      "barras": 15213,
+      "barras": 15214,
       "desde": "1965-01-05",
-      "hasta": "2026-11-25"
+      "hasta": "2026-11-26"
     },
     "yahoo:ZN=F": {
       "estado": "ok",
@@ -580,9 +580,9 @@
     },
     "yahoo:BTC-USD": {
       "estado": "ok",
-      "barras": 4453,
+      "barras": 4454,
       "desde": "2014-09-17",
-      "hasta": "2026-11-25"
+      "hasta": "2026-11-26"
     },
     "yahoo:ETH=F": {
       "estado": "ok",
@@ -592,9 +592,9 @@
     },
     "yahoo:ETH-USD": {
       "estado": "ok",
-      "barras": 3304,
+      "barras": 3305,
       "desde": "2017-11-09",
-      "hasta": "2026-11-25"
+      "hasta": "2026-11-26"
     },
     "fred:DGS10": {
       "estado": "ok",
@@ -603,5 +603,9 @@
       "hasta": "2026-11-24"
     }
   },
-  "errores": []
+  "errores": [],
+  "reglas": {
+    "version": "2026-11-27-v6",
+    "sha256": "b039ef49271856bf"
+  }
 }
