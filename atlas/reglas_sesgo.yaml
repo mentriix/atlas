@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v2"
+version: "2026-11-27-v3"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -160,18 +160,20 @@ sesgo:
     cot_refuerzo: 1       # extra si Commercials Y minoristas tienen estadística válida en la misma dirección
     valoracion: 1
     estacionalidad: 1
-  # Factores que pueden sostener un sesgo. La estacionalidad NO está: nunca decide sola.
-  # [INTERPRETACIÓN] Con `anclas: [cot, valoracion]`, valoración (1) + estacionalidad (1)
-  # dan un sesgo débil aunque no haya ninguna evidencia COT. Si se quiere que SOLO el COT
-  # pueda sostener un sesgo, dejar `anclas: [cot]`.
-  anclas: [cot, valoracion]
+  # Factores que pueden sostener un sesgo. Solo el COT: sin una estadística COT válida y
+  # vigente el sesgo es NEUTRAL, por mucho que coincidan valoración y estacionalidad
+  # (motivo `sin_evidencia_cot`). La estacionalidad nunca decide sola.
+  # Alternativa (modo permisivo): `anclas: [cot, valoracion]` deja que valoración (1) +
+  # estacionalidad (1) den un sesgo débil sin COT.
+  anclas: [cot]
   # [INTERPRETACIÓN] Una estacionalidad válida EN CONTRA resta su peso: COT (2) con
   # estacionalidad contraria (-1) queda en 1 y sale NEUTRAL. Con `false`, la estacionalidad
   # solo puede sumar a favor y nunca resta.
   estacionalidad_puede_restar: true
   # Si las estadísticas COT válidas apuntan en direcciones opuestas -> COT "en conflicto" (no vota).
-  # Si COT y valoración (las dos anclas) se contradicen -> NEUTRAL.
-  conflicto_anclas_neutral: true
+  # Si el COT y la valoración votan en direcciones opuestas -> NEUTRAL, aunque el COT sume más
+  # puntos. Con `false`, la valoración contraria solo resta su peso.
+  cot_contra_valoracion_neutral: true
   # Puntuación neta mínima para dar sesgo, y niveles de fuerza.
   minimo_para_sesgo: 2
   fuerza:

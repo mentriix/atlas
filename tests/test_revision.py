@@ -108,14 +108,6 @@ def test_aviso_del_extremo_contrario_no_valido_aunque_el_grupo_tenga_otra_estadi
     assert r["sesgo"] == "ALCISTA" and any("extremo corto (bajista)" in a for a in r["avisos"])
 
 
-def test_anclas_solo_cot_impide_sesgo_sin_cot():
-    reglas = copy.deepcopy(REGLAS)
-    assert combinar(_cot(), _est("alcista"), _val("alcista"), SIN_DIV, "metales", reglas)["sesgo"] == "ALCISTA"
-    reglas["sesgo"]["anclas"] = ["cot"]
-    r = combinar(_cot(), _est("alcista"), _val("alcista"), SIN_DIV, "metales", reglas)
-    assert r["sesgo"] == "NEUTRAL" and r["motivo_neutral"] == "la_estacionalidad_nunca_decide_sola"
-
-
 def test_estacionalidad_que_no_puede_restar():
     reglas = copy.deepcopy(REGLAS)
     con_veto = combinar(_cot("alcista"), _est("bajista"), _val(), SIN_DIV, "metales", reglas)
@@ -143,6 +135,7 @@ def test_divergencias_con_peso():
 def test_minimo_bajo_no_deja_la_fuerza_vacia():
     reglas = copy.deepcopy(REGLAS)
     reglas["sesgo"]["minimo_para_sesgo"] = 1
+    reglas["sesgo"]["anclas"] = ["cot", "valoracion"]
     r = combinar(_cot(), _est(), _val("alcista"), SIN_DIV, "metales", reglas)
     assert r["sesgo"] == "ALCISTA" and r["fuerza"] == "debil"
 
@@ -174,6 +167,7 @@ def test_reglas_por_defecto_son_validas():
     ("estacionalidad.principal", 20, "debe estar en"),
     ("cot.lectura.fondos", "al_reves", "a_favor, contraria o ninguna"),
     ("backtest.paso_dias", 0, "fuera de"),
+    ("sesgo.anclas", [], "no puede estar vacía"),
     ("backtest.desde", "enero", "AAAA-MM-DD"),
     ("sesgo.estacionalidad_puede_restar", "false", "debe ser true o false"),
     ("sesgo.solo_alcista", ["indexes"], "solo admite"),

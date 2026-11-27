@@ -229,10 +229,17 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
         factores["estacionalidad"] = (factores["estacionalidad"][0], 0)
     puntuacion = sum(s * p for s, p in factores.values())
     motivo = None
+    cot_contra_valoracion = ("cot" in factores and "valoracion" in factores
+                             and factores["cot"][0] != factores["valoracion"][0])
     if not anclas:
-        signo, motivo = 0, ("la_estacionalidad_nunca_decide_sola" if "estacionalidad" in factores
-                            else "sin_evidencia")
-    elif len(set(anclas.values())) > 1 and rs.get("conflicto_anclas_neutral", True):
+        # ningún factor que pueda sostener un sesgo ha votado
+        if not factores:
+            signo, motivo = 0, "sin_evidencia"
+        elif set(factores) == {"estacionalidad"}:
+            signo, motivo = 0, "la_estacionalidad_nunca_decide_sola"
+        else:
+            signo, motivo = 0, ("sin_evidencia_cot" if list(rs["anclas"]) == ["cot"] else "sin_ancla")
+    elif cot_contra_valoracion and rs["cot_contra_valoracion_neutral"]:
         signo, motivo = 0, "cot_y_valoracion_se_contradicen"
     elif puntuacion == 0 or abs(puntuacion) < rs["minimo_para_sesgo"]:
         signo, motivo = 0, "puntuacion_insuficiente"

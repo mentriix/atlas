@@ -73,13 +73,48 @@ def test_sin_ninguna_evidencia_es_neutral():
     (_cot("alcista"), _est("alcista"), _val("alcista"), "ALCISTA", "fuerte", 4),
     (_cot("alcista", reforzado=True), _est("alcista"), _val("alcista"), "ALCISTA", "fuerte", 5),
     (_cot("bajista"), _est("bajista"), _val(), "BAJISTA", "moderado", -3),
-    (_cot(), _est("alcista"), _val("alcista"), "ALCISTA", "debil", 2),
-    (_cot(), _est(), _val("alcista"), "NEUTRAL", None, 1),            # la valoración sola no llega al mínimo
+    (_cot(), _est("alcista"), _val("alcista"), "NEUTRAL", None, 2),   # sin COT no hay sesgo
+    (_cot(), _est(), _val("alcista"), "NEUTRAL", None, 1),
     (_cot("alcista"), _est("bajista"), _val(), "NEUTRAL", None, 1),   # estacionalidad en contra
 ])
 def test_tabla_de_combinaciones(cot, est, val, sesgo, fuerza, puntos):
     r = _comb(cot, est, val)
     assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == (sesgo, fuerza, puntos)
+
+
+def test_sin_evidencia_cot_no_hay_sesgo_aunque_coincidan_valoracion_y_estacionalidad():
+    """Regla principal: solo el COT puede sostener un sesgo."""
+    r = _comb(_cot(), _est("alcista"), _val("alcista"))
+    assert (r["sesgo"], r["fuerza"], r["motivo_neutral"]) == ("NEUTRAL", None, "sin_evidencia_cot")
+    assert set(r["factores"]) == {"valoracion", "estacionalidad"} and r["puntuacion"] == 2
+    # las evidencias siguen listadas, clasificadas respecto a la dirección que apuntan
+    assert r["evidencias_respecto_a"] == "alcista" and len(r["evidencias_a_favor"]) == 2
+    solo_valoracion = _comb(_cot(), _est(), _val("bajista"))
+    assert solo_valoracion["sesgo"] == "NEUTRAL" and solo_valoracion["motivo_neutral"] == "sin_evidencia_cot"
+    # con extremo COT pero sin estadística válida tampoco
+    sin_valida = {"estado": "sin_evidencia_valida", "direccion": None, "vota": False, "reforzado": False,
+                  "casos": [_caso(cuenta=False)]}
+    assert _comb(sin_valida, _est("alcista"), _val("alcista"))["sesgo"] == "NEUTRAL"
+
+
+def test_modo_permisivo_con_valoracion_como_ancla():
+    reglas = copy.deepcopy(REGLAS)
+    reglas["sesgo"]["anclas"] = ["cot", "valoracion"]
+    r = _comb(_cot(), _est("alcista"), _val("alcista"), reglas=reglas)
+    assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == ("ALCISTA", "debil", 2)
+    sola = _comb(_cot(), _est("alcista"), _val(), reglas=reglas)
+    assert sola["sesgo"] == "NEUTRAL" and sola["motivo_neutral"] == "la_estacionalidad_nunca_decide_sola"
+
+
+def test_cot_reforzado_contra_valoracion():
+    """COT reforzado (3) con valoración en contra (-1): NEUTRAL por contradicción; si la regla se
+    desactiva, la valoración solo resta y queda ALCISTA débil."""
+    reglas = copy.deepcopy(REGLAS)
+    r = _comb(_cot("alcista", reforzado=True), _est(), _val("bajista"), reglas=reglas)
+    assert r["sesgo"] == "NEUTRAL" and r["motivo_neutral"] == "cot_y_valoracion_se_contradicen"
+    reglas["sesgo"]["cot_contra_valoracion_neutral"] = False
+    r = _comb(_cot("alcista", reforzado=True), _est(), _val("bajista"), reglas=reglas)
+    assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == ("ALCISTA", "debil", 2)
 
 
 def test_cot_y_valoracion_enfrentados_es_neutral():
@@ -189,6 +224,16 @@ def test_sin_look_ahead_de_extremo_a_extremo(oro, series, fecha):
 def test_cierre_del_gobierno_el_sesgo_usa_el_ultimo_informe_publicado(oro):
     r = calcular(oro, "2025-11-10", REGLAS)
     assert r["datos"]["cot_informe"] == "2025-09-23"          # los de octubre aún no se habían publicado
+
+
+def test_sp500_real_sin_cot_queda_neutral(series):
+    """ES el 26-nov-2026: valoración infravalorada y estacionalidad alcista válida, pero ninguna
+    estadística COT válida -> NEUTRAL (antes salía ALCISTA débil)."""
+    es = _datos("ES", _cot_real("ES"), series["ES_FUT"], series["GSPC"], series)
+    r = calcular(es, "2026-11-26", REGLAS)
+    assert r["cot"]["estado"] in ("sin_evidencia_valida", "sin_extremo") and "cot" not in r["factores"]
+    assert r["estacionalidad"]["vota"] is True and r["estacionalidad"]["direccion"] == "alcista"
+    assert r["sesgo"] == "NEUTRAL" and r["fuerza"] is None and r["motivo_neutral"] == "sin_evidencia_cot"
 
 
 def test_sin_datos_no_se_inventa_nada(series):

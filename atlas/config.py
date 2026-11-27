@@ -222,7 +222,7 @@ def validar_reglas(reglas: dict) -> None:
     claves("valoracion", ("periodo_roc", "barras_normalizacion", "infravalorado", "sobrevalorado",
                           "desfase_max_dias", "referencias", "min_referencias"))
     claves("frescura", ("max_dias_sin_precio", "max_dias_sin_cierres", "tolerancia_informe_dias"))
-    claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "conflicto_anclas_neutral",
+    claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "cot_contra_valoracion_neutral",
                      "minimo_para_sesgo", "fuerza", "solo_alcista"))
     claves("backtest", ("desde", "paso_dias"))
 
@@ -234,7 +234,7 @@ def validar_reglas(reglas: dict) -> None:
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `cot.ventanas.{nombre}` debe ser un nº de semanas >= 4 o vacío (todo el histórico)")
     for ruta in ("casos.media_a_favor", "casos.caducidad", "estacionalidad.contradiccion_anula",
                  "estacionalidad.vota_sin_ajuste_de_roll", "sesgo.estacionalidad_puede_restar",
-                 "sesgo.conflicto_anclas_neutral"):
+                 "sesgo.cot_contra_valoracion_neutral"):
         booleano(ruta)
     alto, bajo = numero("cot.extremo_alto", 0, 100), numero("cot.extremo_bajo", 0, 100)
     if bajo >= alto:
@@ -292,7 +292,8 @@ def validar_reglas(reglas: dict) -> None:
         numero(ruta, 0, entero=True)
     for nombre in ("cot", "cot_refuerzo", "valoracion", "estacionalidad"):
         numero(f"sesgo.pesos.{nombre}", 0)
-    lista("sesgo.anclas", permitidos=("cot", "valoracion"))
+    if not lista("sesgo.anclas", permitidos=("cot", "valoracion")):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo.anclas` no puede estar vacía (al menos `cot`)")
     lista("sesgo.solo_alcista")
     numero("sesgo.minimo_para_sesgo", 0)
     f = [numero(f"sesgo.fuerza.{n}", 0) for n in ("debil", "moderado", "fuerte")]
