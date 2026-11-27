@@ -1,7 +1,7 @@
 """Línea de comandos de ATLAS. Toda la salida es JSON por la salida estándar.
 
     atlas actualizar [ACTIVO ...]
-    atlas sesgo GC [--fecha 2024-03-01]
+    atlas sesgo GC [--fecha 2024-03-01] [--resumen]
     atlas escanear [--fecha AAAA-MM-DD] [--grupo metales]
     atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
     atlas probar [ACTIVO ...] [--desde 2012-01-01] [--paso 28]
@@ -26,7 +26,7 @@ class PeticionNoValida(ValueError):
     pass
 
 
-def _imprimir(obj, ascii_: bool | None = None) -> None:
+def _imprimir(obj, ascii_: bool | None = None, compacto: bool = False) -> None:
     """JSON por la salida estándar.
 
     En una terminal se escribe en UTF-8 legible. Si la salida va a un archivo o a otra
@@ -35,7 +35,8 @@ def _imprimir(obj, ascii_: bool | None = None) -> None:
     """
     if ascii_ is None:
         ascii_ = not sys.stdout.isatty()
-    texto = json.dumps(obj, ensure_ascii=ascii_, indent=2, default=str, allow_nan=False)   # antes de escribir nada
+    formato = {"separators": (",", ":")} if compacto else {"indent": 2}
+    texto = json.dumps(obj, ensure_ascii=ascii_, default=str, allow_nan=False, **formato)   # antes de escribir nada
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     sys.stdout.write(texto + "\n")
@@ -85,9 +86,13 @@ def cmd_activos(args) -> int:
 
 
 def cmd_sesgo(args) -> int:
-    from .sesgo import sesgo_de
+    from .sesgo import resumen, sesgo_de
     _fecha(args.fecha, "fecha")
-    _imprimir(sesgo_de(args.activo, args.fecha))
+    r = sesgo_de(args.activo, args.fecha)
+    if args.resumen:
+        _imprimir(resumen(r), compacto=True)      # una sola línea de menos de 1 KB
+    else:
+        _imprimir(r)
     return 0
 
 
@@ -181,6 +186,8 @@ def construir_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("sesgo", help="sesgo de un activo (id o alias: GC, XAUUSD, US500...)")
     a.add_argument("activo")
     a.add_argument("--fecha", help="AAAA-MM-DD: el sesgo tal como se habría visto ese día")
+    a.add_argument("--resumen", action="store_true",
+                   help="salida mínima en una línea (< 1 KB): sesgo, fuerza, factores, avisos y fechas de los datos")
     a.set_defaults(func=cmd_sesgo)
 
     a = sub.add_parser("escanear", help="todos los activos, ordenados por fuerza del sesgo")

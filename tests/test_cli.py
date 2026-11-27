@@ -86,3 +86,49 @@ def test_estacional_con_fechas(cache, capsys):
 def test_activos_lista_el_catalogo(capsys):
     codigo, r = _ejecutar(capsys, "activos")
     assert codigo == 0 and len(r) == 42 and {"id", "cftc", "alias", "alias_invertidos"} <= set(r[0])
+
+
+# ---------------------------------------------------------------- atlas sesgo --resumen
+def test_resumen_ocupa_menos_de_1_kb_y_lleva_lo_esencial(cache, capsys):
+    cli.main(["sesgo", "XAUUSD", "--fecha", "2026-11-26", "--resumen"])
+    texto = capsys.readouterr().out
+    assert len(texto.encode("utf-8")) < 1000 and texto.count("\n") == 1          # una línea
+    r = json.loads(texto)
+    _, completo = _ejecutar(capsys, "sesgo", "XAUUSD", "--fecha", "2026-11-26")
+    assert (r["activo"], r["solicitado"], r["fecha_corte"]) == ("GC", "XAUUSD", "2026-11-26")
+    assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == (completo["sesgo"], completo["fuerza"], completo["puntuacion"])
+    assert r["factores"] == {n: f["direccion"] for n, f in completo["factores"].items()}
+    assert r["cot_estadisticas_validas"] == sum(c["cuenta"] for c in completo["cot"]["casos"]) > 0
+    assert r["datos"] == {"cot_informe": "2026-11-17", "cot_publicado": "2026-11-20",
+                          "precio_hasta": "2026-11-25", "cierres_hasta": "2026-11-25"}
+    assert r["reglas"] == completo["reglas"]["version"]
+    assert r["avisos_total"] == len(completo["avisos"]) and len(r["avisos"]) <= r["avisos_total"]
+    assert set(r) <= {"activo", "solicitado", "fecha_corte", "sesgo", "fuerza", "puntuacion", "motivo_neutral",
+                      "sesgo_del_futuro", "factores", "cot_estadisticas_validas", "datos", "reglas",
+                      "avisos_total", "avisos"}
+
+
+def test_resumen_de_un_activo_sin_datos(cache, capsys):
+    cli.main(["sesgo", "XAGUSD", "--fecha", "2026-11-26", "--resumen"])
+    texto = capsys.readouterr().out
+    r = json.loads(texto)
+    assert len(texto.encode("utf-8")) < 1000
+    assert r["sesgo"] == "NEUTRAL" and r["motivo_neutral"] == "sin_evidencia" and r["factores"] == {}
+    assert r["datos"]["cot_informe"] is None and r["avisos_total"] == 3
+
+
+def test_resumen_recorta_los_avisos_para_no_pasar_de_1_kb():
+    from atlas.sesgo import RESUMEN_MAX_BYTES, _bytes_json, resumen
+    completo = {"activo": "ZZ", "solicitado": "ZZUSD", "fecha_corte": "2026-11-26", "sesgo": "NEUTRAL", "fuerza": None,
+                "puntuacion": 0, "motivo_neutral": "sin_evidencia_cot",
+                "factores": {"valoracion": {"direccion": "alcista", "puntos": 1}},
+                "cot": {"casos": []}, "reglas": {"version": "v"},
+                "datos": {"cot_informe": "2026-11-17", "cot_publicado": "2026-11-20", "precio_hasta": "2026-11-25",
+                          "cierres_hasta": "2026-11-25"},
+                "avisos": [f"Aviso número {i} con muchísimo texto explicativo, acentos y eñes " * 4 for i in range(12)]}
+    r = resumen(completo)
+    assert _bytes_json(r) < RESUMEN_MAX_BYTES
+    assert r["avisos_total"] == 12 and 0 < len(r["avisos"]) < 12            # se quedan los primeros, recortados
+    assert all(a.endswith("…") for a in r["avisos"]) and r["avisos"][0].startswith("Aviso número 0")
+    corto = resumen({**completo, "avisos": ["uno", "dos"]})
+    assert corto["avisos"] == ["uno", "dos"]                                 # si cabe, no se toca

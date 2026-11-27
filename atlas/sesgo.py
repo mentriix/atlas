@@ -464,3 +464,43 @@ def fila_resumen(r: dict) -> dict:
         "avisos": len(r["avisos"]),
         "cot_informe": r["datos"]["cot_informe"], "precio_hasta": r["datos"]["precio_hasta"],
     }
+
+
+RESUMEN_MAX_BYTES = 1000
+
+
+def _bytes_json(obj) -> int:
+    """Tamaño tal como lo escribe el CLI en una tubería: compacto y con los acentos escapados."""
+    import json
+    return len(json.dumps(obj, ensure_ascii=True, separators=(",", ":"), default=str))
+
+
+def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
+    """Versión mínima del sesgo (menos de 1 KB): lo justo para decidir si mirar el activo.
+
+    Lleva activo, sesgo, fuerza, puntuación, qué factores votan, cuántas estadísticas COT
+    cuentan, los avisos y las fechas de los datos. Si no cabe, se recortan los avisos (primero
+    su texto, después los últimos) y `avisos_total` dice cuántos había.
+    """
+    salida = {"activo": r["activo"]}
+    if r.get("solicitado") and r["solicitado"] != r["activo"]:
+        salida["solicitado"] = r["solicitado"]
+    salida.update(fecha_corte=r["fecha_corte"], sesgo=r["sesgo"], fuerza=r["fuerza"], puntuacion=r["puntuacion"])
+    if r.get("motivo_neutral"):
+        salida["motivo_neutral"] = r["motivo_neutral"]
+    if "sesgo_del_futuro" in r:
+        salida["sesgo_del_futuro"] = r["sesgo_del_futuro"]
+    salida["factores"] = {n: f["direccion"] for n, f in r["factores"].items()}
+    salida["cot_estadisticas_validas"] = sum(1 for c in r["cot"].get("casos", []) if c["cuenta"])
+    salida["datos"] = {k: r["datos"][k] for k in ("cot_informe", "cot_publicado", "precio_hasta", "cierres_hasta")}
+    salida["reglas"] = r["reglas"]["version"]
+    avisos = list(r["avisos"])
+    salida["avisos_total"] = len(avisos)
+    salida["avisos"] = avisos
+    largo = 160
+    while _bytes_json(salida) >= max_bytes and largo > 40:       # 1.º: acortar el texto de cada aviso
+        largo -= 20
+        salida["avisos"] = [a if len(a) <= largo else a[:largo - 1].rstrip() + "…" for a in avisos]
+    while _bytes_json(salida) >= max_bytes and salida["avisos"]:  # 2.º: quitar los últimos
+        salida["avisos"] = salida["avisos"][:-1]
+    return salida
