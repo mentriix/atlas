@@ -83,3 +83,46 @@ def test_opciones_nuevas_documentadas():
     for texto in ("--resumen", "--solo-con-cot", "--minimo-fuerza", "ATLAS_PROVEEDORES", "registrar_proveedor",
                   "sin_evidencia_cot", "cot_estadisticas_validas", "futuro_retroajustado_por_el_proveedor"):
         assert texto in README, texto
+
+
+# ---------------------------------------------------------------- rutina diaria (docs/RUTINA_DIARIA.md)
+RAIZ = RUTA_REGLAS.parent.parent
+RUTINA = (RAIZ / "docs" / "RUTINA_DIARIA.md").read_text(encoding="utf-8")
+
+
+def test_los_guiones_de_la_rutina_diaria_ejecutan_los_tres_pasos_en_orden():
+    for nombre in ("rutina_diaria.ps1", "rutina_diaria.sh"):
+        guion = (RAIZ / "scripts" / nombre).read_text(encoding="utf-8")
+        codigo = "\n".join(x for x in guion.splitlines() if not x.lstrip().startswith("#"))
+        pasos = [codigo.index(p) for p in ("actualizar", "estado", "escanear")]
+        assert pasos == sorted(pasos), nombre
+        assert "--solo-con-cot" in codigo and "exit 1" in codigo and "ultimo" in codigo
+        assert f"scripts/{nombre}" in RUTINA and f"scripts/{nombre}" in README
+    assert "docs/RUTINA_DIARIA.md" in README
+
+
+def test_los_informes_retrasados_de_la_rutina_diaria_salen_del_calendario_de_atlas():
+    """La tabla de semanas con festivo del documento es la que da `publicaciones.publicacion`."""
+    from datetime import date, timedelta
+
+    from atlas.datos.publicaciones import publicacion
+    retrasados, martes = {}, date(2026, 1, 6)
+    while martes.year == 2026:
+        dia = publicacion(martes)[0]
+        if dia != martes + timedelta(days=3):
+            retrasados[martes.isoformat()] = dia.isoformat()
+        martes += timedelta(days=7)
+    tabla = dict(re.findall(r"^\| (2026-\d\d-\d\d) \| lunes (\d{4}-\d\d-\d\d) \|", RUTINA, flags=re.M))
+    assert tabla == retrasados and len(tabla) == 6
+    assert "les pasa a seis informes" in RUTINA and "6 informes con el calendario de 2026" in README
+
+
+def test_el_ejemplo_de_accion_de_gracias_de_la_rutina_diaria_es_lo_que_dice_atlas_estado():
+    from datetime import datetime, timezone
+
+    from atlas.estado import proximo_informe
+    antes = proximo_informe(datetime(2026, 11, 28, 12, 0, tzinfo=timezone.utc))        # sábado
+    assert (antes["informe"], antes["se_publica"]) == ("2026-11-24", "2026-11-30")
+    assert "`cot.proximo_informe.se_publica` = 2026-11-30" in RUTINA
+    despues = proximo_informe(datetime(2026, 11, 30, 21, 0, tzinfo=timezone.utc))      # lunes, ya publicado
+    assert despues["informe"] == "2026-12-01"

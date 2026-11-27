@@ -17,6 +17,7 @@ ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa da
 Documentos:
 
 - [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y el backtest por periodos (ajuste y validación).
+- [docs/RUTINA_DIARIA.md](docs/RUTINA_DIARIA.md): la tarea diaria (`actualizar` + `estado` + `escanear`) y las semanas con festivo.
 - [docs/INFORME_FINAL.md](docs/INFORME_FINAL.md): informe de la primera versión (qué está verificado y con qué prueba, limitaciones de los datos).
 
 > **Aviso sobre el backtest.** Fuera de muestra (2020-2026) el sesgo no muestra ventaja frente a la tasa base, y el bajista acierta menos. ATLAS sirve como filtro de contexto, no como señal de entrada. Detalle en el informe de cambios.
@@ -84,26 +85,21 @@ Todos escriben JSON por la salida estándar, y **todas las salidas llevan `regla
 
 ### Actualización automática
 
-Lo más simple y seguro es una tarea **diaria** que actualice siempre y compruebe después:
+Lo más simple y seguro es una tarea **diaria** que actualice siempre y compruebe después. Está hecha: [scripts/rutina_diaria.ps1](scripts/rutina_diaria.ps1) (Windows) y [scripts/rutina_diaria.sh](scripts/rutina_diaria.sh) (Linux y macOS) ejecutan `atlas actualizar`, `atlas estado` y `atlas escanear --solo-con-cot`, guardan los tres JSON en `salida/AAAA-MM-DD/` y en `salida/ultimo/`, y devuelven `1` si falta algo. Cómo programarla, a qué hora y qué pasa en las semanas con festivo: [docs/RUTINA_DIARIA.md](docs/RUTINA_DIARIA.md).
 
 ```powershell
-atlas actualizar | Out-Null
-atlas estado | Out-File -Encoding utf8 estado.json
-if ($LASTEXITCODE -ne 0) { Write-Warning "ATLAS: faltan datos, revisar estado.json" }
-atlas escanear --solo-con-cot | Out-File -Encoding utf8 escaneo.json
+powershell -ExecutionPolicy Bypass -File scripts\rutina_diaria.ps1
 ```
 
 ```bash
-atlas actualizar > /dev/null
-atlas estado > estado.json || echo "ATLAS: faltan datos, revisar estado.json"
-atlas escanear --solo-con-cot > escaneo.json
+scripts/rutina_diaria.sh
 ```
 
 - `atlas actualizar` tarda unos 2 minutos y también trae los precios del día, que cambian a diario.
 - `atlas estado` no descarga nada. Devuelve `0` si la caché tiene el último informe COT publicado y los precios recientes, y `1` si falta algo.
-- **Si prefieres actualizar solo una vez por semana, no lo hagas a ciegas en sábado.** El COT sale los viernes a las 15:30 de Nueva York, pero en semanas con festivo sale el lunes siguiente (5 veces en 2026). Ese sábado `atlas estado` dirá «al día» con razón, y si no vuelves a actualizar hasta el sábado siguiente pasarás toda la semana sin el informe nuevo. Programa la siguiente ejecución con `cot.proximo_informe.se_publica_utc`, que `atlas estado` siempre devuelve.
+- **Si prefieres actualizar solo una vez por semana, no lo hagas a ciegas en sábado.** El COT sale los viernes a las 15:30 de Nueva York, pero en semanas con festivo sale el lunes siguiente (6 informes con el calendario de 2026). Ese sábado `atlas estado` dirá «al día» con razón, y si no vuelves a actualizar hasta el sábado siguiente pasarás toda la semana sin el informe nuevo. Programa la siguiente ejecución con `cot.proximo_informe.se_publica_utc`, que `atlas estado` siempre devuelve.
 - Si no actualizas, ATLAS no usa datos viejos como si fueran actuales: en cuanto falta un informe ya publicado, el COT pasa a `sin_datos` y el sesgo a NEUTRAL, con un aviso.
-- En PowerShell 5.1 no redirijas con `>` (escribe UTF-16); usa `Out-File -Encoding utf8` como arriba.
+- En PowerShell 5.1 no redirijas con `>` (escribe UTF-16) ni con `Out-File -Encoding utf8` (añade un BOM que muchos lectores de JSON rechazan); el guion escribe UTF-8 sin BOM.
 
 ---
 
