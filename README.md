@@ -144,7 +144,7 @@ El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 | `precio_hasta` / `precio_fuente` / `calidad_precio` | Última barra, origen y tipo de la serie del futuro (valoración y divergencias). |
 | `cierres_hasta` / `cierres_fuente` / `calidad_cierres` | Lo mismo para la serie de estacionalidad y casos (contado si existe). |
 
-Tipos de serie (`calidad_*`): `contado`, `futuro_continuo_retroajustado_por_roll`, `futuro_continuo_curva_plana_casi_sin_ajuste_de_roll` (metales, divisas, bonos: el salto de roll es menor que el ruido diario y casi nunca se ajusta) y `futuro_continuo_sin_ajuste_de_roll` (OJ y GF, sin regla de roll).
+Tipos de serie (`calidad_*`): `contado`; `futuro_continuo_ajuste_parcial_de_roll` (energía, agrícolas: se retroajustan los saltos de roll detectados; en petróleo y granos queda un residuo, ver el informe final); `futuro_continuo_curva_plana_casi_sin_ajuste_de_roll` (metales, divisas, bonos: el salto es menor que el ruido diario y casi nunca se ajusta) y `futuro_continuo_sin_ajuste_de_roll` (un futuro sin regla de roll; hoy ninguno del catálogo).
 
 ### `cot`
 
@@ -159,7 +159,7 @@ Tipos de serie (`calidad_*`): `contado`, `futuro_continuo_retroajustado_por_roll
 | `grupos.<grupo>.extremos` | Ventanas en extremo: `largo` (índice ≥ 80) o `corto` (≤ 20). |
 | `grupos.<grupo>.ventanas_en_extremo` | En cuántas de las 5 ventanas hay extremo largo y corto (`de` = ventanas con datos). |
 | `casos[]` | Una fila por grupo, ventana en extremo y horizonte: |
-| ↳ `senal_desde`, `semanas_en_extremo` | Fecha desde la que cuenta la señal y cuánto dura el extremo actual. |
+| ↳ `senal_desde`, `semanas_en_extremo` | Fecha desde la que cuenta la señal y cuánto dura el extremo actual. Si el índice salió del extremo y volvió a entrar antes de que terminara el horizonte, sigue contando la fecha de la primera entrada. |
 | ↳ `horizonte`, `vence` | `4s`, `8s` o `3m`, y el día en que esa estadística caduca. |
 | ↳ `casos`, `acierto`, `mov_medio` | Veces que se dio antes ese extremo en esa ventana, fracción de aciertos y movimiento medio a favor (0,0113 = +1,13 %). |
 | ↳ `valida` | Pasa los tres filtros: ≥ 6 casos, ≥ 60 % de acierto y media a favor. |
@@ -169,7 +169,7 @@ Tipos de serie (`calidad_*`): `contado`, `futuro_continuo_retroajustado_por_roll
 
 ### `divergencia_fondos`
 
-`estado` general: `ok`, `sin_datos` o `sin_rango_diario` (el proveedor no da máximos y mínimos diarios reales para ese activo).
+`estado` general: `ok`, `sin_datos` o `sin_rango_diario` (el proveedor no da máximos y mínimos diarios reales para ese activo). Si aparece `precios_retroajustados_por_roll`, los precios de los giros están en términos del contrato actual y no coinciden con un gráfico sin ajustar.
 
 Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) y `bajista` (al revés). Cada una lleva los dos giros (`fecha`, `precio`, `fondos_neto`, `informe`) y su `estado`: `vigente`, `superada` (el precio ya ha ido más allá del segundo giro), `antigua` o `pendiente_de_informe`. Solo la vigente genera aviso. No puntúa.
 
@@ -200,9 +200,9 @@ Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) 
 
 **`atlas escanear`**: `fecha_corte`, `reglas`, `con_sesgo`, `total`, `errores` y `activos[]`. Cada fila: `activo`, `nombre`, `grupo`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `cot` (dirección o estado), `cot_estadisticas_validas`, `estacionalidad` (dirección / estado), `valoracion` (estado), `avisos` (cuántos), `cot_informe`, `precio_hasta` y, en divisas con par invertido, `pares_invertidos`. Las filas describen siempre el futuro.
 
-**`atlas estacional`**: los campos de `estacionalidad` más `serie`, `calidad_serie`, `fecha_corte`, `anios_usados` (lista) y `retorno_por_anio`.
+**`atlas estacional`**: los campos de `estacionalidad` más `serie`, `calidad_serie`, `fecha_corte`, `anios_usados` (lista) y `retorno_por_anio`. Es el mismo cálculo que usa `atlas sesgo`, con los mismos controles de datos atrasados y de roll.
 
-**`atlas probar`**: `resultado` (por dirección y `TODOS`), `por_fuerza`, `por_grupo`, `por_activo` y `tasa_base_por_activo`. Cada celda lleva `senales`, `acierto`, `acierto_esperado` (lo que habría acertado esa dirección sin señal en los mismos activos), `exceso` (la diferencia: lo único que aporta el sesgo), `error_tipico`, `mov_medio` y `mediana`. Lee siempre `advertencias`.
+**`atlas probar`**: `cortes_evaluados`, `fechas_con_alguna_senal`, `resultado` (por dirección y `TODOS`), `por_fuerza`, `por_grupo`, `por_activo` y `tasa_base_por_activo`. Cada celda lleva `senales`, `acierto`, `acierto_esperado` (lo que habría acertado esa dirección sin señal en los mismos activos), `exceso` (la diferencia: lo único que aporta el sesgo), `error_tipico`, `mov_medio` y `mediana`. Lee siempre `advertencias`.
 
 ---
 
