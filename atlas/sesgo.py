@@ -449,18 +449,44 @@ def sesgo_de(nombre: str, fecha: str | None = None, **kw) -> dict:
     return calcular(datos, fecha, reglas, solicitado=nombre.upper(), invertido=invertido, **kw)
 
 
+def evidencias_cortas(r: dict) -> list[str]:
+    """Las evidencias que cuentan, en una línea cada una (para la tabla de `atlas escanear`)."""
+    salida = []
+    grupos: dict[tuple, list] = {}
+    for c in r["cot"].get("casos", []):
+        if c["cuenta"]:
+            grupos.setdefault((c["grupo"], c["ventana"], c["extremo"], c["direccion"]), []).append(c)
+    for (grupo, ventana, extremo, direccion), lista in grupos.items():
+        detalle = ", ".join(f"{c['horizonte']} {c['acierto'] * 100:.0f} % de {c['casos']}" for c in lista)
+        salida.append(f"COT {direccion}: {grupo} {ventana} en extremo {extremo} ({detalle})")
+    est = r["estacionalidad"]
+    if est.get("vota"):
+        salida.append(f"Estacionalidad {est['direccion']}: {est['anios_a_favor']} de {est['anios_total']} años")
+    val = r["valoracion"]
+    if val.get("vota"):
+        lado = "infravalorado_frente_a" if val["estado"] == "infravalorado" else "sobrevalorado_frente_a"
+        salida.append(f"Valoración {val['direccion']}: {val['estado']} frente a {', '.join(val[lado])}")
+    return salida
+
+
 def fila_resumen(r: dict) -> dict:
-    """Una línea por activo para `atlas escanear`."""
+    """Una línea por activo para `atlas escanear`.
+
+    Primero lo que sostiene el sesgo (estadísticas COT válidas y evidencias) y después la
+    etiqueta. La fuerza va al final a propósito: el backtest no respalda que «fuerte» acierte
+    más que «moderado» (docs/INFORME_CAMBIOS_v2.md).
+    """
     cot = r["cot"]
     cuentan = [c for c in cot.get("casos", []) if c["cuenta"]]
     return {
         "activo": r["activo"], "nombre": r["nombre"], "grupo": r["grupo"],
-        "sesgo": r["sesgo"], "fuerza": r["fuerza"], "puntuacion": r["puntuacion"],
-        "motivo_neutral": r["motivo_neutral"],
-        "cot": cot.get("direccion") or cot.get("estado"),
         "cot_estadisticas_validas": len(cuentan),
+        "cot": cot.get("direccion") or cot.get("estado"),
+        "evidencias": evidencias_cortas(r),
         "estacionalidad": (r["estacionalidad"].get("direccion") or "-") + " / " + r["estacionalidad"]["estado"],
         "valoracion": r["valoracion"]["estado"],
+        "sesgo": r["sesgo"], "puntuacion": r["puntuacion"], "fuerza": r["fuerza"],
+        "motivo_neutral": r["motivo_neutral"],
         "avisos": len(r["avisos"]),
         "cot_informe": r["datos"]["cot_informe"], "precio_hasta": r["datos"]["precio_hasta"],
     }

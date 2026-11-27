@@ -21,3 +21,7 @@ versiones:
   sha256: 57f05b7805e10081
   fecha: '2026-11-27'
   cambio: Backtest con periodos de ajuste (2012-2019) y validación (2020 en adelante)
+- version: 2026-11-27-v6
+  sha256: b039ef49271856bf
+  fecha: '2026-11-27'
+  cambio: La fuerza se declara etiqueta descriptiva (el backtest no la respalda); atlas escanear deja de ordenar por fuerza

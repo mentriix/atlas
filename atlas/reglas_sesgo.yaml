@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v5"
+version: "2026-11-27-v6"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -180,6 +180,11 @@ sesgo:
   # puntos. Con `false`, la valoración contraria solo resta su peso.
   cot_contra_valoracion_neutral: true
   # Puntuación neta mínima para dar sesgo, y niveles de fuerza.
+  # AVISO: la fuerza es una etiqueta DESCRIPTIVA (cuántos factores se alinean), no una medida
+  # de fiabilidad. En el backtest (ajuste 2012-2019 y validación 2020-2026) «fuerte» no acierta
+  # más que «moderado» y ninguna combinación de factores ordena bien las señales. Por eso
+  # `atlas escanear` no ordena por fuerza. No se han tocado estos umbrales: cambiarlos mirando
+  # el backtest sería sobreajuste.
   minimo_para_sesgo: 2
   fuerza:
     fuerte: 4

@@ -138,8 +138,9 @@ def cmd_escanear(args) -> int:
             filas.append(fila)
         except Exception as exc:                      # un activo roto no tumba el escaneo
             errores[a.id] = f"{type(exc).__name__}: {exc}"[:200]
-    orden_fuerza = {"fuerte": 0, "moderado": 1, "debil": 2, None: 3}
-    filas.sort(key=lambda f: (f["sesgo"] == "NEUTRAL", orden_fuerza[f["fuerza"]], -abs(f["puntuacion"]), f["activo"]))
+    # Orden: con sesgo primero y, dentro, por número de estadísticas COT válidas. NO se ordena por
+    # fuerza: el backtest no respalda que más fuerza acierte más (docs/INFORME_CAMBIOS_v2.md).
+    filas.sort(key=lambda f: (f["sesgo"] == "NEUTRAL", -f["cot_estadisticas_validas"], f["activo"]))
     _, corte = instante_de_corte(args.fecha)
     analizados = len(filas)
     cache_vacia = bool(filas) and all(f["cot_informe"] is None and f["precio_hasta"] is None for f in filas)
@@ -155,6 +156,7 @@ def cmd_escanear(args) -> int:
               "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
               "con_sesgo": sum(f["sesgo"] != "NEUTRAL" for f in filas), "total": len(filas),
               "analizados": analizados, "filtros": filtros,
+              "orden": "con sesgo primero; dentro, por estadísticas COT válidas (no por fuerza)",
               "activos": filas, "errores": errores}
     if cache_vacia:
         salida["aviso"] = "La caché de datos está vacía: ejecuta `atlas actualizar`."

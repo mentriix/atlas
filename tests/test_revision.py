@@ -452,18 +452,32 @@ def test_cli_cache_vacia_lo_dice(tmp_path, monkeypatch, capsys):
     assert not (tmp_path / "vacia").exists()                     # leer no crea la carpeta
 
 
-def test_cli_escanear_ordena_por_fuerza(monkeypatch, capsys, cache):
-    """Orden: con sesgo antes que neutrales; fuerte > moderado > débil; a igualdad, más puntuación."""
+def test_cli_escanear_no_ordena_por_fuerza(monkeypatch, capsys, cache):
+    """Orden: con sesgo antes que neutrales y, dentro, por estadísticas COT válidas. La fuerza no
+    ordena: «débil» con 7 estadísticas va antes que «fuerte» con 1."""
     from atlas import sesgo
-    falsos = {"GC": ("ALCISTA", "debil", 2), "SI": ("BAJISTA", "fuerte", -4), "PL": ("NEUTRAL", None, 1),
-              "PA": ("ALCISTA", "moderado", 3), "HG": ("ALCISTA", "fuerte", 5)}
+    falsos = {"GC": ("ALCISTA", "debil", 2, 7), "SI": ("BAJISTA", "fuerte", -4, 1), "PL": ("NEUTRAL", None, 1, 5),
+              "PA": ("ALCISTA", "moderado", 3, 3), "HG": ("NEUTRAL", None, 0, 0)}
 
     def fila(r):
-        s, f, p = falsos[r["activo"]]
-        return {"activo": r["activo"], "sesgo": s, "fuerza": f, "puntuacion": p, "cot_informe": "x", "precio_hasta": "x"}
+        s, f, p, n = falsos[r["activo"]]
+        return {"activo": r["activo"], "cot_estadisticas_validas": n, "sesgo": s, "fuerza": f, "puntuacion": p,
+                "cot_informe": "x", "precio_hasta": "x"}
     monkeypatch.setattr(sesgo, "fila_resumen", fila)
     _, r = _ejecutar(capsys, "escanear", "--grupo", "metales", "--fecha", "2026-11-26")
-    assert [f["activo"] for f in r["activos"]] == ["HG", "SI", "PA", "GC", "PL"]
+    assert [f["activo"] for f in r["activos"]] == ["GC", "PA", "SI", "PL", "HG"]
+    assert "no por fuerza" in r["orden"]
+
+
+def test_fila_del_escaneo_muestra_primero_el_cot_y_las_evidencias(oro):
+    from atlas.sesgo import fila_resumen
+    fila = fila_resumen(calcular(oro, "2026-11-26", REGLAS))
+    campos = list(fila)
+    assert campos.index("cot_estadisticas_validas") < campos.index("evidencias") < campos.index("sesgo") < campos.index("fuerza")
+    assert fila["cot_estadisticas_validas"] > 0 and fila["sesgo"] == "ALCISTA"
+    assert any(e.startswith("COT alcista: commercials 6M en extremo largo") and "% de" in e for e in fila["evidencias"])
+    assert any(e.startswith("Valoración alcista: infravalorado frente a") for e in fila["evidencias"])
+    assert not any("Estacionalidad" in e for e in fila["evidencias"])      # la del oro es frágil: no cuenta
 
 
 # ================================================================ backtest
