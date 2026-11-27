@@ -181,15 +181,17 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 
 | # | Qué | Valor actual | Alternativas |
 |---|---|---|---|
-| 1 | Cuándo nace un caso histórico | El primer informe en que el índice entra en el extremo (el anterior no lo estaba). Mientras el extremo dura no nacen casos | Contar cada informe en extremo; o contar cada nuevo máximo/mínimo del índice dentro del extremo |
-| 2 | Cuándo nace la señal actual y cuándo caduca (`casos.caducidad`) | Nace con la publicación del primer informe del extremo actual. **No se renueva mientras el extremo persiste.** Caduca cuando pasa el horizonte desde esa fecha | Renovarla con cada informe que siga en extremo; renovarla si el índice marca un nuevo extremo; no caducar nunca mientras dure el extremo |
+| 1 | Cuándo nace un caso histórico (`casos.nace`) | «entrada»: el primer informe en que el índice entra en el extremo (el anterior no lo estaba). Mientras el extremo dura no nacen casos | «cada_informe»: cuenta cualquier informe en extremo (**probado: +2,1 frente a +3,6, no mejora**); contar cada nuevo máximo/mínimo del índice dentro del extremo (no programado) |
+| 2 | Cuándo nace la señal actual y cuándo caduca (`casos.caducidad`) | Nace con la publicación del primer informe del extremo actual. **No se renueva mientras el extremo persiste.** Caduca cuando pasa el horizonte desde esa fecha | Renovarla con cada informe que siga en extremo (`casos.nace` = «cada_informe»; **probado: +2,1, no mejora**); no caducar mientras dure el extremo (`casos.caducidad` = `false`; **probado: +2,3, no mejora**); renovarla si el índice marca un nuevo extremo (no programado) |
 | 3 | Salir del extremo y volver a entrar | Si la reentrada llega antes de que termine el horizonte de la señal anterior, sigue contando la fecha de la anterior (igual que la muestra histórica, que no admite solapes) | Tratar toda reentrada como señal nueva |
-| 4 | Horizontes (`casos.horizontes`) | 28, 56 y 91 días de **calendario** desde la entrada | 20, 40 y 65 sesiones; 30, 60 y 90 días; otros horizontes |
+| 4 | Horizontes (`casos.horizontes`, `casos.unidad_horizonte`) | 28, 56 y 91 días de **calendario** desde la entrada | 20, 40 y 65 sesiones (`unidad_horizonte` = «sesiones»; **probado: +2,5, no mejora**); 30, 60 y 90 días (**probado: +2,3, no mejora**); otros horizontes |
 | 5 | Entrada de cada caso | Primer cierre con fecha posterior al día de publicación (normalmente el lunes) | El cierre del propio viernes de publicación; la apertura del lunes |
 | 6 | Ventanas del índice (`cot.ventanas`) | 26, 52, 104 y 156 semanas y todo el histórico. Una ventana necesita el 80 % de sus informes (`fraccion_minima_muestra`) | Ventanas por número de informes; otro mínimo de muestra |
 | 7 | Tras un hueco de informes (`casos.hueco_max_dias`) | Más de 21 días sin informe: no se sabe si el extremo ya existía, así que no nace caso ni cuenta la señal | Tratarlo como entrada nueva |
 | 8 | Huecos de precios (`max_espera_entrada_dias`, `tolerancia_salida_dias`) | El caso se descarta si el primer cierre tarda más de 10 días o si no hay cierre a menos de 7 días del final del horizonte | Otros márgenes |
 | 9 | Conflicto dentro del COT | Si hay estadísticas válidas en las dos direcciones, el COT no vota | Que mande Commercials; que gane el lado con más estadísticas |
+
+**Filas 1, 2 y 4, comprobadas con el backtest.** Cada alternativa se probó cambiando solo esa regla, en el periodo de ajuste 2012-2019. La cifra es el exceso de acierto del sesgo alcista sobre la tasa base, en puntos porcentuales, media de los horizontes de 4 semanas, 8 semanas y 3 meses (error típico: 1,5). La regla actual da +3,6 y ninguna alternativa la mejora, así que no se cambia nada. Las diferencias son del tamaño del error típico: el backtest no demuestra que la regla actual sea mejor, solo que no hay motivo para cambiarla. Tampoco dice cuál es la regla «auténtica» del método. La comprobación única con 2020-2026 está en el [informe de la tercera ronda](docs/INFORME_CAMBIOS_v3.md); los números de cada variante, en `docs/resultados/ronda3_ajuste_2012_2019_variantes_cot.json`.
 
 ### Divergencias de fondos
 

@@ -373,3 +373,69 @@ def test_casos_identicos_con_todo_el_historico_o_solo_con_lo_conocido(oro):
                         a = estadistica(casos, grupo, ventana, extremo, h, corte, REGLAS)
                         b = estadistica(casos_c, grupo, ventana, extremo, h, corte, REGLAS)
                         assert a == b, (corte, grupo, ventana, extremo, h)
+
+
+# ---------------------------------------------------------------- variantes de las reglas (interpretaciones 2 y 4)
+def _reglas(**casos):
+    import copy
+    r = copy.deepcopy(REGLAS)
+    r["casos"].update(casos)
+    return r
+
+
+def test_variante_cada_informe_la_senal_se_renueva_mientras_dura_el_extremo():
+    """casos.nace = cada_informe: en un extremo de 20 semanas nace un caso cada vez que termina el
+    horizonte del anterior, y la señal actual no caduca aunque el extremo empezara hace meses."""
+    total = 200
+    serie = [50.0] * total
+    for k in range(20):
+        serie[total - 1 - k] = 90.0
+    for inicio in (10, 60, 110):                       # tres extremos largos anteriores, de 20 semanas
+        for k in range(20):
+            serie[inicio + k] = 90.0
+    tabla = _tabla(serie)
+    px = _precios(date(2015, 1, 1), 1100, pendiente=0.05)
+    normal = construir_casos(tabla, px, REGLAS)
+    renovable = construir_casos(tabla, px, _reglas(nace="cada_informe"))
+
+    def validos(casos, h):
+        c = casos[(casos.grupo == "commercials") & (casos.ventana == "6M") & (casos.horizonte == h) & ~casos.solapado]
+        return len(c)
+    assert validos(normal, "4s") == 4                  # una entrada por extremo (3 anteriores + el actual)
+    assert validos(renovable, "4s") == 4 * 4           # en 20 semanas caben 4 casos de 4 semanas sin solaparse
+    assert validos(renovable, "3m") == 4 * 2           # y 2 de 3 meses
+    corte = tabla.fecha_publicacion.iloc[-1] + timedelta(days=1)
+    s_normal = {x["horizonte"]: x for x in senales_actuales(tabla, normal, corte, REGLAS) if x["ventana"] == "6M"}
+    s_renov = {x["horizonte"]: x for x in senales_actuales(tabla, renovable, corte, _reglas(nace="cada_informe"))
+               if x["ventana"] == "6M"}
+    assert all(x["caducada"] for x in s_normal.values())                 # 20 semanas después, todo caducado
+    assert not s_renov["4s"]["caducada"] and not s_renov["8s"]["caducada"] and not s_renov["3m"]["caducada"]
+    assert s_renov["4s"]["senal_desde"] > s_normal["4s"]["senal_desde"]
+    assert not s_renov["4s"]["inicio_incierto"]
+
+
+def test_variante_horizontes_en_sesiones():
+    """casos.unidad_horizonte = sesiones: la salida es exactamente N sesiones después de la entrada."""
+    reglas = _reglas(unidad_horizonte="sesiones", horizontes={"4s": 20, "8s": 40, "3m": 65})
+    tabla = _tabla(_serie_con_extremos([10], largo=3, total=60))
+    px = _precios(date(2015, 1, 1), 400, pendiente=0.1)
+    c = construir_casos(tabla, px, reglas)
+    c = c[c.ventana == "6M"].set_index("horizonte")
+    fechas = list(px.fecha)
+    for h, n in (("4s", 20), ("8s", 40), ("3m", 65)):
+        e = fechas.index(c.loc[h, "fecha_entrada"])
+        assert fechas.index(c.loc[h, "fecha_salida"]) == e + n
+        assert c.loc[h, "fecha_objetivo"] == c.loc[h, "fecha_confirmacion"] == c.loc[h, "fecha_salida"]
+        assert c.loc[h, "retorno"] == pytest.approx(px.cierre[e + n] / px.cierre[e] - 1)
+    senales = senales_actuales(tabla.iloc[:11], c.reset_index(), tabla.fecha_publicacion[10] + timedelta(days=1), reglas)
+    por_h = {x["horizonte"]: x for x in senales if x["ventana"] == "6M"}
+    pub = tabla.fecha_publicacion[10]
+    assert por_h["4s"]["vence"] == str(pub + timedelta(days=28))           # 20 sesiones = 28 días de calendario
+    assert por_h["3m"]["vence"] == str(pub + timedelta(days=91))           # 65 sesiones = 91 días
+
+
+def test_variante_sin_caducidad():
+    tabla, casos = _escenario_extremo_actual(20)
+    corte = tabla.fecha_publicacion.iloc[-1] + timedelta(days=1)
+    senales = [x for x in senales_actuales(tabla, casos, corte, _reglas(caducidad=False)) if x["ventana"] == "6M"]
+    assert senales and all(not x["caducada"] and x["cuenta"] for x in senales)

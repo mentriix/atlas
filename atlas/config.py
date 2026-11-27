@@ -272,8 +272,12 @@ def validar_reglas(reglas: dict) -> None:
                                   f"(admitidas: {sorted(permitidas)})")
 
     claves("cot", ("ventanas", "extremo_alto", "extremo_bajo", "fraccion_minima_muestra", "lectura"))
-    claves("casos", ("horizontes", "min_casos", "min_acierto", "media_a_favor", "hueco_max_dias",
-                     "max_espera_entrada_dias", "tolerancia_salida_dias", "caducidad"))
+    claves("casos", ("horizontes", "unidad_horizonte", "nace", "min_casos", "min_acierto", "media_a_favor",
+                     "hueco_max_dias", "max_espera_entrada_dias", "tolerancia_salida_dias", "caducidad"))
+    if reglas["casos"].get("nace", "entrada") not in ("entrada", "cada_informe"):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `casos.nace` debe ser entrada o cada_informe")
+    if reglas["casos"].get("unidad_horizonte", "dias") not in ("dias", "sesiones"):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `casos.unidad_horizonte` debe ser dias o sesiones")
     claves("divergencias", ("radio_sesiones", "busqueda_dias", "separacion_min_dias", "vigencia_dias",
                             "alineacion_max_dias", "max_fraccion_barras_planas", "peso"))
     claves("estacionalidad", ("ventana_dias", "historicos", "principal", "min_anios", "min_acierto",

@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v8"
+version: "2026-11-27-v9"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -35,17 +35,28 @@ cot:
 # 2. COT: ¿ha funcionado antes ese mismo extremo? (casos históricos)
 # ---------------------------------------------------------------------------
 casos:
-  # Horizontes en días de calendario desde la entrada (primer cierre tras la publicación).
+  # Horizontes desde la entrada (primer cierre tras la publicación), en la unidad de abajo.
   horizontes:
     4s: 28
     8s: 56
     3m: 91
+  # [INTERPRETACIÓN] Unidad de los horizontes: `dias` (de calendario) o `sesiones` (de mercado).
+  # Probado en el periodo de ajuste 2012-2019 (exceso de acierto del sesgo alcista sobre la tasa
+  # base, media de 4s, 8s y 3m; error típico 1,5): 28/56/91 días +3,6; 20/40/65 sesiones +2,5;
+  # 30/60/90 días +2,3. Ninguna alternativa mejora: se mantiene.
+  unidad_horizonte: dias
   # Filtros: la estadística SOLO es evidencia si cumple los tres.
   min_casos: 6
   min_acierto: 0.60          # fracción de casos con movimiento a favor
   media_a_favor: true        # el movimiento medio (con signo) debe ser > 0
-  # Un caso nuevo solo empieza si el índice NO estaba en ese extremo en el informe anterior.
-  # Tras un hueco de más de `hueco_max_dias` sin informes no se sabe si ya estaba en el
+  # [INTERPRETACIÓN] Cuándo nace un caso histórico y la señal actual.
+  #   entrada       solo con el informe que ENTRA en el extremo (el anterior no lo estaba)
+  #   cada_informe  con cualquier informe en extremo: la señal se renueva mientras el extremo
+  #                 dura y en la muestra histórica nace un caso cada vez que termina el anterior
+  # Probado en el periodo de ajuste 2012-2019 (misma medida que arriba): entrada +3,6;
+  # cada_informe +2,1. No mejora: se mantiene `entrada`.
+  nace: entrada
+  # Con `nace: entrada`, tras un hueco de más de `hueco_max_dias` sin informes no se sabe si ya estaba en el
   # extremo: no nace un caso (ni histórico ni actual).
   hueco_max_dias: 21
   # El primer cierre tras la publicación debe llegar en estos días como máximo; si no, hay
@@ -59,6 +70,8 @@ casos:
   # [INTERPRETACIÓN] La señal NO se renueva mientras el extremo persiste. Y, igual que en la
   # muestra histórica (sin solapes), si el índice sale del extremo y vuelve a entrar antes de
   # que termine el horizonte de la señal anterior, sigue contando la fecha de la anterior.
+  # Probado en el periodo de ajuste 2012-2019 (misma medida): con caducidad +3,6; sin caducidad
+  # (`false`: la señal vale mientras dure el extremo) +2,3. No mejora: se mantiene.
   caducidad: true
 
 # ---------------------------------------------------------------------------

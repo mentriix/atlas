@@ -1,0 +1,297 @@
+{
+ "nota": "Periodo de AJUSTE (2012-2019) unicamente. Cada variante cambia una sola cosa respecto a las reglas actuales. El sesgo bajista esta permitido en estas pasadas para poder verlo; el alcista no depende de eso. Los horizontes de EVALUACION son siempre 28/56/91 dias (backtest.horizontes_evaluacion), tambien cuando la variante cambia los horizontes de los casos. exceso = acierto - acierto esperado (tasa base por activo); media_exceso = media de 4s, 8s y 3m.",
+ "orden": "ATLAS_REGLAS=<variante>.yaml atlas probar --hasta 2019-12-31",
+ "criterio_fijado_antes_de_mirar": "cambiar la regla solo si la variante mejora la media de exceso del sesgo ALCISTA en al menos un error tipico (1,5 puntos) y en 2 de los 3 horizontes",
+ "variantes": {
+  "actual": {
+   "descripcion": "nace=entrada, caducidad=true, horizontes 28/56/91 dias de calendario",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1100,
+     "acierto": 0.5509,
+     "acierto_esperado": 0.5229,
+     "exceso": 0.028,
+     "error_tipico": 0.015,
+     "mov_medio": 0.00645
+    },
+    "8s": {
+     "senales": 1100,
+     "acierto": 0.5527,
+     "acierto_esperado": 0.5193,
+     "exceso": 0.0334,
+     "error_tipico": 0.015,
+     "mov_medio": 0.01063
+    },
+    "3m": {
+     "senales": 1100,
+     "acierto": 0.5618,
+     "acierto_esperado": 0.5154,
+     "exceso": 0.0464,
+     "error_tipico": 0.015,
+     "mov_medio": 0.01308
+    },
+    "media_exceso": 0.0359
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 450,
+     "acierto": 0.5,
+     "acierto_esperado": 0.5079,
+     "exceso": -0.0079,
+     "error_tipico": 0.0236,
+     "mov_medio": -0.00086
+    },
+    "8s": {
+     "senales": 450,
+     "acierto": 0.5178,
+     "acierto_esperado": 0.5298,
+     "exceso": -0.012,
+     "error_tipico": 0.0236,
+     "mov_medio": 0.00236
+    },
+    "3m": {
+     "senales": 450,
+     "acierto": 0.5489,
+     "acierto_esperado": 0.5532,
+     "exceso": -0.0043,
+     "error_tipico": 0.0235,
+     "mov_medio": 0.00971
+    },
+    "media_exceso": -0.0081
+   }
+  },
+  "nace_cada_informe": {
+   "descripcion": "casos.nace=cada_informe: la senal se renueva con cada informe en extremo",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1199,
+     "acierto": 0.5363,
+     "acierto_esperado": 0.5231,
+     "exceso": 0.0131,
+     "error_tipico": 0.0144,
+     "mov_medio": 0.00581
+    },
+    "8s": {
+     "senales": 1199,
+     "acierto": 0.5363,
+     "acierto_esperado": 0.5178,
+     "exceso": 0.0185,
+     "error_tipico": 0.0144,
+     "mov_medio": 0.00926
+    },
+    "3m": {
+     "senales": 1199,
+     "acierto": 0.5471,
+     "acierto_esperado": 0.517,
+     "exceso": 0.0302,
+     "error_tipico": 0.0144,
+     "mov_medio": 0.01045
+    },
+    "media_exceso": 0.0206
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 401,
+     "acierto": 0.4838,
+     "acierto_esperado": 0.5063,
+     "exceso": -0.0225,
+     "error_tipico": 0.025,
+     "mov_medio": 0.00057
+    },
+    "8s": {
+     "senales": 401,
+     "acierto": 0.5137,
+     "acierto_esperado": 0.5326,
+     "exceso": -0.0189,
+     "error_tipico": 0.025,
+     "mov_medio": 0.00292
+    },
+    "3m": {
+     "senales": 401,
+     "acierto": 0.5436,
+     "acierto_esperado": 0.558,
+     "exceso": -0.0143,
+     "error_tipico": 0.0249,
+     "mov_medio": 0.00857
+    },
+    "media_exceso": -0.0186
+   }
+  },
+  "sin_caducidad": {
+   "descripcion": "casos.caducidad=false: la senal no caduca mientras dura el extremo",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1279,
+     "acierto": 0.5426,
+     "acierto_esperado": 0.5228,
+     "exceso": 0.0198,
+     "error_tipico": 0.0139,
+     "mov_medio": 0.00551
+    },
+    "8s": {
+     "senales": 1279,
+     "acierto": 0.5379,
+     "acierto_esperado": 0.5167,
+     "exceso": 0.0212,
+     "error_tipico": 0.0139,
+     "mov_medio": 0.0089
+    },
+    "3m": {
+     "senales": 1279,
+     "acierto": 0.5403,
+     "acierto_esperado": 0.5127,
+     "exceso": 0.0275,
+     "error_tipico": 0.0139,
+     "mov_medio": 0.00991
+    },
+    "media_exceso": 0.0228
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 572,
+     "acierto": 0.5052,
+     "acierto_esperado": 0.5077,
+     "exceso": -0.0025,
+     "error_tipico": 0.0209,
+     "mov_medio": -0.00033
+    },
+    "8s": {
+     "senales": 572,
+     "acierto": 0.5315,
+     "acierto_esperado": 0.5258,
+     "exceso": 0.0057,
+     "error_tipico": 0.0209,
+     "mov_medio": 0.00332
+    },
+    "3m": {
+     "senales": 572,
+     "acierto": 0.5437,
+     "acierto_esperado": 0.5483,
+     "exceso": -0.0046,
+     "error_tipico": 0.0208,
+     "mov_medio": 0.0087
+    },
+    "media_exceso": -0.0005
+   }
+  },
+  "sesiones_20_40_65": {
+   "descripcion": "casos.unidad_horizonte=sesiones, horizontes 20/40/65",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1084,
+     "acierto": 0.5397,
+     "acierto_esperado": 0.5215,
+     "exceso": 0.0182,
+     "error_tipico": 0.0151,
+     "mov_medio": 0.00527
+    },
+    "8s": {
+     "senales": 1084,
+     "acierto": 0.5415,
+     "acierto_esperado": 0.5183,
+     "exceso": 0.0232,
+     "error_tipico": 0.0151,
+     "mov_medio": 0.00884
+    },
+    "3m": {
+     "senales": 1084,
+     "acierto": 0.5489,
+     "acierto_esperado": 0.514,
+     "exceso": 0.0349,
+     "error_tipico": 0.0151,
+     "mov_medio": 0.01252
+    },
+    "media_exceso": 0.0254
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 439,
+     "acierto": 0.5057,
+     "acierto_esperado": 0.5076,
+     "exceso": -0.0019,
+     "error_tipico": 0.0239,
+     "mov_medio": 0.00113
+    },
+    "8s": {
+     "senales": 439,
+     "acierto": 0.533,
+     "acierto_esperado": 0.5292,
+     "exceso": 0.0038,
+     "error_tipico": 0.0238,
+     "mov_medio": 0.0049
+    },
+    "3m": {
+     "senales": 439,
+     "acierto": 0.5581,
+     "acierto_esperado": 0.5527,
+     "exceso": 0.0054,
+     "error_tipico": 0.0237,
+     "mov_medio": 0.01331
+    },
+    "media_exceso": 0.0024
+   }
+  },
+  "dias_30_60_90": {
+   "descripcion": "horizontes 30/60/90 dias de calendario",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1100,
+     "acierto": 0.5327,
+     "acierto_esperado": 0.5244,
+     "exceso": 0.0083,
+     "error_tipico": 0.015,
+     "mov_medio": 0.00508
+    },
+    "8s": {
+     "senales": 1100,
+     "acierto": 0.5473,
+     "acierto_esperado": 0.5211,
+     "exceso": 0.0262,
+     "error_tipico": 0.015,
+     "mov_medio": 0.00987
+    },
+    "3m": {
+     "senales": 1100,
+     "acierto": 0.5536,
+     "acierto_esperado": 0.518,
+     "exceso": 0.0356,
+     "error_tipico": 0.015,
+     "mov_medio": 0.01189
+    },
+    "media_exceso": 0.0234
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 478,
+     "acierto": 0.5063,
+     "acierto_esperado": 0.5097,
+     "exceso": -0.0034,
+     "error_tipico": 0.0229,
+     "mov_medio": 0.00144
+    },
+    "8s": {
+     "senales": 478,
+     "acierto": 0.5209,
+     "acierto_esperado": 0.5305,
+     "exceso": -0.0096,
+     "error_tipico": 0.0228,
+     "mov_medio": 0.00437
+    },
+    "3m": {
+     "senales": 478,
+     "acierto": 0.5439,
+     "acierto_esperado": 0.5557,
+     "exceso": -0.0118,
+     "error_tipico": 0.0228,
+     "mov_medio": 0.00904
+    },
+    "media_exceso": -0.0083
+   }
+  }
+ }
+}

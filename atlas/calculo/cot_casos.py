@@ -50,6 +50,26 @@ def _es_inicio(i: int, estados: list, indices: np.ndarray, fechas: list[date], h
     return estados[i - 1] != estados[i]
 
 
+def _es_candidato(i: int, estados: list, indices: np.ndarray, fechas: list[date], reglas_casos: dict) -> bool:
+    """¿El informe i puede originar un caso (o una señal)?
+
+    casos.nace = entrada       solo el informe que ENTRA en el extremo (valor por defecto)
+    casos.nace = cada_informe  cualquier informe en extremo; como los casos no se solapan, en un
+                               extremo largo nace uno nuevo cada vez que termina el horizonte del
+                               anterior (la señal «se renueva» mientras el extremo dura)
+    """
+    if reglas_casos.get("nace", "entrada") == "cada_informe":
+        return estados[i] is not None
+    return _es_inicio(i, estados, indices, fechas, reglas_casos["hueco_max_dias"])
+
+
+def dias_de_calendario(horizonte: int, reglas_casos: dict) -> int:
+    """Duración del horizonte en días de calendario (para la caducidad)."""
+    if reglas_casos.get("unidad_horizonte", "dias") == "sesiones":
+        return int(np.ceil(horizonte * 7 / 5))
+    return int(horizonte)
+
+
 def construir_casos(tabla: pd.DataFrame, cierres: pd.DataFrame, reglas: dict) -> pd.DataFrame:
     """Todos los casos históricos con su resultado, para todos los grupos, ventanas y horizontes.
 
@@ -65,13 +85,14 @@ def construir_casos(tabla: pd.DataFrame, cierres: pd.DataFrame, reglas: dict) ->
     if len(px) == 0:
         return pd.DataFrame(columns=COLUMNAS)
     espera, tolerancia = int(rk["max_espera_entrada_dias"]), int(rk["tolerancia_salida_dias"])
+    en_sesiones = rk.get("unidad_horizonte", "dias") == "sesiones"
     for grupo in GRUPOS_CON_CASOS:
         for ventana in rc["ventanas"]:
             indices = tabla[f"{grupo}|{ventana}"].to_numpy(dtype=float)
             estados = _estados(indices, rc)
             ultima_salida: dict[tuple, np.datetime64] = {}
             for i in range(len(estados)):
-                if not _es_inicio(i, estados, indices, fechas_inf, rk["hueco_max_dias"]):
+                if not _es_candidato(i, estados, indices, fechas_inf, rk):
                     continue
                 extremo = estados[i]
                 signo = direccion_lectura(grupo, extremo, rc)
@@ -82,13 +103,22 @@ def construir_casos(tabla: pd.DataFrame, cierres: pd.DataFrame, reglas: dict) ->
                 if e >= len(px) or (fechas_px[e] - pub).astype(int) > espera:
                     continue
                 for horizonte, dias in rk["horizontes"].items():
-                    objetivo = fechas_px[e] + np.timedelta64(int(dias), "D")
-                    c = int(np.searchsorted(fechas_px, objetivo, side="left"))
-                    if c >= len(px):
-                        continue          # el horizonte aún no ha terminado: caso incompleto
-                    s = int(np.searchsorted(fechas_px, objetivo, side="right")) - 1
-                    if s <= e or (objetivo - fechas_px[s]).astype(int) > tolerancia:
-                        continue          # hueco de precios: no mide el horizonte
+                    if en_sesiones:
+                        # horizonte en SESIONES: la salida es el cierre `dias` sesiones después
+                        s = c = e + int(dias)
+                        if s >= len(px):
+                            continue      # el horizonte aún no ha terminado: caso incompleto
+                        objetivo = fechas_px[s]
+                        if (objetivo - fechas_px[e]).astype(int) > dias_de_calendario(dias, rk) + 7 + tolerancia:
+                            continue      # hueco de precios: esas sesiones abarcan demasiado calendario
+                    else:
+                        objetivo = fechas_px[e] + np.timedelta64(int(dias), "D")
+                        c = int(np.searchsorted(fechas_px, objetivo, side="left"))
+                        if c >= len(px):
+                            continue      # el horizonte aún no ha terminado: caso incompleto
+                        s = int(np.searchsorted(fechas_px, objetivo, side="right")) - 1
+                        if s <= e or (objetivo - fechas_px[s]).astype(int) > tolerancia:
+                            continue      # hueco de precios: no mide el horizonte
                     clave = (extremo, horizonte)
                     solapado = clave in ultima_salida and fechas_px[e] <= ultima_salida[clave]
                     if not solapado:
@@ -170,19 +200,23 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
             while inicio > 0 and (fechas_inf[inicio] - fechas_inf[inicio - 1]).days <= hueco \
                     and estados[inicio - 1] == extremo:
                 inicio -= 1
-            inicio_incierto = not _es_inicio(inicio, estados, indices, fechas_inf, hueco)
-            entradas = [i for i in range(inicio + 1)
-                        if estados[i] == extremo and _es_inicio(i, estados, indices, fechas_inf, hueco)]
+            cada_informe = rk.get("nace", "entrada") == "cada_informe"
+            inicio_incierto = (not cada_informe) and not _es_inicio(inicio, estados, indices, fechas_inf, hueco)
+            entradas = [i for i in range(ult + 1)
+                        if estados[i] == extremo and _es_candidato(i, estados, indices, fechas_inf, rk)]
             for horizonte, dias in rk["horizontes"].items():
+                duracion = dias_de_calendario(int(dias), rk)
                 referencia = None
                 for i in entradas:        # misma lógica «sin solapes» que en la muestra histórica
-                    if referencia is None or publicados[i] > publicados[referencia] + timedelta(days=int(dias)):
+                    if referencia is None or publicados[i] > publicados[referencia] + timedelta(days=duracion):
                         referencia = i
                 if referencia is None:
                     referencia = inicio
+                if cada_informe:
+                    referencia = ult      # la señal se renueva con cada informe que sigue en extremo
                 desde = publicados[referencia]
                 est = estadistica(casos, grupo, ventana, extremo, horizonte, corte_datos or corte, reglas)
-                vence = desde + timedelta(days=int(dias))
+                vence = desde + timedelta(days=duracion)
                 caducada = bool(rk.get("caducidad", True) and corte > vence)
                 motivo = est["motivo"]
                 if inicio_incierto:
