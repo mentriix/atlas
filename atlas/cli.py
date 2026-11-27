@@ -6,7 +6,10 @@
     atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
     atlas probar [ACTIVO ...] [--desde 2012-01-01] [--paso 28]
     atlas estado
+    atlas reglas [--registrar "qué ha cambiado"]
     atlas activos
+
+Todas las salidas llevan `reglas` (versión y huella de reglas_sesgo.yaml).
 
 Códigos de salida: 0 correcto; 1 hubo errores de datos; 2 petición no válida.
 """
@@ -37,6 +40,12 @@ def _imprimir(obj, ascii_: bool | None = None, compacto: bool = False) -> None:
     """
     if ascii_ is None:
         ascii_ = not sys.stdout.isatty()
+    if isinstance(obj, dict) and "reglas" not in obj:
+        try:
+            reglas = cargar_reglas()
+            obj = {**obj, "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")}}
+        except Exception:                       # reglas ilegibles: el propio error ya lo dice
+            pass
     formato = {"separators": (",", ":")} if compacto else {"indent": 2}
     texto = json.dumps(obj, ensure_ascii=ascii_, default=str, allow_nan=False, **formato)   # antes de escribir nada
     if hasattr(sys.stdout, "reconfigure"):
@@ -81,10 +90,24 @@ def cmd_actualizar(args) -> int:
 
 def cmd_activos(args) -> int:
     cat = cargar_catalogo()
-    _imprimir([{"id": a.id, "nombre": a.nombre, "grupo": a.grupo, "mercado": a.mercado, "cftc": a.cftc,
-                "precio": a.precio.clave, "referencia": a.referencia.clave if a.referencia else None,
-                "alias": list(a.alias), "alias_invertidos": list(a.alias_invertidos)} for a in cat.activos])
+    _imprimir({"total": len(cat.activos), "activos": [
+        {"id": a.id, "nombre": a.nombre, "grupo": a.grupo, "mercado": a.mercado, "cftc": a.cftc,
+         "precio": a.precio.clave, "referencia": a.referencia.clave if a.referencia else None,
+         "alias": list(a.alias), "alias_invertidos": list(a.alias_invertidos)} for a in cat.activos]})
     return 0
+
+
+def cmd_reglas(args) -> int:
+    from .config import (estado_version_reglas, historial_reglas, registrar_version_reglas, ruta_reglas)
+    if args.registrar:
+        r = registrar_version_reglas(args.registrar)
+        _imprimir({"registro": r})
+        return 0
+    reglas = cargar_reglas()
+    situacion = estado_version_reglas(reglas["version"], reglas["_sha256"])
+    _imprimir({"version": reglas["version"], "sha256": reglas["_sha256"], "archivo": str(ruta_reglas()),
+               "estado": situacion, "historial": historial_reglas()})
+    return 0 if situacion in ("registrada", "version_antigua") else 1
 
 
 def cmd_sesgo(args) -> int:
@@ -128,7 +151,8 @@ def cmd_escanear(args) -> int:
         filtros["minimo_fuerza"] = args.minimo_fuerza
         minimo = NIVELES_FUERZA.index(args.minimo_fuerza)
         filas = [f for f in filas if f["fuerza"] in NIVELES_FUERZA and NIVELES_FUERZA.index(f["fuerza"]) >= minimo]
-    salida = {"fecha_corte": str(corte), "reglas": reglas.get("version"),
+    salida = {"fecha_corte": str(corte),
+              "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
               "con_sesgo": sum(f["sesgo"] != "NEUTRAL" for f in filas), "total": len(filas),
               "analizados": analizados, "filtros": filtros,
               "activos": filas, "errores": errores}
@@ -236,6 +260,11 @@ def construir_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("estado", help="¿falta algún informe COT ya publicado o hay precios atrasados? "
                                       "(código 0 = al día, 1 = hay que actualizar)")
     a.set_defaults(func=cmd_estado)
+
+    a = sub.add_parser("reglas", help="versión y huella de reglas_sesgo.yaml, y su historial")
+    a.add_argument("--registrar", metavar="CAMBIO",
+                   help="añade la versión actual al historial, con una frase que diga qué ha cambiado")
+    a.set_defaults(func=cmd_reglas)
 
     a = sub.add_parser("activos", help="lista el catálogo con sus alias")
     a.set_defaults(func=cmd_activos)

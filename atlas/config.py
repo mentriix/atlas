@@ -17,6 +17,7 @@ import yaml
 RAIZ_PAQUETE = Path(__file__).parent
 RUTA_CATALOGO = RAIZ_PAQUETE / "catalogo.yaml"
 RUTA_REGLAS = RAIZ_PAQUETE / "reglas_sesgo.yaml"
+RUTA_HISTORIAL = RAIZ_PAQUETE / "reglas_historial.yaml"
 
 
 class ActivoDesconocido(KeyError):
@@ -157,11 +158,59 @@ def _validar_catalogo(cat: Catalogo) -> None:
 @lru_cache(maxsize=4)
 def cargar_reglas(ruta: str | None = None) -> dict:
     """Reglas de cálculo y de combinación del sesgo (reglas_sesgo.yaml)."""
-    contenido = Path(ruta or os.environ.get("ATLAS_REGLAS") or RUTA_REGLAS).read_bytes()
+    contenido = Path(ruta or ruta_reglas()).read_bytes()
     reglas = yaml.safe_load(contenido)
     validar_reglas(reglas)
-    reglas["_sha256"] = hashlib.sha256(contenido).hexdigest()[:16]
+    reglas["_sha256"] = huella_reglas(contenido)
     return reglas
+
+
+def huella_reglas(contenido: bytes) -> str:
+    """Huella del archivo de reglas (independiente de los finales de línea de cada sistema)."""
+    return hashlib.sha256(contenido.replace(b"\r\n", b"\n")).hexdigest()[:16]
+
+
+def ruta_reglas() -> Path:
+    return Path(os.environ.get("ATLAS_REGLAS") or RUTA_REGLAS)
+
+
+def historial_reglas() -> list[dict]:
+    if not RUTA_HISTORIAL.exists():
+        return []
+    return (yaml.safe_load(RUTA_HISTORIAL.read_text(encoding="utf-8")) or {}).get("versiones") or []
+
+
+def estado_version_reglas(version: str, sha256: str, historial: list[dict] | None = None) -> str:
+    """¿Están registradas estas reglas?
+
+    registrada                        versión y huella son la última entrada del historial
+    version_antigua                   coinciden con una entrada anterior
+    cambiadas_sin_subir_version       la versión ya existe con OTRA huella: hay que subirla
+    version_sin_registrar             versión nueva que aún no está en el historial
+    """
+    historial = historial_reglas() if historial is None else historial
+    por_version = {e["version"]: e["sha256"] for e in historial}
+    if version in por_version:
+        if por_version[version] != sha256:
+            return "cambiadas_sin_subir_version"
+        return "registrada" if historial[-1]["version"] == version else "version_antigua"
+    return "version_sin_registrar"
+
+
+def registrar_version_reglas(cambio: str) -> dict:
+    """Añade la versión actual al historial. Falla si la versión ya existe con otra huella."""
+    contenido = ruta_reglas().read_bytes()
+    version, sha = str(yaml.safe_load(contenido)["version"]), huella_reglas(contenido)
+    situacion = estado_version_reglas(version, sha)
+    if situacion == "cambiadas_sin_subir_version":
+        raise ReglasNoValidas(f"reglas_sesgo.yaml ha cambiado pero sigue en la versión {version}: sube `version` antes de registrar")
+    if situacion in ("registrada", "version_antigua"):
+        return {"version": version, "sha256": sha, "estado": situacion}
+    entrada = {"version": version, "sha256": sha, "fecha": str(date.today()), "cambio": cambio}
+    texto = RUTA_HISTORIAL.read_text(encoding="utf-8").rstrip("\n") + "\n" + yaml.safe_dump(
+        [entrada], allow_unicode=True, sort_keys=False, width=200)
+    RUTA_HISTORIAL.write_text(texto, encoding="utf-8", newline="\n")
+    return {**entrada, "estado": "registrada"}
 
 
 def _clave(reglas: dict, ruta: str):

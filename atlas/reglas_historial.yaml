@@ -1,0 +1,23 @@
+# Historial de versiones de reglas_sesgo.yaml.
+#
+# Cada cambio en reglas_sesgo.yaml debe subir `version` y añadir aquí una entrada con la huella
+# del archivo nuevo:   atlas reglas --registrar "qué ha cambiado"
+# Un test comprueba que la versión y la huella actuales son la última entrada: si se tocan las
+# reglas sin subir la versión, el test falla. Todas las salidas JSON llevan versión y huella.
+versiones:
+- version: 2026-11-27-v2
+  sha256: 39071e6e25aaa493
+  fecha: '2026-11-27'
+  cambio: Primera versión publicada (v1 del 26-nov no llegó a publicarse con huella propia)
+- version: 2026-11-27-v3
+  sha256: bf50d38396edca5a
+  fecha: '2026-11-27'
+  cambio: 'Solo el COT puede sostener un sesgo (anclas: [cot]); cot_contra_valoracion_neutral'
+- version: 2026-11-27-v4
+  sha256: cd7bc57f068b1c1a
+  fecha: '2026-11-27'
+  cambio: 'Valoración: TIPOS vota invertido, min_referencias 2, 250 barras'
+- version: 2026-11-27-v5
+  sha256: 57f05b7805e10081
+  fecha: '2026-11-27'
+  cambio: Backtest con periodos de ajuste (2012-2019) y validación (2020 en adelante)

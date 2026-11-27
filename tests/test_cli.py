@@ -85,7 +85,8 @@ def test_estacional_con_fechas(cache, capsys):
 
 def test_activos_lista_el_catalogo(capsys):
     codigo, r = _ejecutar(capsys, "activos")
-    assert codigo == 0 and len(r) == 42 and {"id", "cftc", "alias", "alias_invertidos"} <= set(r[0])
+    assert codigo == 0 and r["total"] == len(r["activos"]) == 42
+    assert {"id", "cftc", "alias", "alias_invertidos"} <= set(r["activos"][0])
 
 
 # ---------------------------------------------------------------- atlas sesgo --resumen
