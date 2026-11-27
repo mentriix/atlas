@@ -6,6 +6,11 @@
   valor <= infravalorado (-75)  -> el activo está barato frente a la referencia (alcista)
   valor >= sobrevalorado (+75)  -> caro (bajista)
 
+Referencia INVERTIDA (`invertir: true`): se compara con el inverso de la referencia, es decir,
+diferencia = ROC(n) del activo + ROC(n) de la referencia. Sirve para un tipo de interés: el
+tipo sube cuando el bono baja, así que «barato frente al tipo invertido» significa lo mismo
+que «barato frente al bono» y las dos referencias no se anulan entre sí.
+
 Las barras son las sesiones que tienen dato en las DOS series (nunca se rellena una sesión
 que falta). Si la referencia va más de `desfase_max_dias` por detrás del activo, o no hay
 barras suficientes, el componente es "sin_datos" y no vota.
@@ -18,8 +23,12 @@ import numpy as np
 import pandas as pd
 
 
-def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: dict) -> dict:
-    """Componente de valoración frente a una referencia. DataFrames con columnas fecha y cierre."""
+def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: dict,
+                   invertir: bool = False) -> dict:
+    """Componente de valoración frente a una referencia. DataFrames con columnas fecha y cierre.
+
+    invertir=True compara con el inverso de la referencia (se suma su ROC en vez de restarlo).
+    """
     n, barras = int(reglas_val["periodo_roc"]), int(reglas_val["barras_normalizacion"])
     if activo is None or referencia is None or activo.empty or referencia.empty:
         return {"estado": "sin_datos", "motivo": "serie_no_disponible", "valor": None}
@@ -38,7 +47,7 @@ def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: d
                 "fecha": str(ultima_comun)}
     roc_a = (cruce["cierre_a"] / cruce["cierre_a"].shift(n) - 1.0) * 100.0
     roc_r = (cruce["cierre_r"] / cruce["cierre_r"].shift(n) - 1.0) * 100.0
-    muestra = (roc_a - roc_r).tail(barras).to_numpy(dtype=float)
+    muestra = ((roc_a + roc_r) if invertir else (roc_a - roc_r)).tail(barras).to_numpy(dtype=float)
     if not np.isfinite(muestra).all():
         return {"estado": "sin_datos", "motivo": "valores_no_validos", "valor": None}
     lo, hi = float(muestra.min()), float(muestra.max())
@@ -84,10 +93,10 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
                                             "vota": False}
             continue
         datos = ref.get("datos")
-        comp = valor_relativo(activo, None if datos is None else datos[datos["fecha"] < corte], reglas_val)
-        if comp["estado"] == "ok" and regla.get("invertir"):
-            comp["valor"] = -comp["valor"]
-            comp["invertido"] = True
+        comp = valor_relativo(activo, None if datos is None else datos[datos["fecha"] < corte], reglas_val,
+                              invertir=bool(regla.get("invertir", False)))
+        if regla.get("invertir"):
+            comp["invertida"] = True
         comp["lectura"] = _lectura(comp["valor"], reglas_val)
         comp["vota"] = bool(regla.get("vota", False))
         comp["nombre"] = ref.get("nombre", clave)

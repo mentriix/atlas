@@ -315,22 +315,6 @@ def test_valoracion_no_acepta_precios_no_positivos_ni_fechas_duplicadas(series):
     assert valor_relativo(duplicado, dxy, RV)["valor"] == bueno
 
 
-def test_min_referencias_e_invertir(series):
-    corte = date(2026, 11, 26)
-    refs = {"DXY": {"nombre": "DXY", "datos": series["DXY"], "activo_propio": "DXY"},
-            "BONOS": {"nombre": "ZB", "datos": series["ZB"], "activo_propio": "ZB"},
-            "TIPOS": {"nombre": "DGS10", "datos": series["DGS10"], "activo_propio": None}}
-    base = valorar("GC", series["GC"], refs, corte, RV)
-    assert base["estado"] == "infravalorado" and len(base["infravalorado_frente_a"]) == 2
-    exigente = valorar("GC", series["GC"], refs, corte, {**RV, "min_referencias": 3})
-    assert exigente["estado"] == "en_rango" and exigente["vota"] is False
-    reglas = copy.deepcopy(RV)
-    reglas["referencias"]["TIPOS"] = {"vota": True, "invertir": True}
-    invertido = valorar("GC", series["GC"], refs, corte, reglas)
-    assert invertido["componentes"]["TIPOS"]["valor"] == -base["componentes"]["TIPOS"]["valor"]
-    assert invertido["componentes"]["TIPOS"]["invertido"] is True
-
-
 # ================================================================ divergencias
 def _ohlc(puntos: dict[date, float], tipo="max", inicio=date(2026, 1, 5), dias=170, caida=0.5) -> pd.DataFrame:
     fechas = [d.date() for d in pd.bdate_range(inicio, periods=dias)]

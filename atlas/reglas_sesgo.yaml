@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v3"
+version: "2026-11-27-v4"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -119,22 +119,27 @@ estacionalidad:
 # ---------------------------------------------------------------------------
 valoracion:
   periodo_roc: 10
-  barras_normalizacion: 100
+  # Barras del min-max. Con 100 (el valor del indicador original) el extremo -100/+100 sale
+  # con demasiada facilidad; con 250 (un año de sesiones) el extremo es más raro.
+  # [INTERPRETACIÓN] el indicador de referencia usa 100.
+  barras_normalizacion: 250
   infravalorado: -75               # <= este valor -> infravalorado (alcista)
   sobrevalorado: 75                # >= este valor -> sobrevalorado (bajista)
   # La referencia no puede estar más de estos días por detrás del activo.
   desfase_max_dias: 5
-  # Qué referencias votan. [INTERPRETACIÓN] El tipo a 10 años (DGS10) es casi el espejo
-  # del bono (ZB): si votaran los dos se anularían siempre. Por defecto TIPOS se calcula
-  # y se muestra pero no vota. `invertir: true` cambiaría su signo antes de leerlo.
+  # Qué referencias votan. El tipo a 10 años (DGS10) se usa INVERTIDO: el tipo sube cuando
+  # el bono baja, así que sin invertirlo se anularía siempre con ZB. Invertido se lee igual
+  # que un bono a 10 años.
+  # [INTERPRETACIÓN] BONOS (30 años) y TIPOS invertido (10 años) se parecen mucho: cuando
+  # coinciden cuentan como dos referencias aunque llevan casi la misma información.
   referencias:
     DXY:   {vota: true}
     ORO:   {vota: true}
     BONOS: {vota: true}
-    TIPOS: {vota: false, invertir: false}
+    TIPOS: {vota: true, invertir: true}
   # Cuántas referencias (de las que votan) deben coincidir para dar dirección.
   # Si hay referencias en los dos lados a la vez -> "conflicto" (no vota).
-  min_referencias: 1
+  min_referencias: 2
 
 # ---------------------------------------------------------------------------
 # 6. Frescura de los datos: un dato viejo no se usa como si fuera de hoy
