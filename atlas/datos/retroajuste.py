@@ -17,6 +17,12 @@ t-1 y el día t, el salto g = D(t-1) - D(t) es exactamente «precio del contrato
 del viejo» el día t-1. El factor de ese cambio es (cierre_sin_ajustar(t-1) + g) / cierre_sin_ajustar(t-1)
 y todo lo anterior se multiplica por él. No hay heurística: las fechas y los saltos de los
 cambios de contrato salen de las dos series del proveedor.
+
+SUPUESTO (sin verificar contra ningún proveedor real). El cálculo es exacto si el proveedor mide
+el salto con los cierres del ÚLTIMO DÍA DEL CONTRATO VIEJO (el día t-1), que es la convención
+habitual. Si lo midiera el primer día del contrato nuevo, el % del día de cambio de contrato
+quedaría mal (del orden de milésimas ese día; el resto de días no cambia). La primera vez que se
+use un proveedor hay que comparar el % de un día de roll con el del contrato suelto.
 """
 from __future__ import annotations
 
@@ -25,8 +31,10 @@ import pandas as pd
 
 COLUMNAS = ["fecha", "apertura", "maximo", "minimo", "cierre"]
 
-# Un cambio de D menor que esta fracción del precio es ruido de coma flotante, no un cambio de
-# contrato (el salto real más pequeño es un tick, que en cualquier futuro es mayor que esto).
+# Un cambio de D menor que esta fracción del precio es ruido de coma flotante (float32 tiene 7
+# cifras: ruido relativo de unos 1e-7), no un cambio de contrato. Es RELATIVA al precio, también
+# con precios menores que 1 (el yen cotiza a 0,0065 con un tick de 5e-7, un 0,008 % del precio).
+# Un salto real menor que esta fracción se ignoraría, pero no cambiaría el % en nada apreciable.
 TOLERANCIA_RELATIVA = 2e-6
 
 
@@ -65,7 +73,7 @@ def ratio_desde_diferencia(sin_ajustar: pd.DataFrame, por_diferencia: pd.DataFra
 
     cierre = cruce["cierre"].to_numpy(dtype=float)
     d = cruce["cierre_dif"].to_numpy(dtype=float) - cierre
-    escala = np.maximum(1.0, np.abs(cierre))
+    escala = np.maximum(np.abs(cierre), 1e-12)
     if "apertura_dif" in cruce.columns:
         # misma serie con distinto ajuste: el desplazamiento del día es el mismo en toda la barra
         d_apertura = (cruce["apertura_dif"] - cruce["apertura"]).to_numpy(dtype=float)

@@ -1,296 +1,433 @@
 {
- "nota": "Periodo de AJUSTE (2012-2019) unicamente. Cada variante cambia una sola cosa respecto a las reglas actuales. El sesgo bajista esta permitido en estas pasadas para poder verlo; el alcista no depende de eso. Los horizontes de EVALUACION son siempre 28/56/91 dias (backtest.horizontes_evaluacion), tambien cuando la variante cambia los horizontes de los casos. exceso = acierto - acierto esperado (tasa base por activo); media_exceso = media de 4s, 8s y 3m.",
- "orden": "ATLAS_REGLAS=<variante>.yaml atlas probar --hasta 2019-12-31",
+ "nota": "Periodo de AJUSTE (2012-2019) unicamente, con el codigo final de la ronda (commit 76b254d en adelante: incluye el retraso en dias habiles del tipo a 10 anos). Cada variante es reglas_sesgo.yaml v9 con UN cambio; ademas, en todas (tambien en `actual`) el sesgo bajista esta permitido con minimo 2 solo para poder verlo: el alcista no depende de eso, y por eso `actual` da para el alcista lo mismo que backtest_v9_periodos.json. Los horizontes de EVALUACION son siempre 28/56/91 dias (backtest.horizontes_evaluacion). exceso = acierto - acierto esperado; media_exceso = media de 4s, 8s y 3m. Los YAML exactos estan en ronda3_variantes/.",
+ "orden": "ATLAS_REGLAS=docs/resultados/ronda3_variantes/<variante>.yaml atlas probar --hasta 2019-12-31",
  "criterio_fijado_antes_de_mirar": "cambiar la regla solo si la variante mejora la media de exceso del sesgo ALCISTA en al menos un error tipico (1,5 puntos) y en 2 de los 3 horizontes",
+ "primera_pasada": {
+  "nota": "Pasada con la que se tomo la decision (commit f073e0a), anterior a la correccion del retraso del tipo a 10 anos. Media de exceso alcista y senales de cada variante. Los comentarios de reglas_sesgo.yaml citan estas cifras; difieren de la repeticion en 0,1 puntos como mucho y la conclusion es la misma.",
+  "media_exceso_alcista": {
+   "actual": 0.0359,
+   "nace_cada_informe": 0.0206,
+   "sin_caducidad": 0.0228,
+   "sesiones_20_40_65": 0.0254,
+   "dias_30_60_90": 0.0234
+  },
+  "senales_alcistas": {
+   "actual": 1100,
+   "nace_cada_informe": 1199,
+   "sin_caducidad": 1279,
+   "sesiones_20_40_65": 1084,
+   "dias_30_60_90": 1100
+  }
+ },
  "variantes": {
   "actual": {
-   "descripcion": "nace=entrada, caducidad=true, horizontes 28/56/91 dias de calendario",
+   "descripcion": "nace=entrada, caducidad=true, horizontes 28/56/91 dias de calendario (las reglas v9)",
+   "reglas_sha256": "0e46810a26d589a6",
+   "catalogo_sha256": "3e8637e09a7a8f66",
    "cortes_evaluados": 4410,
    "ALCISTA": {
     "4s": {
-     "senales": 1100,
-     "acierto": 0.5509,
+     "senales": 1093,
+     "acierto": 0.5517,
      "acierto_esperado": 0.5229,
-     "exceso": 0.028,
+     "exceso": 0.0288,
      "error_tipico": 0.015,
-     "mov_medio": 0.00645
+     "mov_medio": 0.00643
     },
     "8s": {
-     "senales": 1100,
-     "acierto": 0.5527,
+     "senales": 1093,
+     "acierto": 0.5517,
      "acierto_esperado": 0.5193,
-     "exceso": 0.0334,
+     "exceso": 0.0324,
      "error_tipico": 0.015,
-     "mov_medio": 0.01063
+     "mov_medio": 0.01045
     },
     "3m": {
-     "senales": 1100,
+     "senales": 1093,
      "acierto": 0.5618,
-     "acierto_esperado": 0.5154,
-     "exceso": 0.0464,
+     "acierto_esperado": 0.5153,
+     "exceso": 0.0465,
      "error_tipico": 0.015,
-     "mov_medio": 0.01308
+     "mov_medio": 0.013
     },
     "media_exceso": 0.0359
    },
    "BAJISTA": {
     "4s": {
-     "senales": 450,
-     "acierto": 0.5,
-     "acierto_esperado": 0.5079,
-     "exceso": -0.0079,
+     "senales": 448,
+     "acierto": 0.5022,
+     "acierto_esperado": 0.508,
+     "exceso": -0.0058,
      "error_tipico": 0.0236,
-     "mov_medio": -0.00086
+     "mov_medio": -0.00082
     },
     "8s": {
-     "senales": 450,
-     "acierto": 0.5178,
-     "acierto_esperado": 0.5298,
-     "exceso": -0.012,
+     "senales": 448,
+     "acierto": 0.5156,
+     "acierto_esperado": 0.5297,
+     "exceso": -0.0141,
      "error_tipico": 0.0236,
-     "mov_medio": 0.00236
+     "mov_medio": 0.00193
     },
     "3m": {
-     "senales": 450,
-     "acierto": 0.5489,
-     "acierto_esperado": 0.5532,
-     "exceso": -0.0043,
+     "senales": 448,
+     "acierto": 0.5469,
+     "acierto_esperado": 0.553,
+     "exceso": -0.0061,
      "error_tipico": 0.0235,
-     "mov_medio": 0.00971
+     "mov_medio": 0.00941
     },
-    "media_exceso": -0.0081
+    "media_exceso": -0.0087
+   },
+   "bajista_por_puntos": {
+    "BAJISTA_2+": {
+     "senales": 448,
+     "media_exceso": -0.0087,
+     "error_tipico": 0.0236
+    },
+    "BAJISTA_3+": {
+     "senales": 116,
+     "media_exceso": 0.0184,
+     "error_tipico": 0.0462
+    },
+    "BAJISTA_4+": {
+     "senales": 16,
+     "media_exceso": 0.0601,
+     "error_tipico": 0.125
+    },
+    "BAJISTA_5+": {
+     "senales": 1,
+     "media_exceso": -0.657,
+     "error_tipico": 0.0
+    }
    }
   },
   "nace_cada_informe": {
-   "descripcion": "casos.nace=cada_informe: la senal se renueva con cada informe en extremo",
+   "descripcion": "casos.nace=cada_informe: cuenta cualquier informe en extremo. Cambia a la vez la muestra historica de casos y la renovacion de la senal actual",
+   "reglas_sha256": "42edf8682867339b",
+   "catalogo_sha256": "3e8637e09a7a8f66",
    "cortes_evaluados": 4410,
    "ALCISTA": {
     "4s": {
-     "senales": 1199,
-     "acierto": 0.5363,
-     "acierto_esperado": 0.5231,
-     "exceso": 0.0131,
-     "error_tipico": 0.0144,
-     "mov_medio": 0.00581
+     "senales": 1189,
+     "acierto": 0.5383,
+     "acierto_esperado": 0.5232,
+     "exceso": 0.015,
+     "error_tipico": 0.0145,
+     "mov_medio": 0.00585
     },
     "8s": {
-     "senales": 1199,
-     "acierto": 0.5363,
-     "acierto_esperado": 0.5178,
-     "exceso": 0.0185,
-     "error_tipico": 0.0144,
-     "mov_medio": 0.00926
+     "senales": 1189,
+     "acierto": 0.5357,
+     "acierto_esperado": 0.5179,
+     "exceso": 0.0179,
+     "error_tipico": 0.0145,
+     "mov_medio": 0.00918
     },
     "3m": {
-     "senales": 1199,
-     "acierto": 0.5471,
+     "senales": 1189,
+     "acierto": 0.5475,
      "acierto_esperado": 0.517,
-     "exceso": 0.0302,
+     "exceso": 0.0305,
      "error_tipico": 0.0144,
-     "mov_medio": 0.01045
+     "mov_medio": 0.01047
     },
-    "media_exceso": 0.0206
+    "media_exceso": 0.0211
    },
    "BAJISTA": {
     "4s": {
-     "senales": 401,
-     "acierto": 0.4838,
-     "acierto_esperado": 0.5063,
-     "exceso": -0.0225,
-     "error_tipico": 0.025,
-     "mov_medio": 0.00057
-    },
-    "8s": {
-     "senales": 401,
-     "acierto": 0.5137,
-     "acierto_esperado": 0.5326,
+     "senales": 400,
+     "acierto": 0.4875,
+     "acierto_esperado": 0.5064,
      "exceso": -0.0189,
      "error_tipico": 0.025,
-     "mov_medio": 0.00292
+     "mov_medio": 0.00074
+    },
+    "8s": {
+     "senales": 400,
+     "acierto": 0.51,
+     "acierto_esperado": 0.5326,
+     "exceso": -0.0226,
+     "error_tipico": 0.025,
+     "mov_medio": 0.00239
     },
     "3m": {
-     "senales": 401,
-     "acierto": 0.5436,
-     "acierto_esperado": 0.558,
-     "exceso": -0.0143,
+     "senales": 400,
+     "acierto": 0.54,
+     "acierto_esperado": 0.5578,
+     "exceso": -0.0178,
      "error_tipico": 0.0249,
-     "mov_medio": 0.00857
+     "mov_medio": 0.00815
     },
-    "media_exceso": -0.0186
+    "media_exceso": -0.0198
+   },
+   "bajista_por_puntos": {
+    "BAJISTA_2+": {
+     "senales": 400,
+     "media_exceso": -0.0198,
+     "error_tipico": 0.025
+    },
+    "BAJISTA_3+": {
+     "senales": 98,
+     "media_exceso": 0.005,
+     "error_tipico": 0.0502
+    },
+    "BAJISTA_4+": {
+     "senales": 12,
+     "media_exceso": 0.0083,
+     "error_tipico": 0.1443
+    },
+    "BAJISTA_5+": {
+     "senales": 1,
+     "media_exceso": -0.657,
+     "error_tipico": 0.0
+    }
    }
   },
   "sin_caducidad": {
    "descripcion": "casos.caducidad=false: la senal no caduca mientras dura el extremo",
+   "reglas_sha256": "74e23198da434f10",
+   "catalogo_sha256": "3e8637e09a7a8f66",
    "cortes_evaluados": 4410,
    "ALCISTA": {
     "4s": {
-     "senales": 1279,
-     "acierto": 0.5426,
-     "acierto_esperado": 0.5228,
-     "exceso": 0.0198,
-     "error_tipico": 0.0139,
-     "mov_medio": 0.00551
+     "senales": 1269,
+     "acierto": 0.5445,
+     "acierto_esperado": 0.5229,
+     "exceso": 0.0217,
+     "error_tipico": 0.014,
+     "mov_medio": 0.00554
     },
     "8s": {
-     "senales": 1279,
-     "acierto": 0.5379,
-     "acierto_esperado": 0.5167,
-     "exceso": 0.0212,
-     "error_tipico": 0.0139,
-     "mov_medio": 0.0089
+     "senales": 1269,
+     "acierto": 0.5374,
+     "acierto_esperado": 0.5168,
+     "exceso": 0.0206,
+     "error_tipico": 0.014,
+     "mov_medio": 0.00882
     },
     "3m": {
-     "senales": 1279,
-     "acierto": 0.5403,
+     "senales": 1269,
+     "acierto": 0.5406,
      "acierto_esperado": 0.5127,
-     "exceso": 0.0275,
-     "error_tipico": 0.0139,
-     "mov_medio": 0.00991
-    },
-    "media_exceso": 0.0228
-   },
-   "BAJISTA": {
-    "4s": {
-     "senales": 572,
-     "acierto": 0.5052,
-     "acierto_esperado": 0.5077,
-     "exceso": -0.0025,
-     "error_tipico": 0.0209,
-     "mov_medio": -0.00033
-    },
-    "8s": {
-     "senales": 572,
-     "acierto": 0.5315,
-     "acierto_esperado": 0.5258,
-     "exceso": 0.0057,
-     "error_tipico": 0.0209,
-     "mov_medio": 0.00332
-    },
-    "3m": {
-     "senales": 572,
-     "acierto": 0.5437,
-     "acierto_esperado": 0.5483,
-     "exceso": -0.0046,
-     "error_tipico": 0.0208,
-     "mov_medio": 0.0087
-    },
-    "media_exceso": -0.0005
-   }
-  },
-  "sesiones_20_40_65": {
-   "descripcion": "casos.unidad_horizonte=sesiones, horizontes 20/40/65",
-   "cortes_evaluados": 4410,
-   "ALCISTA": {
-    "4s": {
-     "senales": 1084,
-     "acierto": 0.5397,
-     "acierto_esperado": 0.5215,
-     "exceso": 0.0182,
-     "error_tipico": 0.0151,
-     "mov_medio": 0.00527
-    },
-    "8s": {
-     "senales": 1084,
-     "acierto": 0.5415,
-     "acierto_esperado": 0.5183,
-     "exceso": 0.0232,
-     "error_tipico": 0.0151,
-     "mov_medio": 0.00884
-    },
-    "3m": {
-     "senales": 1084,
-     "acierto": 0.5489,
-     "acierto_esperado": 0.514,
-     "exceso": 0.0349,
-     "error_tipico": 0.0151,
-     "mov_medio": 0.01252
-    },
-    "media_exceso": 0.0254
-   },
-   "BAJISTA": {
-    "4s": {
-     "senales": 439,
-     "acierto": 0.5057,
-     "acierto_esperado": 0.5076,
-     "exceso": -0.0019,
-     "error_tipico": 0.0239,
-     "mov_medio": 0.00113
-    },
-    "8s": {
-     "senales": 439,
-     "acierto": 0.533,
-     "acierto_esperado": 0.5292,
-     "exceso": 0.0038,
-     "error_tipico": 0.0238,
-     "mov_medio": 0.0049
-    },
-    "3m": {
-     "senales": 439,
-     "acierto": 0.5581,
-     "acierto_esperado": 0.5527,
-     "exceso": 0.0054,
-     "error_tipico": 0.0237,
-     "mov_medio": 0.01331
-    },
-    "media_exceso": 0.0024
-   }
-  },
-  "dias_30_60_90": {
-   "descripcion": "horizontes 30/60/90 dias de calendario",
-   "cortes_evaluados": 4410,
-   "ALCISTA": {
-    "4s": {
-     "senales": 1100,
-     "acierto": 0.5327,
-     "acierto_esperado": 0.5244,
-     "exceso": 0.0083,
-     "error_tipico": 0.015,
-     "mov_medio": 0.00508
-    },
-    "8s": {
-     "senales": 1100,
-     "acierto": 0.5473,
-     "acierto_esperado": 0.5211,
-     "exceso": 0.0262,
-     "error_tipico": 0.015,
-     "mov_medio": 0.00987
-    },
-    "3m": {
-     "senales": 1100,
-     "acierto": 0.5536,
-     "acierto_esperado": 0.518,
-     "exceso": 0.0356,
-     "error_tipico": 0.015,
-     "mov_medio": 0.01189
+     "exceso": 0.0279,
+     "error_tipico": 0.014,
+     "mov_medio": 0.00992
     },
     "media_exceso": 0.0234
    },
    "BAJISTA": {
     "4s": {
-     "senales": 478,
-     "acierto": 0.5063,
-     "acierto_esperado": 0.5097,
-     "exceso": -0.0034,
-     "error_tipico": 0.0229,
-     "mov_medio": 0.00144
+     "senales": 571,
+     "acierto": 0.5079,
+     "acierto_esperado": 0.5078,
+     "exceso": 0.0001,
+     "error_tipico": 0.0209,
+     "mov_medio": -0.00021
     },
     "8s": {
-     "senales": 478,
-     "acierto": 0.5209,
-     "acierto_esperado": 0.5305,
-     "exceso": -0.0096,
-     "error_tipico": 0.0228,
-     "mov_medio": 0.00437
+     "senales": 571,
+     "acierto": 0.5289,
+     "acierto_esperado": 0.5257,
+     "exceso": 0.0032,
+     "error_tipico": 0.0209,
+     "mov_medio": 0.00294
     },
     "3m": {
-     "senales": 478,
-     "acierto": 0.5439,
-     "acierto_esperado": 0.5557,
-     "exceso": -0.0118,
-     "error_tipico": 0.0228,
-     "mov_medio": 0.00904
+     "senales": 571,
+     "acierto": 0.5412,
+     "acierto_esperado": 0.5481,
+     "exceso": -0.007,
+     "error_tipico": 0.0209,
+     "mov_medio": 0.0084
     },
-    "media_exceso": -0.0083
+    "media_exceso": -0.0012
+   },
+   "bajista_por_puntos": {
+    "BAJISTA_2+": {
+     "senales": 571,
+     "media_exceso": -0.0012,
+     "error_tipico": 0.0209
+    },
+    "BAJISTA_3+": {
+     "senales": 156,
+     "media_exceso": -0.0082,
+     "error_tipico": 0.04
+    },
+    "BAJISTA_4+": {
+     "senales": 24,
+     "media_exceso": 0.102,
+     "error_tipico": 0.1006
+    },
+    "BAJISTA_5+": {
+     "senales": 1,
+     "media_exceso": -0.657,
+     "error_tipico": 0.0
+    }
+   }
+  },
+  "sesiones_20_40_65": {
+   "descripcion": "casos.unidad_horizonte=sesiones, horizontes 20/40/65",
+   "reglas_sha256": "bca8b5944d20a3d8",
+   "catalogo_sha256": "3e8637e09a7a8f66",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1075,
+     "acierto": 0.5414,
+     "acierto_esperado": 0.5216,
+     "exceso": 0.0198,
+     "error_tipico": 0.0152,
+     "mov_medio": 0.00529
+    },
+    "8s": {
+     "senales": 1075,
+     "acierto": 0.5414,
+     "acierto_esperado": 0.5184,
+     "exceso": 0.023,
+     "error_tipico": 0.0152,
+     "mov_medio": 0.00874
+    },
+    "3m": {
+     "senales": 1075,
+     "acierto": 0.5498,
+     "acierto_esperado": 0.514,
+     "exceso": 0.0357,
+     "error_tipico": 0.0152,
+     "mov_medio": 0.01254
+    },
+    "media_exceso": 0.0262
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 437,
+     "acierto": 0.508,
+     "acierto_esperado": 0.5077,
+     "exceso": 0.0003,
+     "error_tipico": 0.0239,
+     "mov_medio": 0.00118
+    },
+    "8s": {
+     "senales": 437,
+     "acierto": 0.5309,
+     "acierto_esperado": 0.5292,
+     "exceso": 0.0017,
+     "error_tipico": 0.0239,
+     "mov_medio": 0.00447
+    },
+    "3m": {
+     "senales": 437,
+     "acierto": 0.5561,
+     "acierto_esperado": 0.5525,
+     "exceso": 0.0036,
+     "error_tipico": 0.0238,
+     "mov_medio": 0.01302
+    },
+    "media_exceso": 0.0019
+   },
+   "bajista_por_puntos": {
+    "BAJISTA_2+": {
+     "senales": 437,
+     "media_exceso": 0.0019,
+     "error_tipico": 0.0239
+    },
+    "BAJISTA_3+": {
+     "senales": 109,
+     "media_exceso": -0.0284,
+     "error_tipico": 0.0478
+    },
+    "BAJISTA_4+": {
+     "senales": 15,
+     "media_exceso": 0.1442,
+     "error_tipico": 0.1265
+    },
+    "BAJISTA_5+": {
+     "senales": 1,
+     "media_exceso": -0.657,
+     "error_tipico": 0.0
+    }
+   }
+  },
+  "dias_30_60_90": {
+   "descripcion": "horizontes 30/60/90 dias de calendario",
+   "reglas_sha256": "181d66a2ae8a6ada",
+   "catalogo_sha256": "3e8637e09a7a8f66",
+   "cortes_evaluados": 4410,
+   "ALCISTA": {
+    "4s": {
+     "senales": 1090,
+     "acierto": 0.5349,
+     "acierto_esperado": 0.5245,
+     "exceso": 0.0104,
+     "error_tipico": 0.0151,
+     "mov_medio": 0.00512
+    },
+    "8s": {
+     "senales": 1090,
+     "acierto": 0.5468,
+     "acierto_esperado": 0.5212,
+     "exceso": 0.0256,
+     "error_tipico": 0.0151,
+     "mov_medio": 0.00978
+    },
+    "3m": {
+     "senales": 1090,
+     "acierto": 0.5541,
+     "acierto_esperado": 0.5181,
+     "exceso": 0.0361,
+     "error_tipico": 0.0151,
+     "mov_medio": 0.01192
+    },
+    "media_exceso": 0.024
+   },
+   "BAJISTA": {
+    "4s": {
+     "senales": 476,
+     "acierto": 0.5084,
+     "acierto_esperado": 0.5098,
+     "exceso": -0.0014,
+     "error_tipico": 0.0229,
+     "mov_medio": 0.00149
+    },
+    "8s": {
+     "senales": 476,
+     "acierto": 0.5189,
+     "acierto_esperado": 0.5304,
+     "exceso": -0.0115,
+     "error_tipico": 0.0229,
+     "mov_medio": 0.00398
+    },
+    "3m": {
+     "senales": 476,
+     "acierto": 0.542,
+     "acierto_esperado": 0.5556,
+     "exceso": -0.0135,
+     "error_tipico": 0.0228,
+     "mov_medio": 0.00875
+    },
+    "media_exceso": -0.0088
+   },
+   "bajista_por_puntos": {
+    "BAJISTA_2+": {
+     "senales": 476,
+     "media_exceso": -0.0088,
+     "error_tipico": 0.0229
+    },
+    "BAJISTA_3+": {
+     "senales": 127,
+     "media_exceso": -0.0133,
+     "error_tipico": 0.0443
+    },
+    "BAJISTA_4+": {
+     "senales": 16,
+     "media_exceso": 0.0495,
+     "error_tipico": 0.125
+    },
+    "BAJISTA_5+": {
+     "senales": 1,
+     "media_exceso": -0.657,
+     "error_tipico": 0.0
+    }
    }
   }
  }

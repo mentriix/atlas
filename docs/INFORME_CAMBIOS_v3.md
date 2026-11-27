@@ -19,6 +19,7 @@ Lo esencial:
 - **Sigue sin haber ventaja fuera de muestra.** Con las reglas finales, el sesgo alcista supera a la tasa base en +2,9 / +3,2 / +4,7 puntos en 2012-2019 y en +0,3 / +1,3 / −0,1 en 2020-2026 (error típico ±1,7). Quitar el bajista elimina lo que restaba, pero no crea ventaja.
 - **El punto 5 está pendiente de ti:** hace falta una suscripción de Norgate (Databento no tiene historia suficiente). Ver [FUTUROS_RETROAJUSTADOS.md](FUTUROS_RETROAJUSTADOS.md).
 - La revisión encontró que el retraso del tipo a 10 años que corregí en la ronda anterior **no cambiaba nada en el backtest**: todos los cortes caen en domingo y el dato del viernes se seguía usando. Ya está corregido y el backtest de este informe lo incluye.
+- Al terminar pedí una segunda revisión independiente, esta vez de toda la ronda. No encontró fallos críticos y sus hallazgos están corregidos (apartado 9).
 - No he hecho push: no lo pedías en esta ronda.
 
 ## 2. Punto 1: sesgo bajista
@@ -37,6 +38,14 @@ Exceso de acierto sobre la tasa base, en puntos porcentuales (error típico entr
 - Ningún umbral supera su propio error típico. Con 3 puntos la media es +1,8 con un error de ±4,6; con 4 puntos son 16 señales.
 - Por grupos tampoco hay nada que salvar: metales +2,4 (48 señales), agrícolas +1,4 (208), divisas −2,1 (76), energía −3,3 (71), bonos −7,7 (47).
 - «Exigirle mucho más» sería elegir un umbral sin respaldo, así que **lo he quitado**: `sesgo.bajista.permitido: false`.
+
+Tres matices para leer esto con justicia:
+
+- Lo que se decidió con 2012-2019 es **cómo** actuar (quitar o subir el umbral). La decisión de actuar venía de tu encargo, que ya se apoyaba en la validación. Por eso el resultado «todos» de 2020-2026 sin bajistas ya no es una prueba fuera de muestra de esta regla: mejora porque se quitó justo lo que allí restaba.
+- En el ajuste el bajista no «resta»: −0,8 ± 2,4 no se distingue de cero. Simplemente no aporta. Donde restaba de verdad era en la validación (−5,5 / −2,9 / −5,3).
+- Con el mismo listón, el alcista con 4 puntos o más tampoco pasaría (60 señales, −10,9 ± 6,4 a 4 semanas). No hay regla que tocar ahí: «fuerte» es solo una etiqueta y ya está declarada como descriptiva.
+
+Repetido con el código final de la ronda (tras corregir el retraso del tipo a 10 años), el bajista da −0,9 con 448 señales, +1,8 con 3 puntos o más (116) y +6,0 con 4 o más (16): la misma lectura.
 
 Qué cambia en la práctica:
 
@@ -60,23 +69,26 @@ En el backtest, las señales alcistas con la valoración a favor son 40 en el aj
 
 ## 4. Punto 3: cuándo nace y caduca la señal COT, y los horizontes
 
-Programé las alternativas como opciones de `reglas_sesgo.yaml` (`casos.nace`, `casos.caducidad`, `casos.unidad_horizonte`, `casos.horizontes`) y las probé **cambiando una sola cosa cada vez y solo con 2012-2019**. Para que fueran comparables, el backtest mide siempre a 28, 56 y 91 días (`backtest.horizontes_evaluacion`), aunque la variante use otros horizontes para sus casos.
+Programé las alternativas como opciones de `reglas_sesgo.yaml` (`casos.nace`, `casos.caducidad`, `casos.unidad_horizonte`, `casos.horizontes`) y las probé **cambiando una sola clave cada vez y solo con 2012-2019**. Para que fueran comparables, el backtest mide siempre a 28, 56 y 91 días (`backtest.horizontes_evaluacion`), aunque la variante use otros horizontes para sus casos.
 
 Criterio, fijado antes de mirar los resultados: cambiar la regla solo si la alternativa mejora la media del exceso alcista en al menos un error típico (1,5 puntos) y en dos de los tres horizontes.
 
 | Variante (periodo de ajuste) | Señales alcistas | 4 semanas | 8 semanas | 3 meses | Media |
 |---|---|---|---|---|---|
-| **Actual:** nace al entrar en el extremo, caduca al pasar el horizonte, 28/56/91 días | 1.100 | +2,8 | +3,3 | +4,6 | **+3,6** |
-| La señal se renueva con cada informe que sigue en extremo | 1.199 | +1,3 | +1,8 | +3,0 | +2,1 |
-| Sin caducidad mientras dura el extremo | 1.279 | +2,0 | +2,1 | +2,8 | +2,3 |
-| Horizontes de 20, 40 y 65 sesiones | 1.084 | +1,8 | +2,3 | +3,5 | +2,5 |
-| Horizontes de 30, 60 y 90 días | 1.100 | +0,8 | +2,6 | +3,6 | +2,3 |
+| **Actual:** nace al entrar en el extremo, caduca al pasar el horizonte, 28/56/91 días | 1.093 | +2,9 | +3,2 | +4,7 | **+3,6** |
+| Cuenta cada informe en extremo (`nace: cada_informe`) | 1.189 | +1,5 | +1,8 | +3,0 | +2,1 |
+| Sin caducidad mientras dura el extremo | 1.269 | +2,2 | +2,1 | +2,8 | +2,3 |
+| Horizontes de 20, 40 y 65 sesiones | 1.075 | +2,0 | +2,3 | +3,6 | +2,6 |
+| Horizontes de 30, 60 y 90 días | 1.090 | +1,0 | +2,6 | +3,6 | +2,4 |
 
-Archivo: [resultados/ronda3_ajuste_2012_2019_variantes_cot.json](resultados/ronda3_ajuste_2012_2019_variantes_cot.json).
+Archivo: [resultados/ronda3_ajuste_2012_2019_variantes_cot.json](resultados/ronda3_ajuste_2012_2019_variantes_cot.json), con la huella de las reglas de cada pasada. Los YAML exactos de cada variante están en [resultados/ronda3_variantes/](resultados/ronda3_variantes/), para poder repetirlas.
+
+- La tabla es la **repetición con el código final** de la ronda (solo ajuste, sin tocar la validación). La decisión la tomé con una primera pasada, anterior a la corrección del retraso del tipo a 10 años, que daba +3,6 / +2,1 / +2,3 / +2,5 / +2,3. La conclusión es la misma. Los comentarios de `reglas_sesgo.yaml` citan las cifras de la primera pasada; difieren de estas en 0,1 puntos como mucho.
+- `nace: cada_informe` no aísla la interpretación 2: esa clave cambia a la vez qué casos entran en la estadística histórica (interpretación 1) y la renovación de la señal actual (interpretación 2). La prueba limpia de la interpretación 2 es la de «sin caducidad».
 
 - **Ninguna alternativa mejora a la actual. No se cambia nada.**
-- Las diferencias (de 1,1 a 1,5 puntos) son del tamaño del error típico. El backtest no demuestra que la regla actual sea mejor; solo dice que no hay motivo para cambiarla.
-- Ninguna variante hace funcionar el sesgo bajista (entre −1,9 y +0,2 de media).
+- Las diferencias (de 1,0 a 1,5 puntos) son del tamaño del error típico. El backtest no demuestra que la regla actual sea mejor; solo dice que no hay motivo para cambiarla.
+- Ninguna variante hace funcionar el sesgo bajista (entre −2,0 y +0,2 de media).
 - El backtest tampoco puede decir cuál es la regla «auténtica» del método. Eso sigue pendiente de contrastar con el material de Bernd.
 
 **Comprobación única con 2020-2026.** Como la decisión fue no cambiar, lo que se comprueba es la regla actual con las reglas finales. La validación se ha ejecutado una vez, al final, y las cuatro alternativas no se han pasado por ella:
@@ -168,7 +180,7 @@ Lo que he podido averiguar y dejar hecho:
 
 - **Databento no sirve para repetir el backtest.** Su conjunto de CME empieza en junio de 2010, según su documentación, y ATLAS necesita precios desde 1997 (15 años de estacionalidad antes de 2012).
 - **Norgate sí encaja** (historia desde alrededor de 1980, según su web), pero retroajusta por diferencia, y ATLAS mide en porcentaje. Usar su serie tal cual falsearía los porcentajes antiguos.
-- Por eso he escrito y probado la conversión a ajuste por ratio (`atlas/datos/retroajuste.py`). Es exacta: las fechas y los saltos de cada cambio de contrato salen de restar el continuo sin ajustar al ajustado.
+- Por eso he escrito y probado la conversión a ajuste por ratio (`atlas/datos/retroajuste.py`). No usa heurísticas: las fechas y los saltos de cada cambio de contrato salen de restar el continuo sin ajustar al ajustado. Es exacta si el proveedor mide el salto con los cierres del último día del contrato viejo, que es lo habitual; **qué convención usa Norgate no lo he podido verificar**. Si usara la otra, el % del día de cambio de contrato quedaría mal en unas milésimas (el resto de días no cambia). Es una de las comprobaciones de la primera vez.
 - El proveedor `csv` acepta ahora la pareja de archivos (sin ajustar y ajustado por diferencia), para quien prefiera exportar a mano.
 - Hay un proveedor `norgate` (`atlas/datos/norgate.py`) probado con un `norgatedata` simulado. **No está probado contra Norgate real.**
 
@@ -216,6 +228,25 @@ Lo que **no** he corregido de esa revisión, por ser menor o de diseño:
 - Los mensajes de error de argumentos salen en inglés (son los de la biblioteca) y `--help` escribe texto, no JSON.
 - `catalogo_sha256` no tiene historial: delata un cambio de catálogo, pero no dice cuál es el registrado.
 
+### Revisión independiente de esta ronda
+
+Como en las rondas anteriores, al terminar pedí a otro revisor que mirase todo lo de esta (los ocho commits), sin darle mis conclusiones. Recalculó desde los JSON las cifras del informe y del README (todas cuadran), comprobó que las reglas por defecto se comportan igual que antes de la ronda y que las variantes no miran al futuro, y probó 23 mutaciones. **Sin fallos críticos.** Lo que encontró y lo que he hecho:
+
+| Hallazgo | Qué he hecho |
+|---|---|
+| El guion de Windows abortaba si un paso de `atlas` terminaba sin escribir nada, y `salida\ultimo` se quedaba con los JSON del día anterior | Guarda un archivo vacío, sigue con los demás pasos y devuelve 1 |
+| Seis mutaciones sobrevivían: nada comprobaba que la salida completa lleve `sesgo_sin_restriccion`, ni el voto único en el lado sobrevalorado, ni que el backtest mida con sus propios horizontes, ni tres detalles de las variantes | Tests nuevos (`tests/test_revision_ronda3.py`); las seis, y otras cuatro de los arreglos de esta tabla, hacen fallar ahora la suite |
+| La tolerancia del retroajuste era absoluta con precios menores que 1 (un salto pequeño en el yen se ignoraba) | Tolerancia relativa al precio |
+| «Exacto y sin heurística» en el retroajuste valía solo con una convención del proveedor sin verificar | Dicho en el código, el README y los documentos |
+| El detalle «informe corregido después por la CFTC» no llegaba al JSON y el aviso mandaba ejecutar `atlas actualizar` | Llega al JSON y el aviso lo explica |
+| El resumen de variantes no llevaba huella de reglas, los YAML no estaban en el repo y las variantes no se habían repetido tras el punto 7 | Repetidas con el código final, con huellas y con los YAML guardados (apartado 4) |
+| «Cambiando una sola cosa» no era exacto para `cada_informe`; la decisión de quitar el bajista nació de la validación | Matices añadidos en los apartados 2 y 4 |
+| El informe citaba 399 tests cuando el último commit ya tenía 400 | Las cifras de tests remiten ahora a los archivos de resultados |
+
+Pendiente de que lo decidas tú: la restricción del bajista se aplica a la dirección del futuro, así que un par invertido como USDCHF puede salir BAJISTA (futuro alcista) y nunca ALCISTA, y cuando lo desactivado es el alcista del par el motivo se llama igualmente `sesgo_bajista_desactivado`. Está documentado; si prefieres otro nombre u otro criterio para los pares, es un cambio pequeño.
+
+No corregido: la regla «si el martes es festivo, el informe lleva fecha del lunes» no coincide con la serie real en seis semanas desde 1995 (el informe llevó fecha del propio martes). Solo cambia en un día la etiqueta del informe esperado, sin falsas alarmas; queda anotado en el código.
+
 ## 10. `atlas escanear` de hoy
 
 Fecha de corte 2026-11-27, reglas v9. **17 de 42 con sesgo, todos alcistas y con respaldo COT.** Archivo: [resultados/escaneo_v9_2026-11-27.json](resultados/escaneo_v9_2026-11-27.json).
@@ -257,5 +288,5 @@ Cambios respecto al escaneo de la versión 2 (mismo día): GF pasa de BAJISTA a 
 - **Punto 5.** Sin acceso a Norgate o Databento no hay backtest con futuros retroajustados, y el proveedor `norgate` no se ha probado contra el servicio real.
 - **Calendario de FRED.** Que el tipo a 10 años se publica al día hábil siguiente por la tarde, y los tipos de cambio los lunes con la semana anterior, es la premisa con la que se fijaron los retrasos. No la he verificado en la web de FRED; el indicio a favor es que hoy, viernes, la caché de DGS10 llega al martes 24.
 - **Reglas del método.** El backtest dice qué variante acierta más, no cuál es la de Bernd. Las interpretaciones del README siguen pendientes de contrastar con su material; las filas 1, 2 y 4 llevan ahora el resultado de la prueba.
-- **Tests con red.** Sí se han pasado: `pytest --red` da 401 tests correctos en 5 min 34 s, con el contraste en vivo entre la API de la CFTC y sus ficheros anuales en los 42 futuros ([resultados/tests_red.txt](resultados/tests_red.txt)). Lo que no existe es una prueba contra Norgate o Databento.
+- **Tests con red.** Sí se han pasado: `pytest --red` pasa entero sobre el código final, con el contraste en vivo entre la API de la CFTC y sus ficheros anuales en los 42 futuros ([resultados/tests_red.txt](resultados/tests_red.txt)). Lo que no existe es una prueba contra Norgate o Databento.
 - **Push.** No he subido nada a `origin`; los commits de esta ronda están en local.

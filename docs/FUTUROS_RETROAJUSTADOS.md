@@ -20,7 +20,9 @@ Lo que sí queda hecho, para que conectar sea cuestión de minutos cuando tengas
 
 Norgate (y casi todos los proveedores) retroajustan **por diferencia**: suman o restan el salto de cada cambio de contrato. Eso conserva los movimientos en puntos, pero no en porcentaje, y los precios antiguos pueden quedar en cero o negativos. ATLAS lo mide todo en porcentaje (casos COT, estacionalidad, valoración), así que necesita el ajuste **por ratio**.
 
-Con las dos series del proveedor (continuo sin ajustar y continuo ajustado por diferencia) el ajuste por ratio se calcula exactamente, sin heurística: la resta de las dos solo cambia en los cambios de contrato, y ese cambio es el salto entre el contrato nuevo y el viejo. Con él se obtiene el factor de cada tramo. El % diario de la serie resultante es el del contrato que se tenía ese día, también el día del cambio.
+Con las dos series del proveedor (continuo sin ajustar y continuo ajustado por diferencia) el ajuste por ratio se calcula sin heurística: la resta de las dos solo cambia en los cambios de contrato, y ese cambio es el salto entre el contrato nuevo y el viejo. Con él se obtiene el factor de cada tramo. El % diario de la serie resultante es el del contrato que se tenía ese día, también el día del cambio.
+
+**Supuesto sin verificar:** el cálculo es exacto si el proveedor mide el salto con los cierres del último día del contrato viejo, que es la convención habitual. Si Norgate lo midiera el primer día del contrato nuevo, el % del día de cambio de contrato quedaría mal en unas milésimas (los demás días no cambian). Por eso la validación de la primera vez incluye mirar un día de cambio de contrato.
 
 ## Qué proveedor
 
@@ -70,6 +72,7 @@ Por historia, **Norgate es el que encaja** con lo que ATLAS necesita. Las fechas
 6. **Primera vez: valida el adaptador.** Como no se ha probado contra Norgate real:
    - El número de cambios de contrato debe ser el esperable (en `CL`, 12 al año).
    - En un tramo sin cambios de contrato, la variación diaria en % debe coincidir con la del contrato suelto en el gráfico de Norgate.
+   - **En un día de cambio de contrato**, la variación en % debe coincidir con la del contrato nuevo (cierre de hoy entre su propio cierre de ayer). Si no coincide, Norgate mide el salto con otra convención y hay que ajustar `atlas/datos/retroajuste.py` antes de usar la serie.
    - Si `atlas actualizar` da un error que nombra columnas o símbolos, el fallo está en `atlas/datos/norgate.py` (nombres de `SIN_AJUSTAR`, `POR_DIFERENCIA` o de las columnas): son pocas líneas.
 7. Repite el backtest y guarda el resultado:
 

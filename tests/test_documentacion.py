@@ -160,3 +160,42 @@ def test_los_numeros_del_informe_de_la_tercera_ronda_salen_del_backtest_guardado
         assert f"{alcista['4s']['senales']:,}".replace(",", ".") in informe
     assert "## 7. Punto 5: futuros retroajustados — NO HECHO" in informe
     assert "docs/INFORME_CAMBIOS_v3.md" in README
+
+
+def test_la_tabla_de_variantes_del_informe_sale_del_json_y_las_reglas_de_cada_una_estan_guardadas():
+    """Punto 3: cada fila de la tabla es la del JSON, cada pasada lleva la huella de sus reglas y
+    el YAML de cada variante está en el repositorio (y difiere de las reglas v9 en lo que dice)."""
+    import json
+
+    from atlas.config import huella_reglas, validar_reglas
+    import yaml
+    informe = (RAIZ / "docs" / "INFORME_CAMBIOS_v3.md").read_text(encoding="utf-8")
+    carpeta = RAIZ / "docs" / "resultados"
+    datos = json.loads((carpeta / "ronda3_ajuste_2012_2019_variantes_cot.json").read_text(encoding="utf-8"))
+    bt = json.loads((carpeta / "backtest_v9_periodos.json").read_text(encoding="utf-8"))
+
+    def puntos(x):
+        v = round(100 * x, 1)
+        return ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.1f}".replace(".", ",")
+    assert set(datos["variantes"]) == {"actual", "nace_cada_informe", "sin_caducidad", "sesiones_20_40_65", "dias_30_60_90"}
+    for nombre, v in datos["variantes"].items():
+        alcista = v["ALCISTA"]
+        fila = (f"| {alcista['4s']['senales']:,} | ".replace(",", ".")
+                + " | ".join(puntos(alcista[h]["exceso"]) for h in ("4s", "8s", "3m")) + " | ")
+        assert fila in informe, (nombre, fila)
+        assert puntos(alcista["media_exceso"]) in informe
+        ruta = carpeta / "ronda3_variantes" / f"{nombre}.yaml"
+        contenido = ruta.read_bytes()
+        assert huella_reglas(contenido) == v["reglas_sha256"], nombre
+        assert v["catalogo_sha256"] == bt["reglas"]["catalogo_sha256"]            # mismo catálogo que el backtest final
+        reglas = yaml.safe_load(contenido)
+        validar_reglas(reglas)
+        distintas = {k for k in ("nace", "caducidad", "unidad_horizonte", "horizontes") if reglas["casos"][k] != R["casos"][k]}
+        assert len(distintas) == (0 if nombre == "actual" else 2 if nombre == "sesiones_20_40_65" else 1), (nombre, distintas)
+        assert reglas["backtest"] == R["backtest"] and reglas["sesgo"]["bajista"] == {"permitido": True, "minimo_para_sesgo": 2}
+    # la variante «actual» da para el alcista lo mismo que el backtest final en el periodo de ajuste
+    final = bt["periodos"]["ajuste"]["resultado"]["ALCISTA"]
+    actual = datos["variantes"]["actual"]["ALCISTA"]
+    assert all(actual[h]["senales"] == final[h]["senales"] and actual[h]["exceso"] == final[h]["exceso"] for h in ("4s", "8s", "3m"))
+    mejor_alternativa = max(v["ALCISTA"]["media_exceso"] for k, v in datos["variantes"].items() if k != "actual")
+    assert mejor_alternativa < actual["media_exceso"]                              # ninguna mejora a la actual

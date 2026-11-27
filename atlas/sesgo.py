@@ -331,6 +331,9 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
     for nombre, f in (("COT", cot), ("estacionalidad", est), ("valoración", val)):
         if f.get("estado") == "sin_datos":
             extra = explicacion.get(f.get("motivo"))
+            if f.get("detalle") == "informe_corregido_despues_por_la_cftc":
+                extra = ("el informe de esa semana lo corrigió después la CFTC y el dato que se publicó "
+                         "entonces no se conserva")
             avisos.append(f"Sin datos de {nombre}: no vota" + (f" ({extra})" if extra else ""))
 
     return {"sesgo": NOMBRE[signo], "fuerza": fuerza, "puntuacion": puntuacion, "motivo_neutral": motivo,
@@ -362,7 +365,7 @@ def _resumen_cot(cot: dict) -> dict:
               "informe": lec["informe"], "publicado": lec["publicado"],
               "origen_publicacion": lec["origen_publicacion"], "grupos": grupos,
               "casos": [{k: s.get(k) for k in claves} for s in cot["casos"]]}
-    for k in ("motivo", "informe_esperado"):
+    for k in ("motivo", "detalle", "informe_esperado"):
         if cot.get(k):
             salida[k] = cot[k]
     return salida

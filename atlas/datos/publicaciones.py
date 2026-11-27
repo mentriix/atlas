@@ -209,7 +209,13 @@ INFORMES_FECHADOS_EN_LUNES = frozenset({date(2008, 12, 22), date(2020, 12, 21)})
 
 def informe_de_la_semana(martes: date) -> date:
     """Fecha del informe de la semana de ese martes: el lunes si el martes es festivo federal
-    (o si la CFTC lo fechó en lunes, ver INFORMES_FECHADOS_EN_LUNES); si no, el propio martes."""
+    (o si la CFTC lo fechó en lunes, ver INFORMES_FECHADOS_EN_LUNES); si no, el propio martes.
+
+    Es una aproximación: con el martes festivo la CFTC ha fechado a veces el informe en el propio
+    martes (11-nov de 1997, 2003, 2008 y 2014; 24-dic de 2019 y 2024). La diferencia es de un día
+    en la etiqueta del informe esperado, dentro del margen `frescura.tolerancia_informe_dias`; la
+    fecha de publicación es la misma.
+    """
     lunes = martes - timedelta(days=1)
     return lunes if es_festivo(martes) or lunes in INFORMES_FECHADOS_EN_LUNES else martes
 

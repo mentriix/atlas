@@ -26,8 +26,13 @@ New-Item -ItemType Directory -Force -Path $carpeta, $ultimo | Out-Null
 function Guardar([string]$nombre, [string[]]$argumentos) {
     # UTF-8 sin BOM: en PowerShell 5.1 la redirección con > escribiría UTF-16 y Out-File añadiría
     # un BOM que muchos lectores de JSON rechazan
-    $lineas = [string[]](& $atlas @argumentos)
+    # @(...): si la orden no escribe nada (un fallo antes de imprimir) queda una lista vacía, no $null.
+    # Así se guarda un archivo vacío, se sigue con los demás pasos y el código de salida lo delata;
+    # con $null, WriteAllLines abortaba el guion y `ultimo` se quedaba con los JSON del día anterior.
+    $lineas = [string[]]@(& $atlas @argumentos)
     $codigo = $LASTEXITCODE
+    if ($null -eq $lineas) { $lineas = [string[]]@() }
+    if ($null -eq $codigo) { $codigo = 1 }
     [System.IO.File]::WriteAllLines((Join-Path $carpeta $nombre), $lineas, (New-Object System.Text.UTF8Encoding $false))
     return $codigo
 }
