@@ -623,17 +623,20 @@ def test_informe_esperado_cuando_la_cftc_fecha_el_informe_en_lunes():
 
 
 def test_dgs10_no_se_usa_el_dia_en_que_aun_no_se_ha_publicado(series):
-    """FRED publica el tipo de un día al día siguiente. Con retraso de 1 día, el corte del día 26
-    no puede usar la barra del 25."""
+    """FRED publica el tipo de un día al día hábil siguiente: con retraso, el corte del miércoles 25
+    no puede usar la barra del martes 24. (El cableado real y los fines de semana se prueban en
+    test_revision_c40a2fd.py.)"""
     corte = date(2026, 11, 25)                      # DGS10 del fixture llega hasta el 24
     refs = {"TIPOS": {"nombre": "DGS10", "datos": series["DGS10"], "activo_propio": None}}
     reglas = {**RV, "min_referencias": 1}
     sin_retraso = valorar("GC", series["GC"], refs, corte, reglas)
     con_retraso = valorar("GC", series["GC"], {"TIPOS": {**refs["TIPOS"], "retraso_dias": 1}}, corte, reglas)
+    habiles = valorar("GC", series["GC"], {"TIPOS": {**refs["TIPOS"], "retraso_habiles": 1}}, corte, reglas)
     assert sin_retraso["componentes"]["TIPOS"]["fecha"] == "2026-11-24"
     assert con_retraso["componentes"]["TIPOS"]["fecha"] == "2026-11-23"
+    assert habiles["componentes"]["TIPOS"]["fecha"] == "2026-11-23"
     cat = cargar_catalogo()
-    assert cat.referencias_valoracion["TIPOS"]["serie"].retraso_dias == 1
+    assert cat.referencias_valoracion["TIPOS"]["serie"].retraso_habiles == 1
     assert cat.por_id("EUR").referencia.retraso_dias == 7 and cat.por_id("JPY").referencia.retraso_dias == 7
     assert cat.por_id("ES").referencia.retraso_dias == 0 and cat.por_id("GC").precio.retraso_dias == 0
 

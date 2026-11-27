@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 from .config import cargar_catalogo, cargar_reglas, referencia_reglas
 from .datos import almacen
-from .datos.publicaciones import es_festivo, publicacion
+from .datos.publicaciones import informe_de_la_semana, publicacion
 from .sesgo import informe_esperado
 
 NUEVA_YORK = ZoneInfo("America/New_York")
@@ -27,7 +27,7 @@ def proximo_informe(ahora: datetime) -> dict | None:
     d = (ultimo if ultimo else ahora.date() - timedelta(days=120)) + timedelta(days=1)
     for _ in range(200):
         if d.weekday() == 1:
-            informe = d - timedelta(days=1) if es_festivo(d) else d
+            informe = informe_de_la_semana(d)
             pub, instante, origen = publicacion(informe)
             if instante > ahora:
                 return {"informe": str(informe), "se_publica": str(pub),

@@ -35,12 +35,20 @@ def dir_datos() -> Path:
 
 @dataclass(frozen=True)
 class Serie:
-    """Una serie de precios de un proveedor (yahoo | fred)."""
+    """Una serie de precios de un proveedor (yahoo, fred, csv o uno registrado aparte)."""
     proveedor: str
     simbolo: str
     invertir: bool = False
-    retraso_dias: int = 0      # días que tarda el proveedor en publicar un dato (FRED): con una fecha
-                               # de corte C solo se dan por conocidas las barras anteriores a C - retraso
+    retraso_dias: int = 0      # días naturales que tarda el proveedor en publicar un dato (FRED)
+    retraso_habiles: int = 0   # días hábiles adicionales; con una fecha de corte solo se dan por
+                               # conocidas las barras anteriores a `corte_de_datos(corte)`
+
+    def corte_de_datos(self, corte):
+        """Primera fecha cuyas barras NO se dan por conocidas en `corte` (ver `corte_con_retraso`)."""
+        if not (self.retraso_dias or self.retraso_habiles):
+            return corte
+        from .datos.publicaciones import corte_con_retraso
+        return corte_con_retraso(corte, self.retraso_dias, self.retraso_habiles)
 
     @property
     def clave(self) -> str:
@@ -121,7 +129,7 @@ def _serie(d: dict | None) -> Serie | None:
     if not d:
         return None
     return Serie(str(d["proveedor"]), str(d["simbolo"]), bool(d.get("invertir", False)),
-                 int(d.get("retraso_dias", 0)))
+                 int(d.get("retraso_dias", 0)), int(d.get("retraso_habiles", 0)))
 
 
 @lru_cache(maxsize=4)
@@ -161,8 +169,17 @@ def _validar_catalogo(cat: Catalogo) -> None:
 @lru_cache(maxsize=4)
 def cargar_reglas(ruta: str | None = None) -> dict:
     """Reglas de cálculo y de combinación del sesgo (reglas_sesgo.yaml)."""
-    contenido = Path(ruta or ruta_reglas()).read_bytes()
-    reglas = yaml.safe_load(contenido)
+    origen = Path(ruta or ruta_reglas())
+    try:
+        contenido = origen.read_bytes()
+        reglas = yaml.safe_load(contenido)
+    except OSError as exc:
+        raise ReglasNoValidas(f"no se puede leer el archivo de reglas {origen}: {type(exc).__name__}") from None
+    except yaml.YAMLError as exc:
+        raise ReglasNoValidas(f"el archivo de reglas {origen.name} no es YAML válido: "
+                              f"{str(exc).splitlines()[0]}") from None
+    if not isinstance(reglas, dict):
+        raise ReglasNoValidas(f"el archivo de reglas {origen.name} está vacío o no es un diccionario")
     validar_reglas(reglas)
     reglas["_sha256"] = huella_reglas(contenido)
     return reglas

@@ -275,7 +275,7 @@ def proveedores_limpios():
     yield
     precios.PROVEEDORES.clear()
     precios.PROVEEDORES.update(antes)
-    precios._complementos_cargados = True
+    precios._complementos_cargados, precios._error_complementos = True, None
 
 
 def test_proveedores_incluidos_cubren_el_catalogo():

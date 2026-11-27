@@ -31,6 +31,8 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
+from ..datos.publicaciones import corte_con_retraso
+
 
 def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: dict,
                    invertir: bool = False) -> dict:
@@ -105,7 +107,8 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
                                             "vota": False}
             continue
         datos = ref.get("datos")
-        visto = corte - timedelta(days=int(ref.get("retraso_dias", 0)))     # el proveedor publica con retraso
+        # el proveedor puede publicar con retraso (días naturales y/o hábiles)
+        visto = corte_con_retraso(corte, ref.get("retraso_dias", 0), ref.get("retraso_habiles", 0))
         comp = valor_relativo(activo, None if datos is None else datos[datos["fecha"] < visto], reglas_val,
                               invertir=bool(regla.get("invertir", False)))
         if regla.get("invertir"):

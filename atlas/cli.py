@@ -43,8 +43,13 @@ def _imprimir(obj, ascii_: bool | None = None, compacto: bool = False) -> None:
     if isinstance(obj, dict) and "reglas" not in obj:
         try:
             obj = {**obj, "reglas": referencia_reglas(cargar_reglas())}
-        except Exception:                       # reglas ilegibles: el propio error ya lo dice
-            pass
+        except Exception as exc:                # reglas ilegibles o no válidas: se dice, no se calla
+            obj = {**obj, "reglas": {"estado": "no_validas", "error": str(exc)[:200]}}
+    if (isinstance(obj, dict) and isinstance(obj.get("reglas"), dict) and "avisos" not in obj
+            and obj["reglas"].get("estado") == "cambiadas_sin_subir_version"):
+        # `atlas sesgo` ya lo dice en su lista de avisos; el resto de salidas, aquí
+        obj = {**obj, "aviso_reglas": "REGLAS MODIFICADAS sin subir la versión: este resultado no corresponde "
+                                      "a las reglas registradas (ver `atlas reglas`)"}
     formato = {"separators": (",", ":")} if compacto else {"indent": 2}
     texto = json.dumps(obj, ensure_ascii=ascii_, default=str, allow_nan=False, **formato)   # antes de escribir nada
     if hasattr(sys.stdout, "reconfigure"):

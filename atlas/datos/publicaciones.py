@@ -199,6 +199,37 @@ def _regla_festivos(informe: date) -> date:
     return max(d, _tercer_habil(informe))
 
 
+# Informes que la CFTC fechó en lunes SIN que el martes fuera festivo y que por eso salieron un
+# día antes de lo que da la regla para el martes (semanas de Navidad con la Nochebuena cerrada
+# por orden ejecutiva). Son fechas reales de la serie de la CFTC, no una regla: en 2014, con el
+# mismo tipo de semana, el informe llevó fecha de martes. Solo sirven para saber qué informe
+# hay que esperar; la fecha de publicación de cada informe sale de `publicacion`.
+INFORMES_FECHADOS_EN_LUNES = frozenset({date(2008, 12, 22), date(2020, 12, 21)})
+
+
+def informe_de_la_semana(martes: date) -> date:
+    """Fecha del informe de la semana de ese martes: el lunes si el martes es festivo federal
+    (o si la CFTC lo fechó en lunes, ver INFORMES_FECHADOS_EN_LUNES); si no, el propio martes."""
+    lunes = martes - timedelta(days=1)
+    return lunes if es_festivo(martes) or lunes in INFORMES_FECHADOS_EN_LUNES else martes
+
+
+def corte_con_retraso(corte: date, dias: int = 0, habiles: int = 0) -> date:
+    """Primera fecha cuyas barras NO se dan por conocidas en `corte` para una serie que su
+    proveedor publica tarde: se conocen las barras con fecha < resultado.
+
+    `dias` son días naturales. `habiles` son días hábiles (sin fines de semana ni festivos
+    federales): con 1, el dato de un viernes no se da por conocido hasta el martes, porque
+    quien publica al día hábil siguiente lo saca el lunes por la tarde.
+    """
+    d = corte - timedelta(days=int(dias))
+    for _ in range(int(habiles)):
+        d -= timedelta(days=1)
+        while not es_habil(d):
+            d -= timedelta(days=1)
+    return d
+
+
 def publicacion(informe: date) -> tuple[date, datetime, str]:
     """(fecha de publicación, instante UTC desde el que se puede usar, origen de la fecha)."""
     if informe in OFICIAL_ESPECIAL:

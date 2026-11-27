@@ -15,6 +15,8 @@
 #              `retraso_dias: N` = el proveedor publica el dato N días después (los tipos de cambio
 #              de la Reserva Federal salen los lunes con toda la semana anterior: hasta 7 días).
 #              Con una fecha de corte solo se dan por conocidas las barras anteriores a corte - N.
+#              `retraso_habiles: N` = lo mismo en días hábiles (sin fines de semana ni festivos
+#              federales), para quien publica «al día hábil siguiente».
 #   alias              otros nombres aceptados, en el MISMO sentido que el futuro
 #   alias_invertidos   nombres de pares que van AL REVÉS que el futuro (USDJPY frente al futuro JPY);
 #                      al pedirlos, el sesgo final se da ya invertido para ese par
@@ -41,8 +43,9 @@ referencias_valoracion:
   DXY:    {nombre: "Índice dólar (DXY)",        serie: {proveedor: yahoo, simbolo: "DX-Y.NYB"}, activo_propio: DXY}
   ORO:    {nombre: "Oro (GC)",                  serie: {proveedor: yahoo, simbolo: "GC=F"},     activo_propio: GC}
   BONOS:  {nombre: "Bono EE. UU. 30 años (ZB)", serie: {proveedor: yahoo, simbolo: "ZB=F"},     activo_propio: ZB}
-  # FRED publica el tipo de un día al día siguiente: retraso de 1 día para no usarlo antes de tiempo.
-  TIPOS:  {nombre: "Tipo EE. UU. 10 años (FRED DGS10)", serie: {proveedor: fred, simbolo: "DGS10", retraso_dias: 1}}
+  # FRED publica el tipo de un día al día HÁBIL siguiente, por la tarde: el del viernes sale el
+  # lunes. Retraso de 1 día hábil: en un corte de sábado, domingo o lunes no se usa el del viernes.
+  TIPOS:  {nombre: "Tipo EE. UU. 10 años (FRED DGS10)", serie: {proveedor: fred, simbolo: "DGS10", retraso_habiles: 1}}
 
 activos:
   # ------------------------------------------------------------------ divisas

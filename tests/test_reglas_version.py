@@ -123,4 +123,6 @@ def test_reglas_modificadas_sin_subir_la_version_se_ven_en_todas_las_salidas(cac
     assert completo["reglas"]["estado"] == "cambiadas_sin_subir_version"
     assert completo["avisos"][0].startswith("REGLAS MODIFICADAS sin subir la versión")
     _, escaneo = _ejecutar(capsys, "escanear", "--grupo", "bonos", "--fecha", "2026-11-26")
+    assert escaneo["aviso_reglas"].startswith("REGLAS MODIFICADAS")        # también fuera de `atlas sesgo`
+    assert "aviso_reglas" not in completo                                   # ahí ya va en `avisos`
     assert escaneo["reglas"]["estado"] == "cambiadas_sin_subir_version"

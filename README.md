@@ -165,11 +165,11 @@ atlas reglas --registrar "min_casos pasa de 6 a 8"
 Si cambias las reglas sin subir la versión:
 
 - `atlas reglas` devuelve `cambiadas_sin_subir_version` (código 1) y se niega a registrar; los tests fallan.
-- **Todas las salidas lo delatan:** `reglas.estado` pasa a `cambiadas_sin_subir_version` y `atlas sesgo` añade como primer aviso «REGLAS MODIFICADAS sin subir la versión». En `--resumen` aparecen `reglas_estado` y una `reglas_sha` distinta.
+- **Todas las salidas lo delatan:** `reglas.estado` pasa a `cambiadas_sin_subir_version` y `atlas sesgo` añade como primer aviso «REGLAS MODIFICADAS sin subir la versión» (las demás salidas llevan el mismo texto en `aviso_reglas`). En `--resumen` aparecen `reglas_estado` y una `reglas_sha` distinta.
 
 ATLAS avisa pero no se niega a calcular: así puedes probar reglas alternativas con `ATLAS_REGLAS` sin registrar nada.
 
-La versión cubre solo `reglas_sesgo.yaml`. El catálogo también cambia resultados (símbolos, retrasos de publicación), por eso cada salida lleva además `reglas.catalogo_sha256`. Los cambios en el código (por ejemplo, las reglas de roll) quedan en el historial de git.
+La versión cubre solo `reglas_sesgo.yaml`. El catálogo también cambia resultados (símbolos, retrasos de publicación: `retraso_dias` en días naturales y `retraso_habiles` en días hábiles para las series que FRED publica más tarde), por eso cada salida lleva además `reglas.catalogo_sha256`. Los cambios en el código (por ejemplo, las reglas de roll) quedan en el historial de git.
 
 ---
 
@@ -344,7 +344,7 @@ Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) 
 
 ## Campos de los demás comandos
 
-**`atlas sesgo --resumen`** (una línea, menos de 1 KB): `activo`, `solicitado`, `fecha_corte`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `sesgo_del_futuro` (solo en pares invertidos), `factores` (nombre → dirección), `cot_estadisticas_validas`, `datos` (`cot_informe`, `cot_publicado`, `precio_hasta`, `cierres_hasta`), `reglas` (la versión, como texto), `reglas_sha` (primeros 8 caracteres de la huella), `reglas_estado` (solo si las reglas no están registradas), `avisos_total` y `avisos`. Si no cabe, los avisos se acortan y después se quitan los últimos; `avisos_total` dice cuántos había.
+**`atlas sesgo --resumen`** (una línea, menos de 1 KB): `activo`, `solicitado`, `fecha_corte`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `sesgo_del_futuro` (solo en pares invertidos), `factores` (nombre → dirección), `cot_estadisticas_validas`, `datos` (`cot_informe`, `cot_publicado`, `precio_hasta`, `cierres_hasta`), `reglas` (la versión, como texto), `reglas_sha` (primeros 8 caracteres de la huella), `reglas_estado` (solo si las reglas no están registradas), `recortado` (solo en el caso extremo de que ni quitando todos los avisos quepa en 1 KB), `avisos_total` y `avisos`. Si no cabe, los avisos se acortan y después se quitan los últimos; `avisos_total` dice cuántos había.
 
 **`atlas escanear`**: `fecha_corte`, `con_sesgo`, `total`, `analizados`, `filtros`, `orden`, `errores` y `activos[]`. Cada fila, en este orden: `activo`, `nombre`, `grupo`, **`cot_estadisticas_validas`**, `cot` (dirección o estado), **`evidencias`** (una línea por evidencia que cuenta), `estacionalidad`, `valoracion`, y después la etiqueta: `sesgo`, `puntuacion`, `fuerza`, `motivo_neutral`; por último `avisos` (cuántos), `cot_informe`, `precio_hasta` y, en divisas, `pares_invertidos`. Orden de las filas: con sesgo primero y, dentro, por estadísticas COT válidas. Es un orden de lectura, no de fiabilidad: el backtest tampoco respalda que más estadísticas válidas acierten más.
 
@@ -352,7 +352,7 @@ Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) 
 
 **`atlas estacional`**: los campos de `estacionalidad` más `serie`, `calidad_serie`, `fecha_corte`, `anios_usados` (lista) y `retorno_por_anio`. Es el mismo cálculo que usa `atlas sesgo`, con los mismos controles de datos atrasados y de roll.
 
-**`atlas probar`**: resultado de todo el intervalo y, en `periodos`, el de cada periodo (`ajuste`, `validacion`). En cada uno: `resultado` (por dirección y `TODOS`), `por_fuerza`, `por_grupo`, `por_activo`, `por_composicion` (qué factores votaron), `por_estadisticas_cot` y `tasa_base_por_activo`. Cada celda lleva `senales`, `acierto`, `acierto_esperado` (lo que habría acertado esa dirección sin señal en los mismos activos y periodo), `exceso` (la diferencia: lo único que aporta el sesgo), `error_tipico`, `mov_medio` y `mediana`. Lee siempre `advertencias`.
+**`atlas probar`**: resultado de todo el intervalo y, en `periodos`, el de cada periodo (`ajuste`, `validacion`). En cada uno: `resultado` (por dirección y `TODOS`), `por_fuerza`, `por_grupo`, `por_activo`, `por_composicion` (qué factores votaron), `por_estadisticas_cot`, `por_direccion_y_puntos` (acumulado: «BAJISTA_3+» son los bajistas con 3 puntos o más), `por_direccion_y_grupo`, `por_direccion_y_composicion` y `tasa_base_por_activo`. Los horizontes a los que se mide son los de `backtest.horizontes_evaluacion`. Cada celda lleva `senales`, `acierto`, `acierto_esperado` (lo que habría acertado esa dirección sin señal en los mismos activos y periodo), `exceso` (la diferencia: lo único que aporta el sesgo), `error_tipico`, `mov_medio` y `mediana`. Lee siempre `advertencias`.
 
 **`atlas reglas`**: `version`, `sha256`, `archivo`, `estado` (`registrada`, `version_antigua`, `version_sin_registrar`, `cambiadas_sin_subir_version`) e `historial`.
 
@@ -396,7 +396,7 @@ Para Norgate ya hay un módulo, `atlas.datos.norgate` (`ATLAS_PROVEEDORES=atlas.
 
 Cada proveedor declara qué entrega: `contado`, `futuro` (continuo sin ajustar: ATLAS le aplica su ajuste parcial, cuyas ventanas están calibradas para los continuos de Yahoo) o `futuro_retroajustado` (ATLAS no lo toca y lo declara en `calidad_*`; desaparece el aviso de ajuste parcial).
 
-Lo que entregue cualquier proveedor pasa por la misma limpieza que los incluidos: se descartan la barra del día en curso, los cierres nulos o no positivos y los duplicados, y se ordena por fecha. Si se descarta algún cierre no positivo (típico de una serie retroajustada por diferencia, no por ratio), `atlas actualizar` lo dice en un campo `aviso`.
+Lo que entregue cualquier proveedor pasa por la misma limpieza que los incluidos: se descartan la barra del día en curso, los cierres nulos o no positivos y los duplicados, y se ordena por fecha. La fecha de cada barra debe ser la de su **sesión, sin hora**: una marca con hora se rechaza, porque ATLAS no puede saber a qué sesión pertenece (una barra sellada a las 17:00 de la víspera es la sesión de hoy). `info["zona_horaria"]` dice en qué zona está la bolsa y solo sirve para saber qué día es «hoy» allí (por defecto, Nueva York). Las fechas numéricas se rechazan y las filas sin fecha se descartan y se cuentan. Los cierres vacíos de los festivos no dan aviso. Si se descarta algún cierre no positivo (típico de una serie retroajustada por diferencia, no por ratio), `atlas actualizar` lo dice en un campo `aviso`.
 
 ---
 
