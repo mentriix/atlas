@@ -119,3 +119,20 @@ def test_comando_estado_y_su_codigo_de_salida(cache, capsys, monkeypatch):
     monkeypatch.setattr(modulo, "estado", lambda: real(_utc(2026, 12, 5, 10, 0)))
     codigo, r = _ejecutar(capsys, "estado")
     assert codigo == 1 and r["al_dia"] is False and r["cot"]["informe_esperado"] == "2026-12-01"
+
+
+def test_metadatos_sin_su_archivo_de_datos_no_cuentan(cache):
+    """Si alguien borra el parquet y queda el .meta.json, no se puede decir «al día»."""
+    _llenar()
+    almacen.ruta("cot", "SI").unlink()
+    almacen.ruta("precios", "yahoo_GC=F").unlink()
+    r = estado(_utc(2026, 11, 21, 10, 0))
+    assert r["al_dia"] is False and r["cot"]["sin_descargar"] == ["SI"]
+    assert "yahoo:GC=F" in r["precios"]["sin_descargar"]
+
+
+def test_estado_no_revienta_con_una_fecha_con_hora_en_los_metadatos(cache):
+    _llenar()
+    almacen.guardar("precios", "yahoo_GC=F", VACIO, hasta="2026-11-25 00:00:00")
+    r = estado(_utc(2026, 11, 21, 10, 0))
+    assert r["precios"]["al_dia"] is True

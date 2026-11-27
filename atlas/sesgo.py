@@ -22,7 +22,7 @@ import pandas as pd
 from .calculo import divergencias, estacional, valoracion
 from .calculo.cot_casos import construir_casos, senales_actuales
 from .calculo.cot_indice import lectura_actual, tabla_indices
-from .config import Activo, Catalogo, cargar_catalogo, cargar_reglas
+from .config import Activo, Catalogo, cargar_catalogo, cargar_reglas, referencia_reglas
 from .datos import cot as datos_cot
 from .datos import precios as datos_precios
 from .datos.publicaciones import es_festivo, publicacion
@@ -55,7 +55,8 @@ def cargar_referencias(catalogo: Catalogo) -> dict:
     if clave not in _CACHE_REFERENCIAS:
         _CACHE_REFERENCIAS[clave] = {
             k: {"nombre": v.get("nombre", k), "activo_propio": v.get("activo_propio"),
-                "fuente": v["serie"].clave, "datos": datos_precios.cargar(v["serie"], catalogo)}
+                "fuente": v["serie"].clave, "retraso_dias": v["serie"].retraso_dias,
+                "datos": datos_precios.cargar(v["serie"], catalogo)}
             for k, v in catalogo.referencias_valoracion.items()}
     return _CACHE_REFERENCIAS[clave]
 
@@ -93,11 +94,20 @@ def informe_esperado(corte_dt: datetime) -> date | None:
     """Fecha del último informe que el calendario de la CFTC da por publicado en `corte_dt`.
 
     Normalmente un martes; si el martes es festivo federal, el informe lleva fecha del lunes.
+    En semanas con cierres alrededor de Navidad la CFTC ha fechado a veces el informe en lunes
+    sin que el martes fuera festivo (2008, 2020), y entonces se publica un día antes: se toma
+    la publicación más temprana de las dos posibles, para no dar por bueno un dato atrasado.
     """
     d = corte_dt.date()
     for _ in range(120):
         if d.weekday() == 1:
-            informe = d - timedelta(days=1) if es_festivo(d) else d
+            lunes = d - timedelta(days=1)
+            informe = lunes if es_festivo(d) else d
+            if informe == d:
+                # solo si ambas fechas se rigen por la regla (no por la tabla oficial de cierres)
+                pm, pl = publicacion(d), publicacion(lunes)
+                if pm[2].startswith("regla") and pl[2].startswith("regla") and pl[1] < pm[1]:
+                    informe = lunes
             if publicacion(informe)[1] <= corte_dt:
                 return informe
         d -= timedelta(days=1)
@@ -123,7 +133,9 @@ def _factor_cot(datos: DatosActivo, corte_dt: datetime, corte: date, reglas: dic
         return {**salida, "estado": "sin_datos", "motivo": "sin_precios_para_medir_casos"}
     if _atrasado(datos.cierres, corte, reglas["frescura"]["max_dias_sin_cierres"]):
         return {**salida, "estado": "sin_datos", "motivo": "cierres_atrasados"}
-    senales = senales_actuales(tabla, datos.casos, corte, reglas)
+    # los precios con que se miden los casos pueden publicarse con retraso (FRED)
+    corte_datos = corte - timedelta(days=int(datos.activo.serie_cierres.retraso_dias))
+    senales = senales_actuales(tabla, datos.casos, corte, reglas, corte_datos=corte_datos)
     cuentan = [s for s in senales if s["cuenta"]]
     direcciones = {s["direccion"] for s in cuentan}
     salida["casos"] = senales
@@ -393,7 +405,7 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
         div = {"estado": "sin_datos", "alcista": None, "bajista": None}
     else:
         div = divergencias.analizar(datos.ohlc, visible, corte, reglas["divergencias"])
-        if datos.calidad_precio and "roll" in datos.calidad_precio and "sin_ajuste" not in datos.calidad_precio:
+        if datos.calidad_precio and datos.calidad_precio.startswith("futuro") and datos.calidad_precio != SIN_AJUSTE:
             # los precios de los giros están en términos del contrato actual, no son los de un gráfico sin ajustar
             div["precios_retroajustados_por_roll"] = True
     comb = combinar(cot, est, val, div, a.grupo, reglas)
@@ -426,8 +438,11 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
         "divergencia_fondos": div,
         "estacionalidad": _resumen_estacional(est),
         "valoracion": val,
-        "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
+        "reglas": referencia_reglas(reglas),
     }
+    if salida["reglas"]["estado"] == "cambiadas_sin_subir_version":
+        salida["avisos"].insert(0, f"REGLAS MODIFICADAS sin subir la versión: este resultado NO corresponde a las "
+                                   f"reglas {reglas.get('version')} registradas (ver `atlas reglas`)")
     if datos.calidad_cierres == datos_precios.CALIDAD_PARCIAL:
         salida["avisos"].append(
             "Precios de futuros con ajuste de roll solo parcial: la estadística de casos COT y la "
@@ -510,7 +525,7 @@ def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
     """
     salida = {"activo": r["activo"]}
     if r.get("solicitado") and r["solicitado"] != r["activo"]:
-        salida["solicitado"] = r["solicitado"]
+        salida["solicitado"] = str(r["solicitado"])[:24]
     salida.update(fecha_corte=r["fecha_corte"], sesgo=r["sesgo"], fuerza=r["fuerza"], puntuacion=r["puntuacion"])
     if r.get("motivo_neutral"):
         salida["motivo_neutral"] = r["motivo_neutral"]
@@ -520,6 +535,9 @@ def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
     salida["cot_estadisticas_validas"] = sum(1 for c in r["cot"].get("casos", []) if c["cuenta"])
     salida["datos"] = {k: r["datos"][k] for k in ("cot_informe", "cot_publicado", "precio_hasta", "cierres_hasta")}
     salida["reglas"] = r["reglas"]["version"]
+    salida["reglas_sha"] = str(r["reglas"].get("sha256") or "")[:8]     # delata un cambio sin subir la versión
+    if r["reglas"].get("estado") not in (None, "registrada", "version_antigua"):
+        salida["reglas_estado"] = r["reglas"]["estado"]
     avisos = list(r["avisos"])
     salida["avisos_total"] = len(avisos)
     salida["avisos"] = avisos
@@ -529,4 +547,7 @@ def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
         salida["avisos"] = [a if len(a) <= largo else a[:largo - 1].rstrip() + "…" for a in avisos]
     while _bytes_json(salida) >= max_bytes and salida["avisos"]:  # 2.º: quitar los últimos
         salida["avisos"] = salida["avisos"][:-1]
+    if _bytes_json(salida) >= max_bytes:                          # 3.º: quedarse con lo imprescindible
+        salida = {k: salida[k] for k in ("activo", "fecha_corte", "sesgo", "fuerza", "puntuacion", "datos",
+                                         "reglas", "reglas_sha", "avisos_total")}
     return salida

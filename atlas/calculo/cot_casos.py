@@ -131,10 +131,13 @@ def estadistica(casos: pd.DataFrame, grupo: str, ventana: str, extremo: str, hor
             "mov_medio": round(media, 5), "valida": not motivos, "motivo": ",".join(motivos) or None}
 
 
-def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, reglas: dict) -> list[dict]:
+def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, reglas: dict,
+                     corte_datos: date | None = None) -> list[dict]:
     """Para cada grupo y ventana que AHORA está en extremo: su estadística por horizonte.
 
     `tabla` debe contener solo los informes ya publicados en la fecha de corte.
+    `corte_datos` (por defecto, el corte): hasta cuándo se conocen los precios con que se miden
+    los casos; es anterior al corte si el proveedor publica con retraso. La caducidad usa el corte.
 
     Fecha de la señal (para la caducidad), con la misma regla «sin solapes» que la muestra
     histórica: se recorren las entradas en ese extremo por orden; una entrada que llega antes
@@ -178,7 +181,7 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
                 if referencia is None:
                     referencia = inicio
                 desde = publicados[referencia]
-                est = estadistica(casos, grupo, ventana, extremo, horizonte, corte, reglas)
+                est = estadistica(casos, grupo, ventana, extremo, horizonte, corte_datos or corte, reglas)
                 vence = desde + timedelta(days=int(dias))
                 caducada = bool(rk.get("caducidad", True) and corte > vence)
                 motivo = est["motivo"]

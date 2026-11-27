@@ -167,7 +167,8 @@ def test_reglas_por_defecto_son_validas():
     ("estacionalidad.principal", 20, "debe estar en"),
     ("cot.lectura.fondos", "al_reves", "a_favor, contraria o ninguna"),
     ("backtest.paso_dias", 0, "fuera de"),
-    ("sesgo.anclas", [], "no puede estar vacía"),
+    ("sesgo.anclas", [], "debe incluir `cot`"),
+    ("sesgo.anclas", ["valoracion"], "debe incluir `cot`"),
     ("backtest.desde", "enero", "AAAA-MM-DD"),
     ("sesgo.estacionalidad_puede_restar", "false", "debe ser true o false"),
     ("sesgo.solo_alcista", ["indexes"], "solo admite"),
@@ -578,3 +579,93 @@ def test_que_activos_del_catalogo_llevan_el_aviso_de_roll_parcial():
                        and rolls.regla_de(a.serie_cierres.simbolo).perfil == "curva_marcada")
     assert parciales == sorted(["CL", "BZ", "NG", "HO", "RB", "ZW", "ZC", "ZS", "ZM", "ZL",
                                 "KC", "CC", "SB", "CT", "OJ", "LE", "GF", "HE"])
+
+
+# ================================================================ revisión de la versión 2
+def test_informe_esperado_cuando_la_cftc_fecha_el_informe_en_lunes():
+    """Navidad de 2020: informe fechado el lunes 21 y publicado el lunes 28 a las 15:30. Esperar al
+    martes «teórico» (publicación el 29) daba por bueno un día entero un COT atrasado."""
+    antes = informe_esperado(instante_de_corte("2020-12-28")[0])
+    despues = informe_esperado(instante_de_corte("2020-12-29")[0])
+    assert antes == date(2020, 12, 15) and despues == date(2020, 12, 21)
+    # semana normal: lunes y martes dan la misma publicación; se espera el martes
+    assert informe_esperado(instante_de_corte("2026-11-21")[0]) == date(2026, 11, 17)
+
+
+def test_dgs10_no_se_usa_el_dia_en_que_aun_no_se_ha_publicado(series):
+    """FRED publica el tipo de un día al día siguiente. Con retraso de 1 día, el corte del día 26
+    no puede usar la barra del 25."""
+    corte = date(2026, 11, 25)                      # DGS10 del fixture llega hasta el 24
+    refs = {"TIPOS": {"nombre": "DGS10", "datos": series["DGS10"], "activo_propio": None}}
+    reglas = {**RV, "min_referencias": 1}
+    sin_retraso = valorar("GC", series["GC"], refs, corte, reglas)
+    con_retraso = valorar("GC", series["GC"], {"TIPOS": {**refs["TIPOS"], "retraso_dias": 1}}, corte, reglas)
+    assert sin_retraso["componentes"]["TIPOS"]["fecha"] == "2026-11-24"
+    assert con_retraso["componentes"]["TIPOS"]["fecha"] == "2026-11-23"
+    cat = cargar_catalogo()
+    assert cat.referencias_valoracion["TIPOS"]["serie"].retraso_dias == 1
+    assert cat.por_id("EUR").referencia.retraso_dias == 7 and cat.por_id("JPY").referencia.retraso_dias == 7
+    assert cat.por_id("ES").referencia.retraso_dias == 0 and cat.por_id("GC").precio.retraso_dias == 0
+
+
+def test_los_casos_no_usan_precios_aun_no_publicados(oro):
+    """Con una serie que se publica con retraso, un caso confirmado en los últimos días aún no se conoce."""
+    from atlas.calculo.cot_casos import senales_actuales
+    corte = date(2026, 11, 26)
+    tabla = oro.tabla
+    normal = senales_actuales(tabla, oro.casos, corte, REGLAS)
+    atrasada = senales_actuales(tabla, oro.casos, corte, REGLAS, corte_datos=corte - timedelta(days=400))
+    assert [s["caducada"] for s in normal] == [s["caducada"] for s in atrasada]     # la caducidad usa el corte real
+    assert sum(s["casos"] for s in atrasada) < sum(s["casos"] for s in normal)       # menos casos conocidos
+    igual = senales_actuales(tabla, oro.casos, corte, REGLAS, corte_datos=corte)
+    assert igual == normal
+
+
+def test_resumen_con_un_nombre_larguisimo_sigue_por_debajo_de_1_kb(oro):
+    from atlas.sesgo import RESUMEN_MAX_BYTES, _bytes_json, resumen
+    r = calcular(oro, "2026-11-26", REGLAS, solicitado="XAUUSD." + "m" * 1200)
+    corto = resumen(r)
+    assert _bytes_json(corto) < RESUMEN_MAX_BYTES and len(corto["solicitado"]) <= 24
+    assert corto["sesgo"] == r["sesgo"] and corto["reglas_sha"] == r["reglas"]["sha256"][:8]
+
+
+def test_precios_de_giros_retroajustados_tambien_con_serie_del_proveedor(series):
+    cot = _cot_real("ES")
+    for calidad, esperado in (("futuro_retroajustado_por_el_proveedor", True),
+                              ("futuro_continuo_ajuste_parcial_de_roll", True),
+                              ("futuro_continuo_sin_ajuste_de_roll", None), ("contado", None)):
+        datos = _datos("ES", cot, series["ES_FUT"], series["GSPC"], series)
+        datos.calidad_precio = calidad
+        div = calcular(datos, "2026-11-26", REGLAS)["divergencia_fondos"]
+        assert div.get("precios_retroajustados_por_roll") is esperado, calidad
+
+
+def test_backtest_la_tasa_base_es_la_del_periodo_y_solo_de_cortes_con_cot():
+    """Propiedad central del cambio 3: `acierto_esperado` de un periodo sale de la tasa base de ESE
+    periodo, y la tasa base solo cuenta los cortes en los que el activo podía tener sesgo."""
+    from atlas.backtest import Acumulador
+    r = {"sesgo": "ALCISTA", "fuerza": "debil", "factores": {"cot": {"puntos": 2}},
+         "cot": {"reforzado": False, "casos": [{"cuenta": True}]}}
+    ajuste, validacion, total = Acumulador(), Acumulador(), Acumulador()
+    # ajuste: 4 cortes con COT, sube en 3; validación: 4 cortes con COT, sube en 1; y 6 cortes SIN COT que suben
+    for i, ret in enumerate([0.01, 0.02, 0.03, -0.01]):
+        for ac in (ajuste, total):
+            ac.corte("X", {"4s": ret}, con_cot=True)
+    for i, ret in enumerate([0.01, -0.02, -0.03, -0.01]):
+        for ac in (validacion, total):
+            ac.corte("X", {"4s": ret}, con_cot=True)
+    for _ in range(6):
+        for ac in (ajuste, validacion, total):
+            ac.corte("X", {"4s": 0.05}, con_cot=False)
+    for ac in (ajuste, total):
+        ac.senal(date(2015, 1, 5), "X", "metales", r, {"4s": 0.01})
+    for ac in (validacion, total):
+        ac.senal(date(2021, 1, 4), "X", "metales", r, {"4s": -0.02})
+    a, v, t_ = (x.resumir() for x in (ajuste, validacion, total))
+    assert a["tasa_base_por_activo"]["X"]["4s"] == {"cortes": 4, "sube": 0.75, "baja": 0.25, "mov_medio": 0.0125}
+    assert v["tasa_base_por_activo"]["X"]["4s"]["cortes"] == 4 and v["tasa_base_por_activo"]["X"]["4s"]["sube"] == 0.25
+    assert t_["tasa_base_por_activo"]["X"]["4s"]["cortes"] == 8 and t_["tasa_base_por_activo"]["X"]["4s"]["sube"] == 0.5
+    assert a["resultado"]["ALCISTA"]["4s"]["acierto_esperado"] == 0.75 and a["resultado"]["ALCISTA"]["4s"]["exceso"] == 0.25
+    assert v["resultado"]["ALCISTA"]["4s"]["acierto_esperado"] == 0.25 and v["resultado"]["ALCISTA"]["4s"]["exceso"] == -0.25
+    assert t_["resultado"]["ALCISTA"]["4s"]["acierto_esperado"] == 0.5
+    assert a["cortes_evaluados"] == 10 and a["fechas_con_alguna_senal"] == 1

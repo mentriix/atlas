@@ -86,7 +86,8 @@ def test_comando_reglas_y_registro(reglas_de_prueba, capsys):
 def test_todas_las_salidas_json_llevan_la_version_de_reglas(cache, capsys, monkeypatch):  # noqa: F811
     from atlas import sesgo
     sesgo._CACHE_REFERENCIAS.clear()
-    esperado = {"version": REGLAS["version"], "sha256": REGLAS["_sha256"]}
+    esperado = {"version": REGLAS["version"], "sha256": REGLAS["_sha256"], "estado": "registrada",
+                "catalogo_sha256": config.huella_reglas(config.RUTA_CATALOGO.read_bytes())}
     ordenes = [
         ["sesgo", "GC", "--fecha", "2026-11-26"],
         ["escanear", "--grupo", "bonos", "--fecha", "2026-11-26"],
@@ -100,3 +101,26 @@ def test_todas_las_salidas_json_llevan_la_version_de_reglas(cache, capsys, monke
         assert r["reglas"] == esperado if orden[0] != "reglas" else r["version"] == esperado["version"], orden
     _, corto = _ejecutar(capsys, "sesgo", "GC", "--fecha", "2026-11-26", "--resumen")
     assert corto["reglas"] == esperado["version"]  # el resumen lleva solo la versión, para no pasar de 1 KB
+
+
+def test_reglas_modificadas_sin_subir_la_version_se_ven_en_todas_las_salidas(cache, capsys, reglas_de_prueba):  # noqa: F811
+    """Caso real de la revisión: min_casos 3 y min_acierto 0,50 con la MISMA versión. Antes el
+    resumen era indistinguible del original; ahora lo delatan la huella, el estado y un aviso."""
+    from atlas import sesgo
+    reglas, _ = reglas_de_prueba
+    sesgo._CACHE_REFERENCIAS.clear()
+    _, original = _ejecutar(capsys, "sesgo", "GC", "--fecha", "2026-11-26", "--resumen")
+    assert "reglas_estado" not in original
+    texto = reglas.read_text(encoding="utf-8").replace("min_casos: 6", "min_casos: 3").replace("min_acierto: 0.60          #", "min_acierto: 0.50          #")
+    reglas.write_text(texto, encoding="utf-8", newline="\n")
+    config.cargar_reglas.cache_clear()
+    _, corto = _ejecutar(capsys, "sesgo", "GC", "--fecha", "2026-11-26", "--resumen")
+    assert corto["reglas"] == original["reglas"]                       # misma versión...
+    assert corto["reglas_sha"] != original["reglas_sha"]               # ...pero otra huella
+    assert corto["reglas_estado"] == "cambiadas_sin_subir_version"
+    assert corto["avisos"][0].startswith("REGLAS MODIFICADAS")
+    _, completo = _ejecutar(capsys, "sesgo", "GC", "--fecha", "2026-11-26")
+    assert completo["reglas"]["estado"] == "cambiadas_sin_subir_version"
+    assert completo["avisos"][0].startswith("REGLAS MODIFICADAS sin subir la versión")
+    _, escaneo = _ejecutar(capsys, "escanear", "--grupo", "bonos", "--fecha", "2026-11-26")
+    assert escaneo["reglas"]["estado"] == "cambiadas_sin_subir_version"

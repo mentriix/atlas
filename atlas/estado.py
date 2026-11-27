@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from .config import cargar_catalogo, cargar_reglas
+from .config import cargar_catalogo, cargar_reglas, referencia_reglas
 from .datos import almacen
 from .datos.publicaciones import es_festivo, publicacion
 from .sesgo import informe_esperado
@@ -52,7 +52,7 @@ def estado(ahora: datetime | None = None) -> dict:
     for a in cat.activos:
         meta = almacen.metadatos("cot", a.id)
         ultimo = meta.get("ultimo_informe")
-        if not ultimo or meta.get("codigo") not in (None, a.cftc):
+        if not ultimo or meta.get("codigo") not in (None, a.cftc) or not almacen.ruta("cot", a.id).exists():
             sin_descargar.append(a.id)
             continue
         ultimos[a.id] = str(ultimo)[:10]
@@ -77,8 +77,8 @@ def estado(ahora: datetime | None = None) -> dict:
     atrasadas, sin_precio, hasta = [], [], {}
     for s in cat.series():
         nombre = f"{s.proveedor}_{s.simbolo}"
-        ultima = almacen.metadatos("precios", nombre).get("hasta")
-        if not ultima:
+        ultima = str(almacen.metadatos("precios", nombre).get("hasta") or "")[:10]
+        if not ultima or not almacen.ruta("precios", nombre).exists():
             sin_precio.append(s.clave)
             continue
         hasta[s.clave] = ultima
@@ -103,4 +103,4 @@ def estado(ahora: datetime | None = None) -> dict:
         accion = "ejecuta `atlas actualizar` (hay precios atrasados)"
     return {"ahora_utc": ahora.isoformat(timespec="seconds"), "fecha_nueva_york": str(hoy),
             "al_dia": al_dia, "accion": accion, "cot": cot, "precios": precios,
-            "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")}}
+            "reglas": referencia_reglas(reglas)}

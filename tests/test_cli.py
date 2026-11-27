@@ -67,7 +67,7 @@ def test_activo_sin_datos_es_neutral_sin_inventar(cache, capsys):
     assert r["valoracion"]["estado"] == "sin_datos"
 
 
-def test_escanear_ordena_por_fuerza(cache, capsys):
+def test_escanear_pone_primero_los_activos_con_sesgo(cache, capsys):
     codigo, r = _ejecutar(capsys, "escanear", "--grupo", "metales", "--fecha", "2026-11-26")
     assert codigo == 0 and r["total"] == 5 and r["con_sesgo"] == 1 and not r["errores"]
     assert r["activos"][0]["activo"] == "GC" and r["activos"][0]["sesgo"] == "ALCISTA"
@@ -106,7 +106,8 @@ def test_resumen_ocupa_menos_de_1_kb_y_lleva_lo_esencial(cache, capsys):
     assert r["avisos_total"] == len(completo["avisos"]) and len(r["avisos"]) <= r["avisos_total"]
     assert set(r) <= {"activo", "solicitado", "fecha_corte", "sesgo", "fuerza", "puntuacion", "motivo_neutral",
                       "sesgo_del_futuro", "factores", "cot_estadisticas_validas", "datos", "reglas",
-                      "avisos_total", "avisos"}
+                      "reglas_sha", "avisos_total", "avisos"}
+    assert r["reglas_sha"] == completo["reglas"]["sha256"][:8] and "reglas_estado" not in r
 
 
 def test_resumen_de_un_activo_sin_datos(cache, capsys):
@@ -175,7 +176,21 @@ def test_escanear_filtros_combinados_y_sin_filtros(escaneo_fabricado, capsys):
     assert len(todo["activos"]) == todo["analizados"] == 5 and todo["filtros"] == {}
 
 
-def test_escanear_nivel_de_fuerza_desconocido(cache, capsys):
+@pytest.mark.parametrize("argumentos,texto", [
+    (["escanear", "--minimo-fuerza", "enorme"], "invalid choice"),
+    (["sesgo"], "activo"),
+    (["inventado"], "invalid choice"),
+    (["probar", "--paso", "mucho"], "invalid int"),
+])
+def test_los_errores_de_argumentos_tambien_salen_en_json(cache, capsys, argumentos, texto):
+    """Código 2 y un JSON con `error`, igual que el resto de peticiones no válidas."""
     with pytest.raises(SystemExit) as salida:
-        cli.main(["escanear", "--minimo-fuerza", "enorme"])
+        cli.main(argumentos)
     assert salida.value.code == 2
+    r = json.loads(capsys.readouterr().out)
+    assert texto in r["error"] and r["uso"].startswith("usage: atlas")
+
+
+def test_la_ayuda_no_dice_que_se_ordena_por_fuerza():
+    ayuda = cli.construir_parser().format_help()
+    assert "ordenados por fuerza" not in ayuda and "estadísticas COT" in ayuda

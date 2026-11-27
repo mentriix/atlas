@@ -34,7 +34,7 @@ from datetime import date, datetime, timedelta
 
 import numpy as np
 
-from .config import cargar_catalogo, cargar_reglas
+from .config import cargar_catalogo, cargar_reglas, referencia_reglas
 from .sesgo import NUEVA_YORK, calcular, cargar_datos
 
 DESGLOSES = ("resultado", "por_fuerza", "por_grupo", "por_activo", "por_composicion", "por_estadisticas_cot")
@@ -180,7 +180,7 @@ def probar(activos: list[str] | None = None, desde: str | None = None, hasta: st
 
     return {
         "desde": str(inicio), "hasta": str(fin), "paso_dias": paso, "activos": len(lista) - len(sin_datos),
-        "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
+        "reglas": referencia_reglas(reglas),
         **total.resumir(),
         "periodos": {nombre: {"desde": str(periodos[nombre][0]), "hasta": str(periodos[nombre][1]),
                               **acumulador.resumir()} for nombre, acumulador in por_periodo.items()},

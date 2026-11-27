@@ -39,6 +39,8 @@ class Serie:
     proveedor: str
     simbolo: str
     invertir: bool = False
+    retraso_dias: int = 0      # días que tarda el proveedor en publicar un dato (FRED): con una fecha
+                               # de corte C solo se dan por conocidas las barras anteriores a C - retraso
 
     @property
     def clave(self) -> str:
@@ -118,7 +120,8 @@ def _normalizar_nombre(nombre: str) -> str:
 def _serie(d: dict | None) -> Serie | None:
     if not d:
         return None
-    return Serie(str(d["proveedor"]), str(d["simbolo"]), bool(d.get("invertir", False)))
+    return Serie(str(d["proveedor"]), str(d["simbolo"]), bool(d.get("invertir", False)),
+                 int(d.get("retraso_dias", 0)))
 
 
 @lru_cache(maxsize=4)
@@ -163,6 +166,14 @@ def cargar_reglas(ruta: str | None = None) -> dict:
     validar_reglas(reglas)
     reglas["_sha256"] = huella_reglas(contenido)
     return reglas
+
+
+def referencia_reglas(reglas: dict) -> dict:
+    """Lo que toda salida JSON dice de las reglas usadas: versión, huella, si están registradas
+    en el historial y la huella del catálogo (que también cambia resultados)."""
+    version, sha = reglas.get("version"), reglas.get("_sha256")
+    return {"version": version, "sha256": sha, "estado": estado_version_reglas(str(version), str(sha)),
+            "catalogo_sha256": huella_reglas(RUTA_CATALOGO.read_bytes())}
 
 
 def huella_reglas(contenido: bytes) -> str:
@@ -341,8 +352,8 @@ def validar_reglas(reglas: dict) -> None:
         numero(ruta, 0, entero=True)
     for nombre in ("cot", "cot_refuerzo", "valoracion", "estacionalidad"):
         numero(f"sesgo.pesos.{nombre}", 0)
-    if not lista("sesgo.anclas", permitidos=("cot", "valoracion")):
-        raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo.anclas` no puede estar vacía (al menos `cot`)")
+    if "cot" not in lista("sesgo.anclas", permitidos=("cot", "valoracion")):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo.anclas` debe incluir `cot` (puede añadirse `valoracion`)")
     lista("sesgo.solo_alcista")
     numero("sesgo.minimo_para_sesgo", 0)
     f = [numero(f"sesgo.fuerza.{n}", 0) for n in ("debil", "moderado", "fuerte")]

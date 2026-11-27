@@ -7,9 +7,12 @@
   valor >= sobrevalorado (+75)  -> caro (bajista)
 
 Referencia INVERTIDA (`invertir: true`): se compara con el inverso de la referencia, es decir,
-diferencia = ROC(n) del activo + ROC(n) de la referencia. Sirve para un tipo de interés: el
-tipo sube cuando el bono baja, así que «barato frente al tipo invertido» significa lo mismo
-que «barato frente al bono» y las dos referencias no se anulan entre sí.
+diferencia = ROC(n) del activo + ROC(n) de la referencia. Es una APROXIMACIÓN del inverso (el ROC
+de 1/x es -ROC/(1+ROC), casi -ROC cuando el ROC es pequeño). Sirve para un tipo de interés: el
+tipo sube cuando el bono baja, así que «barato frente al tipo invertido» va en el mismo sentido
+que «barato frente al bono» y las dos referencias no se anulan entre sí. Limitación: el ROC de
+un tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo
+el movimiento del tipo.
 
 Las barras son las sesiones que tienen dato en las DOS series (nunca se rellena una sesión
 que falta). Si la referencia va más de `desfase_max_dias` por detrás del activo, o no hay
@@ -17,7 +20,7 @@ barras suficientes, el componente es "sin_datos" y no vota.
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -93,7 +96,8 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
                                             "vota": False}
             continue
         datos = ref.get("datos")
-        comp = valor_relativo(activo, None if datos is None else datos[datos["fecha"] < corte], reglas_val,
+        visto = corte - timedelta(days=int(ref.get("retraso_dias", 0)))     # el proveedor publica con retraso
+        comp = valor_relativo(activo, None if datos is None else datos[datos["fecha"] < visto], reglas_val,
                               invertir=bool(regla.get("invertir", False)))
         if regla.get("invertir"):
             comp["invertida"] = True

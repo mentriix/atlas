@@ -12,6 +12,9 @@
 #   referencia (opcional) serie de cierres sin saltos de roll (contado / índice de contado).
 #              Si existe, se usa para estacionalidad y para medir los casos por extremo.
 #              `invertir: true` = la serie se pasa a 1/x para que vaya en el sentido del futuro.
+#              `retraso_dias: N` = el proveedor publica el dato N días después (los tipos de cambio
+#              de la Reserva Federal salen los lunes con toda la semana anterior: hasta 7 días).
+#              Con una fecha de corte solo se dan por conocidas las barras anteriores a corte - N.
 #   alias              otros nombres aceptados, en el MISMO sentido que el futuro
 #   alias_invertidos   nombres de pares que van AL REVÉS que el futuro (USDJPY frente al futuro JPY);
 #                      al pedirlos, el sesgo final se da ya invertido para ese par
@@ -38,7 +41,8 @@ referencias_valoracion:
   DXY:    {nombre: "Índice dólar (DXY)",        serie: {proveedor: yahoo, simbolo: "DX-Y.NYB"}, activo_propio: DXY}
   ORO:    {nombre: "Oro (GC)",                  serie: {proveedor: yahoo, simbolo: "GC=F"},     activo_propio: GC}
   BONOS:  {nombre: "Bono EE. UU. 30 años (ZB)", serie: {proveedor: yahoo, simbolo: "ZB=F"},     activo_propio: ZB}
-  TIPOS:  {nombre: "Tipo EE. UU. 10 años (FRED DGS10)", serie: {proveedor: fred, simbolo: "DGS10"}}
+  # FRED publica el tipo de un día al día siguiente: retraso de 1 día para no usarlo antes de tiempo.
+  TIPOS:  {nombre: "Tipo EE. UU. 10 años (FRED DGS10)", serie: {proveedor: fred, simbolo: "DGS10", retraso_dias: 1}}
 
 activos:
   # ------------------------------------------------------------------ divisas
@@ -48,7 +52,7 @@ activos:
     mercado: CME
     cftc: "099741"
     precio: {proveedor: yahoo, simbolo: "6E=F"}
-    referencia: {proveedor: fred, simbolo: DEXUSEU}
+    referencia: {proveedor: fred, simbolo: DEXUSEU, retraso_dias: 7}
     alias: [EURUSD, 6E, EUR/USD]
   - id: GBP
     nombre: Libra esterlina
@@ -56,7 +60,7 @@ activos:
     mercado: CME
     cftc: "096742"
     precio: {proveedor: yahoo, simbolo: "6B=F"}
-    referencia: {proveedor: fred, simbolo: DEXUSUK}
+    referencia: {proveedor: fred, simbolo: DEXUSUK, retraso_dias: 7}
     alias: [GBPUSD, 6B, GBP/USD]
   - id: JPY
     nombre: Yen japonés
@@ -64,7 +68,7 @@ activos:
     mercado: CME
     cftc: "097741"
     precio: {proveedor: yahoo, simbolo: "6J=F"}
-    referencia: {proveedor: fred, simbolo: DEXJPUS, invertir: true}
+    referencia: {proveedor: fred, simbolo: DEXJPUS, invertir: true, retraso_dias: 7}
     alias: [6J, JPYUSD]
     alias_invertidos: [USDJPY, USD/JPY]
   - id: AUD
@@ -73,7 +77,7 @@ activos:
     mercado: CME
     cftc: "232741"
     precio: {proveedor: yahoo, simbolo: "6A=F"}
-    referencia: {proveedor: fred, simbolo: DEXUSAL}
+    referencia: {proveedor: fred, simbolo: DEXUSAL, retraso_dias: 7}
     alias: [AUDUSD, 6A, AUD/USD]
   - id: NZD
     nombre: Dólar neozelandés
@@ -81,7 +85,7 @@ activos:
     mercado: CME
     cftc: "112741"
     precio: {proveedor: yahoo, simbolo: "6N=F"}
-    referencia: {proveedor: fred, simbolo: DEXUSNZ}
+    referencia: {proveedor: fred, simbolo: DEXUSNZ, retraso_dias: 7}
     alias: [NZDUSD, 6N, NZD/USD]
   - id: CAD
     nombre: Dólar canadiense
@@ -89,7 +93,7 @@ activos:
     mercado: CME
     cftc: "090741"
     precio: {proveedor: yahoo, simbolo: "6C=F"}
-    referencia: {proveedor: fred, simbolo: DEXCAUS, invertir: true}
+    referencia: {proveedor: fred, simbolo: DEXCAUS, invertir: true, retraso_dias: 7}
     alias: [6C, CADUSD]
     alias_invertidos: [USDCAD, USD/CAD]
   - id: CHF
@@ -98,7 +102,7 @@ activos:
     mercado: CME
     cftc: "092741"
     precio: {proveedor: yahoo, simbolo: "6S=F"}
-    referencia: {proveedor: fred, simbolo: DEXSZUS, invertir: true}
+    referencia: {proveedor: fred, simbolo: DEXSZUS, invertir: true, retraso_dias: 7}
     alias: [6S, CHFUSD]
     alias_invertidos: [USDCHF, USD/CHF]
   - id: MXN
@@ -107,7 +111,7 @@ activos:
     mercado: CME
     cftc: "095741"
     precio: {proveedor: yahoo, simbolo: "6M=F"}
-    referencia: {proveedor: fred, simbolo: DEXMXUS, invertir: true}
+    referencia: {proveedor: fred, simbolo: DEXMXUS, invertir: true, retraso_dias: 7}
     alias: [6M, MXNUSD]
     alias_invertidos: [USDMXN, USD/MXN]
   - id: DXY

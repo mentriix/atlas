@@ -348,3 +348,70 @@ def test_proveedores_de_la_variable_de_entorno(cache, proveedores_limpios, tmp_p
     precios._complementos_cargados = False
     assert precios.actualizar(Serie("mio", "ZC"))["barras"] == 30
     assert precios.cargar(Serie("mio", "ZC")).cierre.iloc[-1] == 50.5
+
+
+# ---------------------------------------------------------------- revisión de la versión 2
+def test_un_proveedor_externo_pasa_por_las_mismas_reglas_de_limpieza(cache, proveedores_limpios):
+    """Barra de hoy, cierre negativo, filas desordenadas, duplicado y fechas como Timestamp: nada de
+    eso se guarda, y `desde`/`hasta` son la primera y la última fecha reales."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    hoy = datetime.now(ZoneInfo("America/New_York")).date()
+    fechas = [hoy - timedelta(days=d) for d in (3, 9, 6, 0, 6, 12)]          # desordenadas, hoy y un duplicado
+    crudo = pd.DataFrame({"fecha": pd.to_datetime(fechas), "apertura": 50.0, "maximo": 51.0, "minimo": 49.0,
+                          "cierre": [50.5, 50.1, -3.0, 50.9, 50.3, 50.0]})
+    precios.registrar_proveedor("sucio", lambda simbolo: (crudo.copy(), {}), tipo_serie="futuro_retroajustado")
+    r = precios.actualizar(Serie("sucio", "X"))
+    assert r["estado"] == "ok" and r["barras"] == 4
+    assert r["desde"] == str(hoy - timedelta(days=12)) and r["hasta"] == str(hoy - timedelta(days=3))
+    leida = precios.cargar(Serie("sucio", "X"))
+    assert list(leida.fecha) == sorted(leida.fecha) and not leida.fecha.duplicated().any()
+    assert hoy not in set(leida.fecha) and (leida.cierre > 0).all()
+    assert leida[leida.fecha == hoy - timedelta(days=6)].cierre.iloc[0] == 50.3   # del duplicado queda el válido
+
+
+def test_un_proveedor_externo_puede_dar_solo_cierres(cache, proveedores_limpios):
+    df = pd.DataFrame({"fecha": [d.date() for d in pd.bdate_range("2026-01-05", periods=20)], "cierre": 10.0})
+    precios.registrar_proveedor("solo_cierre", lambda simbolo: (df.copy(), None), tipo_serie="contado")
+    assert precios.actualizar(Serie("solo_cierre", "X"))["barras"] == 20
+    leida = precios.cargar(Serie("solo_cierre", "X"))
+    assert leida.maximo.isna().all() and (leida.cierre == 10.0).all()
+    precios.registrar_proveedor("roto", lambda simbolo: (pd.DataFrame({"dia": [1]}), {}))
+    assert "columnas fecha y cierre" in precios.actualizar(Serie("roto", "X"))["detalle"]
+
+
+def test_aviso_si_el_proveedor_trae_cierres_no_positivos(cache):
+    """Una serie retroajustada por DIFERENCIA puede tener precios negativos: se descartan y se dice."""
+    carpeta = cache / "importados"
+    carpeta.mkdir()
+    lineas = ["fecha,cierre"] + [f"2026-01-{d:02d},{-5 if d < 8 else 40}" for d in range(5, 25)]
+    (carpeta / "DIF.csv").write_text("\n".join(lineas), encoding="utf-8")
+    r = precios.actualizar(Serie("csv", "DIF"))
+    assert r["estado"] == "ok" and r["barras"] == 17 and "3 barras descartadas" in r["aviso"]
+
+
+def test_los_proveedores_de_la_variable_de_entorno_se_cargan_bien_con_varios_hilos(cache, proveedores_limpios,
+                                                                                    tmp_path, monkeypatch):
+    """`atlas actualizar` usa 4 hilos: un módulo que tarda en importarse no puede dejar a los demás
+    hilos sin proveedor."""
+    from concurrent.futures import ThreadPoolExecutor
+    (tmp_path / "proveedor_lento_atlas.py").write_text(
+        "import time\nimport pandas as pd\nfrom atlas.datos import precios\ntime.sleep(0.4)\n"
+        "def descargar(simbolo):\n"
+        "    fechas = [d.date() for d in pd.bdate_range('2026-01-05', periods=30)]\n"
+        "    return pd.DataFrame({'fecha': fechas, 'cierre': 50.5}), {}\n"
+        "precios.registrar_proveedor('lento', descargar, tipo_serie='contado')\n", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setenv("ATLAS_PROVEEDORES", "proveedor_lento_atlas")
+    precios._complementos_cargados = False
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        resultados = list(ex.map(precios.actualizar, [Serie("lento", f"S{i}") for i in range(4)]))
+    assert [r["estado"] for r in resultados] == ["ok"] * 4
+
+
+def test_modulo_de_proveedores_inexistente_da_error_claro(cache, proveedores_limpios, monkeypatch):
+    monkeypatch.setenv("ATLAS_PROVEEDORES", "no_existe_este_modulo_atlas")
+    precios._complementos_cargados = False
+    for _ in range(2):                                   # el error se repite en cada serie, no solo en la primera
+        r = precios.actualizar(Serie("yahoo", "GC=F"))
+        assert r["estado"] == "error" and "ATLAS_PROVEEDORES" in r["detalle"] and "no_existe_este_modulo_atlas" in r["detalle"]

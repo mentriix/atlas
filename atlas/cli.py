@@ -21,7 +21,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 
-from .config import ActivoDesconocido, ReglasNoValidas, cargar_catalogo, cargar_reglas
+from .config import ActivoDesconocido, ReglasNoValidas, cargar_catalogo, cargar_reglas, referencia_reglas
 
 GRUPOS = ("divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto")
 NIVELES_FUERZA = ("debil", "moderado", "fuerte")
@@ -42,8 +42,7 @@ def _imprimir(obj, ascii_: bool | None = None, compacto: bool = False) -> None:
         ascii_ = not sys.stdout.isatty()
     if isinstance(obj, dict) and "reglas" not in obj:
         try:
-            reglas = cargar_reglas()
-            obj = {**obj, "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")}}
+            obj = {**obj, "reglas": referencia_reglas(cargar_reglas())}
         except Exception:                       # reglas ilegibles: el propio error ya lo dice
             pass
     formato = {"separators": (",", ":")} if compacto else {"indent": 2}
@@ -153,10 +152,11 @@ def cmd_escanear(args) -> int:
         minimo = NIVELES_FUERZA.index(args.minimo_fuerza)
         filas = [f for f in filas if f["fuerza"] in NIVELES_FUERZA and NIVELES_FUERZA.index(f["fuerza"]) >= minimo]
     salida = {"fecha_corte": str(corte),
-              "reglas": {"version": reglas.get("version"), "sha256": reglas.get("_sha256")},
+              "reglas": referencia_reglas(reglas),
               "con_sesgo": sum(f["sesgo"] != "NEUTRAL" for f in filas), "total": len(filas),
               "analizados": analizados, "filtros": filtros,
-              "orden": "con sesgo primero; dentro, por estadísticas COT válidas (no por fuerza)",
+              "orden": "con sesgo primero; dentro, por estadísticas COT válidas (no por fuerza). Es un orden "
+                       "de lectura, no de fiabilidad: el backtest no respalda ninguna clasificación",
               "activos": filas, "errores": errores}
     if cache_vacia:
         salida["aviso"] = "La caché de datos está vacía: ejecuta `atlas actualizar`."
@@ -221,9 +221,17 @@ def cmd_probar(args) -> int:
     return 0
 
 
+class _Parser(argparse.ArgumentParser):
+    """Los errores de argumentos también salen como JSON (código 2), no como texto de uso."""
+
+    def error(self, message):
+        _imprimir({"error": message, "uso": self.format_usage().strip()})
+        raise SystemExit(2)
+
+
 def construir_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="atlas", description="ATLAS: sesgo (Paso 1) con COT, estacionalidad y valoración.")
-    sub = p.add_subparsers(dest="comando", required=True)
+    p = _Parser(prog="atlas", description="ATLAS: sesgo (Paso 1) con COT, estacionalidad y valoración.")
+    sub = p.add_subparsers(dest="comando", required=True, parser_class=_Parser)
 
     a = sub.add_parser("actualizar", help="descarga/actualiza COT y precios (caché local en parquet)")
     a.add_argument("activos", nargs="*", help="ids o alias (por defecto, todo el catálogo)")
@@ -236,7 +244,8 @@ def construir_parser() -> argparse.ArgumentParser:
                    help="salida mínima en una línea (< 1 KB): sesgo, fuerza, factores, avisos y fechas de los datos")
     a.set_defaults(func=cmd_sesgo)
 
-    a = sub.add_parser("escanear", help="todos los activos, ordenados por fuerza del sesgo")
+    a = sub.add_parser("escanear", help="todos los activos: primero los que tienen sesgo y, dentro, "
+                                        "por estadísticas COT válidas")
     a.add_argument("--fecha", help="AAAA-MM-DD")
     a.add_argument("--grupo", help=" | ".join(GRUPOS))
     a.add_argument("--solo-con-cot", action="store_true", dest="solo_con_cot",

@@ -46,6 +46,7 @@ from __future__ import annotations
 import importlib
 import io
 import os
+import threading
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Callable
@@ -167,37 +168,61 @@ class Proveedor:
     descargar: Callable[[str], tuple[pd.DataFrame, dict]]
     tipo_serie: str | None = None      # contado | futuro | futuro_retroajustado | None (lo dice info["tipo"])
     descripcion: str = ""
+    ya_limpio: bool = False            # solo los incluidos: ya aplican `_limpiar` con la zona de su bolsa
 
 
 TIPOS_DE_SERIE = ("contado", "futuro", "futuro_retroajustado")
 PROVEEDORES: dict[str, Proveedor] = {}
 _complementos_cargados = False
+_cerrojo_complementos = threading.Lock()
 
 
 def registrar_proveedor(nombre: str, descargar: Callable, tipo_serie: str | None = None,
-                        descripcion: str = "") -> None:
-    """Da de alta (o sustituye) un proveedor de precios. Ver la cabecera del módulo."""
+                        descripcion: str = "", ya_limpio: bool = False) -> None:
+    """Da de alta (o sustituye) un proveedor de precios. Ver la cabecera del módulo.
+
+    Lo que entregue pasa por las mismas reglas de honestidad que los proveedores incluidos
+    (`_limpiar`): sin barra del día en curso, sin cierres no positivos, sin duplicados, ordenado.
+    """
     if tipo_serie is not None and tipo_serie not in TIPOS_DE_SERIE:
         raise ValueError(f"tipo_serie debe ser uno de {TIPOS_DE_SERIE} o None")
-    PROVEEDORES[nombre] = Proveedor(nombre, descargar, tipo_serie, descripcion)
+    PROVEEDORES[nombre] = Proveedor(nombre, descargar, tipo_serie, descripcion, ya_limpio)
 
 
-registrar_proveedor("yahoo", descargar_yahoo, None, "Yahoo Finance (futuro continuo sin ajustar, índices, cripto)")
-registrar_proveedor("fred", descargar_fred, "contado", "FRED, Reserva Federal (solo cierres)")
+registrar_proveedor("yahoo", descargar_yahoo, None, "Yahoo Finance (futuro continuo sin ajustar, índices, cripto)",
+                    ya_limpio=True)
+registrar_proveedor("fred", descargar_fred, "contado", "FRED, Reserva Federal (solo cierres)", ya_limpio=True)
 registrar_proveedor("csv", descargar_csv, "futuro_retroajustado",
-                    "Archivo propio en <ATLAS_DATA_DIR>/importados (serie ya retroajustada por ratio)")
+                    "Archivo propio en <ATLAS_DATA_DIR>/importados (serie ya retroajustada por ratio)", ya_limpio=True)
 
 
 def proveedor(nombre: str) -> Proveedor:
     """Proveedor por nombre; la primera vez carga los módulos de ATLAS_PROVEEDORES."""
     global _complementos_cargados
-    if not _complementos_cargados:
-        _complementos_cargados = True
-        for modulo in filter(None, (m.strip() for m in os.environ.get("ATLAS_PROVEEDORES", "").split(","))):
-            importlib.import_module(modulo)
+    with _cerrojo_complementos:                 # `atlas actualizar` descarga con varios hilos
+        if not _complementos_cargados:
+            for modulo in filter(None, (m.strip() for m in os.environ.get("ATLAS_PROVEEDORES", "").split(","))):
+                try:
+                    importlib.import_module(modulo)
+                except Exception as exc:
+                    raise ErrorPrecios(f"no se pudo cargar el módulo de proveedores {modulo!r} "
+                                       f"(ATLAS_PROVEEDORES): {type(exc).__name__}: {exc}") from None
+            _complementos_cargados = True
     if nombre not in PROVEEDORES:
         raise ErrorPrecios(f"proveedor de precios desconocido: {nombre!r} (disponibles: {sorted(PROVEEDORES)})")
     return PROVEEDORES[nombre]
+
+
+def _normalizar_externo(df: pd.DataFrame, info: dict) -> tuple[pd.DataFrame, dict]:
+    """Deja lo que entrega un proveedor externo en el formato y con las garantías de los incluidos."""
+    if df is None or "fecha" not in df.columns or "cierre" not in df.columns:
+        raise ErrorPrecios("el proveedor debe devolver al menos las columnas fecha y cierre")
+    limpio = pd.DataFrame({"fecha": pd.to_datetime(df["fecha"]).dt.date})
+    for col in COLUMNAS[1:]:
+        limpio[col] = pd.to_numeric(df[col], errors="coerce").to_numpy() if col in df.columns else np.nan
+    zona = ZoneInfo(info.get("zona_horaria") or "America/New_York")
+    info.setdefault("zona_horaria", str(zona))
+    return _limpiar(limpio, datetime.now(zona).date(), info)
 
 
 def _tipo_de_serie(prov: Proveedor, info: dict) -> str:
@@ -216,6 +241,8 @@ def actualizar(serie: Serie) -> dict:
     try:
         prov = proveedor(serie.proveedor)
         df, info = prov.descargar(serie.simbolo)
+        if not prov.ya_limpio:                  # proveedor externo: mismas reglas de honestidad de datos
+            df, info = _normalizar_externo(df, dict(info or {}))
         df = df[COLUMNAS]
         info = {**info, "desde": str(df["fecha"].iloc[0]), "hasta": str(df["fecha"].iloc[-1])}
         if previo.get("desde") and previo.get("filas"):
@@ -227,7 +254,12 @@ def actualizar(serie: Serie) -> dict:
     except Exception as exc:
         return {"estado": "error_se_conserva_cache" if previo else "error",
                 "detalle": f"{type(exc).__name__}: {exc}"[:200], "hasta": previo.get("hasta")}
-    return {"estado": "ok", "barras": int(len(df)), "desde": info["desde"], "hasta": info["hasta"]}
+    salida = {"estado": "ok", "barras": int(len(df)), "desde": info["desde"], "hasta": info["hasta"]}
+    if info.get("descartadas_sin_cierre_valido"):
+        # una serie retroajustada por DIFERENCIA puede tener precios <= 0: se descartan y se avisa
+        salida["aviso"] = (f"{info['descartadas_sin_cierre_valido']} barras descartadas por cierre nulo o no "
+                           f"positivo")
+    return salida
 
 
 def cargar(serie: Serie, catalogo: Catalogo | None = None, corte: date | None = None,
