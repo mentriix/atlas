@@ -18,6 +18,7 @@ Documentos:
 
 - [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y el backtest por periodos (ajuste y validación).
 - [docs/RUTINA_DIARIA.md](docs/RUTINA_DIARIA.md): la tarea diaria (`actualizar` + `estado` + `escanear`) y las semanas con festivo.
+- [docs/FUTUROS_RETROAJUSTADOS.md](docs/FUTUROS_RETROAJUSTADOS.md): futuros retroajustados de pago. **No conectados todavía**; qué falta y qué está preparado.
 - [docs/INFORME_FINAL.md](docs/INFORME_FINAL.md): informe de la primera versión (qué está verificado y con qué prueba, limitaciones de los datos).
 
 > **Aviso sobre el backtest.** Fuera de muestra (2020-2026) el sesgo no muestra ventaja frente a la tasa base, y el bajista acierta menos. ATLAS sirve como filtro de contexto, no como señal de entrada. Detalle en el informe de cambios.
@@ -370,6 +371,8 @@ Los futuros gratuitos de Yahoo solo tienen ajuste de roll parcial. Para usar una
 
 `atlas actualizar CL` la importa. La serie debe venir ya retroajustada **por ratio** (precios siempre positivos).
 
+Casi todos los proveedores (Norgate entre ellos) retroajustan **por diferencia**, que no conserva los porcentajes. En ese caso exporta dos archivos, `CL_retro.sin_ajustar.csv` y `CL_retro.por_diferencia.csv`, y ATLAS calcula con los dos el ajuste por ratio exacto (`atlas/datos/retroajuste.py`).
+
 **B) Programando.** Escribe un módulo que registre el proveedor y declara su nombre en `ATLAS_PROVEEDORES`:
 
 ```python
@@ -386,6 +389,8 @@ precios.registrar_proveedor("databento", descargar, tipo_serie="futuro_retroajus
 ```yaml
     precio: {proveedor: databento, simbolo: CL.c.0}
 ```
+
+Para Norgate ya hay un módulo, `atlas.datos.norgate` (`ATLAS_PROVEEDORES=atlas.datos.norgate` y `precio: {proveedor: norgate, simbolo: CL}`): pide el continuo sin ajustar y el ajustado por diferencia y los convierte a ratio. **Está sin probar contra Norgate real** (no había suscripción al escribirlo). Estado, requisitos y pasos: [docs/FUTUROS_RETROAJUSTADOS.md](docs/FUTUROS_RETROAJUSTADOS.md).
 
 Cada proveedor declara qué entrega: `contado`, `futuro` (continuo sin ajustar: ATLAS le aplica su ajuste parcial, cuyas ventanas están calibradas para los continuos de Yahoo) o `futuro_retroajustado` (ATLAS no lo toca y lo declara en `calidad_*`; desaparece el aviso de ajuste parcial).
 

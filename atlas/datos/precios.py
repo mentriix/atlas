@@ -6,6 +6,9 @@ CÓMO ENCHUFAR OTRO PROVEEDOR (Databento, Norgate...) sin tocar el resto del mot
      columnas fecha, apertura, maximo, minimo, cierre (o date, open, high, low, close) y en
      catalogo.yaml pon `precio: {proveedor: csv, simbolo: <SIMBOLO>}`. `atlas actualizar` la
      importa. La serie debe venir YA retroajustada por ratio (precios siempre positivos).
+     Si tu proveedor ajusta por diferencia (lo habitual), exporta dos archivos,
+     `<SIMBOLO>.sin_ajustar.csv` y `<SIMBOLO>.por_diferencia.csv`, y ATLAS calcula el ajuste
+     por ratio con los dos (retroajuste.py).
   B) Programando: escribe un módulo que llame a `registrar_proveedor(...)` y declara su nombre
      en la variable de entorno ATLAS_PROVEEDORES (varios separados por comas). Ejemplo:
 
@@ -144,11 +147,7 @@ ALIAS_COLUMNAS = {"date": "fecha", "open": "apertura", "high": "maximo", "low": 
                   "settle": "cierre", "settlement": "cierre"}
 
 
-def descargar_csv(simbolo: str) -> tuple[pd.DataFrame, dict]:
-    """Serie propia en <ATLAS_DATA_DIR>/importados/<simbolo>.csv (ver la cabecera del módulo)."""
-    ruta = dir_datos() / "importados" / f"{simbolo}.csv"
-    if not ruta.exists():
-        raise ErrorPrecios(f"no existe {ruta}: exporta ahí la serie de {simbolo}")
+def _leer_csv(ruta) -> pd.DataFrame:
     crudo = pd.read_csv(ruta)
     crudo.columns = [ALIAS_COLUMNAS.get(str(c).strip().lower(), str(c).strip().lower()) for c in crudo.columns]
     if "fecha" not in crudo.columns or "cierre" not in crudo.columns:
@@ -156,8 +155,33 @@ def descargar_csv(simbolo: str) -> tuple[pd.DataFrame, dict]:
     df = pd.DataFrame({"fecha": pd.to_datetime(crudo["fecha"]).dt.date})
     for col in COLUMNAS[1:]:
         df[col] = pd.to_numeric(crudo[col], errors="coerce") if col in crudo.columns else np.nan
+    return df
+
+
+def descargar_csv(simbolo: str) -> tuple[pd.DataFrame, dict]:
+    """Serie propia en <ATLAS_DATA_DIR>/importados (ver la cabecera del módulo).
+
+    - `<simbolo>.csv`: serie ya retroajustada por ratio.
+    - o bien la pareja `<simbolo>.sin_ajustar.csv` + `<simbolo>.por_diferencia.csv` (lo que suelen
+      exportar los proveedores): ATLAS calcula con las dos el ajuste por ratio (retroajuste.py).
+    """
+    carpeta = dir_datos() / "importados"
+    ruta = carpeta / f"{simbolo}.csv"
     hoy = datetime.now(ZoneInfo("America/New_York")).date()
-    return _limpiar(df, hoy, {"zona_horaria": "America/New_York", "archivo": ruta.name})
+    if ruta.exists():
+        return _limpiar(_leer_csv(ruta), hoy, {"zona_horaria": "America/New_York", "archivo": ruta.name})
+    pareja = [carpeta / f"{simbolo}.sin_ajustar.csv", carpeta / f"{simbolo}.por_diferencia.csv"]
+    if all(r.exists() for r in pareja):
+        from .retroajuste import ErrorRetroajuste, ratio_desde_diferencia
+        try:
+            df, cambios = ratio_desde_diferencia(_leer_csv(pareja[0]), _leer_csv(pareja[1]))
+        except ErrorRetroajuste as exc:
+            raise ErrorPrecios(f"{simbolo}: {exc}") from None
+        return _limpiar(df, hoy, {"zona_horaria": "America/New_York", "archivo": " + ".join(r.name for r in pareja),
+                                  "nota": "retroajustado por ratio a partir de la serie sin ajustar y de la "
+                                          "ajustada por diferencia", "cambios_de_contrato": len(cambios)})
+    raise ErrorPrecios(f"no existe {ruta} (ni la pareja {pareja[0].name} + {pareja[1].name}): "
+                       f"exporta ahí la serie de {simbolo}")
 
 
 @dataclass(frozen=True)

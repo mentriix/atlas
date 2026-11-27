@@ -126,3 +126,16 @@ def test_el_ejemplo_de_accion_de_gracias_de_la_rutina_diaria_es_lo_que_dice_atla
     assert "`cot.proximo_informe.se_publica` = 2026-11-30" in RUTINA
     despues = proximo_informe(datetime(2026, 11, 30, 21, 0, tzinfo=timezone.utc))      # lunes, ya publicado
     assert despues["informe"] == "2026-12-01"
+
+
+def test_el_documento_de_futuros_retroajustados_dice_que_no_esta_conectado():
+    """Punto 5 de la tercera ronda: sin acceso a Norgate ni a Databento no se pudo conectar ni
+    repetir el backtest. La documentación no puede dar a entender otra cosa."""
+    doc = (RAIZ / "docs" / "FUTUROS_RETROAJUSTADOS.md").read_text(encoding="utf-8")
+    assert "## Estado: NO CONECTADO" in doc and "el backtest NO se ha repetido" in doc
+    assert "Sin probar contra Norgate real" in doc
+    assert "docs/FUTUROS_RETROAJUSTADOS.md" in README and "sin probar contra Norgate real" in README
+    assert "SIN PROBAR CONTRA NORGATE REAL" in (RAIZ / "atlas" / "datos" / "norgate.py").read_text(encoding="utf-8")
+    # el catálogo sigue usando Yahoo para energía y granos: nada apunta a un proveedor sin conectar
+    from atlas.config import cargar_catalogo
+    assert {s.proveedor for s in cargar_catalogo().series()} <= {"yahoo", "fred"}
