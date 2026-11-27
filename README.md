@@ -10,6 +10,8 @@ Combina tres cosas:
 
 El resultado es **ALCISTA**, **BAJISTA** o **NEUTRAL** (neutral = ese activo no se opera), con una etiqueta de fuerza y la lista de evidencias. **Solo el COT puede sostener un sesgo**: sin una estadística COT válida y vigente el resultado es NEUTRAL.
 
+**El sesgo BAJISTA está desactivado en las reglas** (`sesgo.bajista.permitido: false`): no superó la tasa base en el periodo de ajuste 2012-2019. Lo que habría sido bajista sale NEUTRAL con `motivo_neutral: sesgo_bajista_desactivado` y `sesgo_sin_restriccion: BAJISTA`, con sus evidencias a la vista. La restricción se aplica a la dirección del futuro: un par que va al revés que su futuro (USDJPY, USDCAD, USDCHF…) puede salir BAJISTA (futuro alcista) pero no ALCISTA.
+
 ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa datos: si falta algo o está atrasado, el factor aparece como `sin_datos` y no vota.
 
 Documentos:
@@ -232,6 +234,7 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 | 27 | Estacionalidad en contra (`estacionalidad_puede_restar`) | Resta 1 y puede dejar el sesgo en NEUTRAL | `false`: solo suma cuando va a favor |
 | 28 | COT contra valoración (`cot_contra_valoracion_neutral`) | NEUTRAL aunque el COT sume más | `false`: la valoración contraria solo resta |
 | 29 | Mínimo para dar sesgo y niveles (`minimo_para_sesgo`, `fuerza`) | 2 puntos; débil 2, moderado 3, fuerte 4 | Otros umbrales (el backtest no respalda la escala actual) |
+| 29b | Sesgo bajista (`sesgo.bajista`) | **Desactivado** (`permitido: false`): un sesgo bajista sobre el futuro queda NEUTRAL (motivo «sesgo_bajista_desactivado»). En el periodo de ajuste 2012-2019 no superó la tasa base con ningún umbral de puntos (2+: −0,8 ± 2,4; 3+: +1,8 ± 4,6; 4+: +6,0 ± 12,1 con 16 señales). En los pares que van al revés que su futuro (USDJPY, USDCAD, USDCHF…) lo desactivado es el sesgo alcista del par | `permitido: true` con `minimo_para_sesgo` 4 (no validado: 16 señales); permitirlo sin más (2) |
 | 30 | Frescura (`frescura`) | Precios con más de 10 días de retraso, o un informe COT publicado que falta: el factor no vota | Otros márgenes |
 
 ### Datos y backtest
@@ -261,8 +264,8 @@ Las dos decisiones con más efecto en los resultados son la **2** (no renovar la
 | `sesgo` | `ALCISTA`, `BAJISTA` o `NEUTRAL`. |
 | `fuerza` | `fuerte`, `moderado` o `debil` (vacío si es neutral). Etiqueta descriptiva. |
 | `puntuacion` | Suma de puntos de los factores (positiva = alcista para el nombre solicitado). |
-| `motivo_neutral` | Por qué es neutral: `sin_evidencia`, `sin_evidencia_cot`, `la_estacionalidad_nunca_decide_sola`, `puntuacion_insuficiente`, `cot_y_valoracion_se_contradicen`, `el_metodo_no_vende_indices_en_corto`. |
-| `sesgo_sin_restriccion` | Solo en índices, cuando el sesgo habría sido bajista y se dejó en neutral. |
+| `motivo_neutral` | Por qué es neutral: `sin_evidencia`, `sin_evidencia_cot`, `la_estacionalidad_nunca_decide_sola`, `puntuacion_insuficiente`, `cot_y_valoracion_se_contradicen`, `el_metodo_no_vende_indices_en_corto`, `sesgo_bajista_desactivado`, `bajista_exige_mas_evidencia`. |
+| `sesgo_sin_restriccion` | Solo cuando una restricción ha dejado el sesgo en neutral (el bajista está desactivado; los índices no se venden en corto): lo que habría salido sin ella. En un par invertido ya viene dado para el par. |
 | `factores` | Los factores que han votado, con su dirección y sus puntos. |
 | `evidencias_respecto_a` | Dirección respecto a la que se clasifican las evidencias (útil cuando el sesgo es neutral). `null` si no hay ninguna dirección clara. |
 | `evidencias_a_favor` / `evidencias_en_contra` | Evidencias que cuentan, cada una con `factor`, `direccion` y un `texto` legible. Las del COT van agrupadas por grupo y ventana, con sus horizontes. |

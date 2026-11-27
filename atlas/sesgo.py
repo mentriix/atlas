@@ -262,6 +262,10 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
     sin_restriccion = NOMBRE[signo]
     if signo < 0 and grupo in rs.get("solo_alcista", []):
         signo, motivo = 0, "el_metodo_no_vende_indices_en_corto"
+    elif signo < 0 and not rs["bajista"]["permitido"]:
+        signo, motivo = 0, "sesgo_bajista_desactivado"
+    elif signo < 0 and abs(puntuacion) < rs["bajista"]["minimo_para_sesgo"]:
+        signo, motivo = 0, "bajista_exige_mas_evidencia"
 
     fuerza = None
     if signo:
@@ -377,6 +381,8 @@ def _invertir_salida(salida: dict, solicitado: str, id_futuro: str) -> None:
     salida["puntuacion_del_futuro"] = salida["puntuacion"]
     salida["sesgo"] = CONTRARIO.get(salida["sesgo"], salida["sesgo"])
     salida["puntuacion"] = -salida["puntuacion"]
+    if "sesgo_sin_restriccion" in salida:
+        salida["sesgo_sin_restriccion"] = CONTRARIO.get(salida["sesgo_sin_restriccion"], salida["sesgo_sin_restriccion"])
     if salida.get("evidencias_respecto_a"):
         salida["evidencias_respecto_a"] = CONTRARIO[salida["evidencias_respecto_a"]]
     salida["factores"] = {n: {"direccion": CONTRARIO[f["direccion"]], "puntos": -f["puntos"]}

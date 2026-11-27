@@ -29,3 +29,7 @@ versiones:
   sha256: 0824caf01528ebac
   fecha: '2026-11-27'
   cambio: 'Valoración: inverso exacto del tipo (1/x) y un solo voto entre BONOS y TIPOS (grupos_de_voto)'
+- version: 2026-11-27-v8
+  sha256: 44f31ac92bce7eb7
+  fecha: '2026-11-27'
+  cambio: 'Sesgo BAJISTA desactivado (sesgo.bajista.permitido=false): en el periodo de ajuste 2012-2019 no supera la tasa base con ningun umbral de puntos. Horizontes de evaluacion del backtest fijos (backtest.horizontes_evaluacion)'

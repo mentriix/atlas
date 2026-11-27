@@ -26,7 +26,12 @@ Cómo leer cada celda
                      señales no son independientes (ver advertencias).
 
 Desgloses: por dirección (`resultado`), por fuerza, por grupo, por activo, por factores que
-votaron (`por_composicion`) y por número de estadísticas COT válidas (`por_estadisticas_cot`).
+votaron (`por_composicion`), por número de estadísticas COT válidas (`por_estadisticas_cot`) y
+tres cruces con la dirección: puntuación acumulada (`por_direccion_y_puntos`: «BAJISTA_3+» son
+los bajistas con 3 puntos o más), grupo y composición.
+
+Los horizontes de evaluación son los de `backtest.horizontes_evaluacion`, fijos e independientes
+de `casos.horizontes`, para poder comparar variantes de reglas con la misma vara de medir.
 """
 from __future__ import annotations
 
@@ -37,7 +42,8 @@ import numpy as np
 from .config import cargar_catalogo, cargar_reglas, referencia_reglas
 from .sesgo import NUEVA_YORK, calcular, cargar_datos
 
-DESGLOSES = ("resultado", "por_fuerza", "por_grupo", "por_activo", "por_composicion", "por_estadisticas_cot")
+DESGLOSES = ("resultado", "por_fuerza", "por_grupo", "por_activo", "por_composicion", "por_estadisticas_cot",
+             "por_direccion_y_puntos", "por_direccion_y_grupo", "por_direccion_y_composicion")
 
 
 def retorno_posterior(fechas: np.ndarray, px: np.ndarray, corte: date, dias: int,
@@ -94,9 +100,14 @@ class Acumulador:
         signo = 1 if r["sesgo"] == "ALCISTA" else -1
         self.fechas_con_senal.add(fecha)
         n_cot = sum(1 for c in r["cot"].get("casos", []) if c["cuenta"])
-        claves = {"resultado": (r["sesgo"], "TODOS"), "por_fuerza": (r["fuerza"],), "por_grupo": (grupo,),
+        d = r["sesgo"]
+        claves = {"resultado": (d, "TODOS"), "por_fuerza": (r["fuerza"],), "por_grupo": (grupo,),
                   "por_activo": (activo,), "por_composicion": (composicion(r),),
-                  "por_estadisticas_cot": (tramo_estadisticas(n_cot),)}
+                  "por_estadisticas_cot": (tramo_estadisticas(n_cot),),
+                  # puntuación ACUMULADA: «BAJISTA_3+» = bajistas con 3 puntos o más
+                  "por_direccion_y_puntos": tuple(f"{d}_{k}+" for k in range(2, abs(int(r["puntuacion"])) + 1)),
+                  "por_direccion_y_grupo": (f"{d}_{grupo}",),
+                  "por_direccion_y_composicion": (f"{d}_{composicion(r)}",)}
         for h, ret in retornos.items():
             if ret is None:
                 continue
@@ -150,7 +161,7 @@ def probar(activos: list[str] | None = None, desde: str | None = None, hasta: st
     paso = int(paso_dias or rb["paso_dias"])
     if paso < 1:
         raise ValueError("paso_dias debe ser mayor que 0")
-    horizontes = {h: int(d) for h, d in reglas["casos"]["horizontes"].items()}
+    horizontes = {h: int(d) for h, d in rb["horizontes_evaluacion"].items()}
     espera = int(reglas["casos"]["max_espera_entrada_dias"])
     tolerancia = int(reglas["casos"]["tolerancia_salida_dias"])
     lista = [cat.resolver(n)[0] for n in activos] if activos else list(cat.activos)

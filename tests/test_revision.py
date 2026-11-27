@@ -170,6 +170,9 @@ def test_reglas_por_defecto_son_validas():
     ("sesgo.anclas", [], "debe incluir `cot`"),
     ("sesgo.anclas", ["valoracion"], "debe incluir `cot`"),
     ("backtest.desde", "enero", "AAAA-MM-DD"),
+    ("backtest.horizontes_evaluacion", {"4s": 0}, "enteros positivos"),
+    ("sesgo.bajista", {"permitido": "no", "minimo_para_sesgo": 2}, "debe ser true o false"),
+    ("sesgo.bajista", {"permitido": True}, "falta la clave"),
     ("sesgo.estacionalidad_puede_restar", "false", "debe ser true o false"),
     ("sesgo.solo_alcista", ["indexes"], "solo admite"),
     ("cot.ventanas", {"6M": 26, "1A": "52"}, "semanas"),
@@ -548,6 +551,30 @@ def test_backtest_composicion_y_tramos():
     assert [tramo_estadisticas(n) for n in (1, 2, 3, 4, 6, 7, 15)] == ["1", "2-3", "2-3", "4-6", "4-6", "7_o_mas", "7_o_mas"]
 
 
+def test_backtest_desglose_por_direccion_y_puntos_es_acumulado():
+    """«BAJISTA_3+» contiene las señales bajistas con 3 puntos o más: sirve para ver qué pasaría
+    al exigirle más al sesgo bajista sin repetir el backtest."""
+    from atlas.backtest import Acumulador
+    ac = Acumulador()
+
+    def senal(sesgo, puntos, ret):
+        r = {"sesgo": sesgo, "fuerza": "debil", "puntuacion": puntos, "factores": {"cot": {"puntos": puntos}},
+             "cot": {"reforzado": False, "casos": [{"cuenta": True}]}}
+        ac.corte("X", {"4s": ret}, con_cot=True)
+        ac.senal(date(2015, 1, 5), "X", "metales", r, {"4s": ret})
+    senal("BAJISTA", -2, -0.01)
+    senal("BAJISTA", -3, 0.02)
+    senal("BAJISTA", -4, -0.03)
+    senal("ALCISTA", 5, 0.01)
+    d = ac.resumir()["por_direccion_y_puntos"]
+    assert {k: v["4s"]["senales"] for k, v in d.items()} == {
+        "BAJISTA_2+": 3, "BAJISTA_3+": 2, "BAJISTA_4+": 1,
+        "ALCISTA_2+": 1, "ALCISTA_3+": 1, "ALCISTA_4+": 1, "ALCISTA_5+": 1}
+    assert d["BAJISTA_3+"]["4s"]["acierto"] == 0.5 and d["BAJISTA_4+"]["4s"]["acierto"] == 1.0
+    g = ac.resumir()["por_direccion_y_grupo"]
+    assert set(g) == {"BAJISTA_metales", "ALCISTA_metales"}
+
+
 @pytest.mark.parametrize("periodos,texto", [
     ({"ajuste": ["2012-01-01"]}, "AAAA-MM-DD"),
     ({"ajuste": ["2020-01-01", "2012-01-01"]}, "termina antes de empezar"),
@@ -647,7 +674,7 @@ def test_backtest_la_tasa_base_es_la_del_periodo_y_solo_de_cortes_con_cot():
     """Propiedad central del cambio 3: `acierto_esperado` de un periodo sale de la tasa base de ESE
     periodo, y la tasa base solo cuenta los cortes en los que el activo podía tener sesgo."""
     from atlas.backtest import Acumulador
-    r = {"sesgo": "ALCISTA", "fuerza": "debil", "factores": {"cot": {"puntos": 2}},
+    r = {"sesgo": "ALCISTA", "fuerza": "debil", "puntuacion": 2, "factores": {"cot": {"puntos": 2}},
          "cot": {"reforzado": False, "casos": [{"cuenta": True}]}}
     ajuste, validacion, total = Acumulador(), Acumulador(), Acumulador()
     # ajuste: 4 cortes con COT, sube en 3; validación: 4 cortes con COT, sube en 1; y 6 cortes SIN COT que suben

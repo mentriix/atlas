@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v7"
+version: "2026-11-27-v8"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -196,6 +196,20 @@ sesgo:
     debil: 2
   # Grupos en los que el método no vende en corto: un sesgo BAJISTA se convierte en NEUTRAL.
   solo_alcista: [indices]
+  # Sesgo BAJISTA en el resto de grupos. Se refiere a la dirección del FUTURO: en un par que va
+  # al revés que su futuro (USDJPY, USDCAD, USDCHF...) es el sesgo ALCISTA del par.
+  # DESACTIVADO (`permitido: false`): queda NEUTRAL con motivo `sesgo_bajista_desactivado`; el
+  # campo `sesgo_sin_restriccion` dice lo que habría salido y las evidencias siguen a la vista.
+  # Decidido SOLO con el periodo de ajuste 2012-2019 (exceso de acierto sobre la tasa base,
+  # media de 4s, 8s y 3m ± error típico): con 2 puntos o más, -0,8 ± 2,4 (450 señales); con 3
+  # o más, +1,8 ± 4,6 (116); con 4 o más, +6,0 ± 12,1 (16). Ningún umbral supera su error
+  # típico: exigirle más puntos no tiene respaldo, así que se quita.
+  # `minimo_para_sesgo` solo actúa si se vuelve a permitir: es la puntuación mínima que se le
+  # exige (la del alcista es `minimo_para_sesgo`, arriba). [INTERPRETACIÓN] El 4 no está
+  # validado: son 16 señales en el periodo de ajuste.
+  bajista:
+    permitido: false
+    minimo_para_sesgo: 4
 
 # ---------------------------------------------------------------------------
 # 8. Backtest del propio sesgo (`atlas probar`)
@@ -203,6 +217,12 @@ sesgo:
 backtest:
   desde: "2012-01-01"
   paso_dias: 28          # un corte cada 4 semanas
+  # Horizontes (días de calendario) a los que se mide lo que hizo el precio tras cada corte.
+  # Son fijos e independientes de `casos.horizontes`, para poder comparar variantes de reglas.
+  horizontes_evaluacion:
+    4s: 28
+    8s: 56
+    3m: 91
   # Periodos para no engañarse: cualquier decisión sobre pesos, umbrales o etiquetas se toma
   # mirando SOLO el periodo de ajuste; la validación se mira después, una vez, para comprobar
   # si la decisión se sostiene con datos que no se usaron para tomarla.

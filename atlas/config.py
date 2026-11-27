@@ -283,8 +283,9 @@ def validar_reglas(reglas: dict) -> None:
                           "desfase_max_dias", "referencias", "grupos_de_voto", "min_referencias"))
     claves("frescura", ("max_dias_sin_precio", "max_dias_sin_cierres", "tolerancia_informe_dias"))
     claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "cot_contra_valoracion_neutral",
-                     "minimo_para_sesgo", "fuerza", "solo_alcista"))
-    claves("backtest", ("desde", "paso_dias", "periodos"))
+                     "minimo_para_sesgo", "fuerza", "solo_alcista", "bajista"))
+    claves("sesgo.bajista", ("permitido", "minimo_para_sesgo"))
+    claves("backtest", ("desde", "paso_dias", "periodos", "horizontes_evaluacion"))
 
     ventanas = _clave(reglas, "cot.ventanas")
     if not isinstance(ventanas, dict) or not any(ventanas.values()):
@@ -294,7 +295,7 @@ def validar_reglas(reglas: dict) -> None:
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `cot.ventanas.{nombre}` debe ser un nº de semanas >= 4 o vacío (todo el histórico)")
     for ruta in ("casos.media_a_favor", "casos.caducidad", "estacionalidad.contradiccion_anula",
                  "estacionalidad.vota_sin_ajuste_de_roll", "sesgo.estacionalidad_puede_restar",
-                 "sesgo.cot_contra_valoracion_neutral"):
+                 "sesgo.cot_contra_valoracion_neutral", "sesgo.bajista.permitido"):
         booleano(ruta)
     alto, bajo = numero("cot.extremo_alto", 0, 100), numero("cot.extremo_bajo", 0, 100)
     if bajo >= alto:
@@ -365,6 +366,11 @@ def validar_reglas(reglas: dict) -> None:
         raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo.anclas` debe incluir `cot` (puede añadirse `valoracion`)")
     lista("sesgo.solo_alcista")
     numero("sesgo.minimo_para_sesgo", 0)
+    numero("sesgo.bajista.minimo_para_sesgo", 0)
+    evaluacion = _clave(reglas, "backtest.horizontes_evaluacion")
+    if not isinstance(evaluacion, dict) or not evaluacion or any(
+            isinstance(d, bool) or not isinstance(d, int) or d <= 0 for d in evaluacion.values()):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `backtest.horizontes_evaluacion` debe ser nombre: días (enteros positivos)")
     f = [numero(f"sesgo.fuerza.{n}", 0) for n in ("debil", "moderado", "fuerte")]
     if not f[0] <= f[1] <= f[2]:
         raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo.fuerza` debe cumplir debil <= moderado <= fuerte")

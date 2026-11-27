@@ -12,11 +12,15 @@ from atlas.calculo.cot_casos import construir_casos
 from atlas.calculo.cot_indice import tabla_indices
 from atlas.config import cargar_catalogo, cargar_reglas
 from atlas.datos.cot import CAMPOS_SOCRATA, a_fecha, normalizar
-from atlas.sesgo import DatosActivo, calcular, combinar
+from atlas.sesgo import DatosActivo, _invertir_salida, calcular, combinar
 
 from .conftest import FIXTURES, precios_fixture
 
 REGLAS = cargar_reglas()
+# Las reglas registradas desactivan el sesgo bajista; para probar la mecánica de la combinación
+# en los dos sentidos se usa esta copia que lo permite sin exigirle más que al alcista.
+CON_BAJISTA = copy.deepcopy(REGLAS)
+CON_BAJISTA["sesgo"]["bajista"] = {"permitido": True, "minimo_para_sesgo": CON_BAJISTA["sesgo"]["minimo_para_sesgo"]}
 CAT = cargar_catalogo()
 SIN_DIV = {"estado": "ok", "alcista": None, "bajista": None}
 
@@ -78,8 +82,35 @@ def test_sin_ninguna_evidencia_es_neutral():
     (_cot("alcista"), _est("bajista"), _val(), "NEUTRAL", None, 1),   # estacionalidad en contra
 ])
 def test_tabla_de_combinaciones(cot, est, val, sesgo, fuerza, puntos):
-    r = _comb(cot, est, val)
+    r = _comb(cot, est, val, reglas=CON_BAJISTA)
     assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == (sesgo, fuerza, puntos)
+    if sesgo != "BAJISTA":            # con las reglas registradas solo cambia el bajista
+        r = _comb(cot, est, val)
+        assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == (sesgo, fuerza, puntos)
+
+
+def test_con_las_reglas_registradas_no_hay_sesgo_bajista():
+    """Punto 1 de la tercera ronda: el bajista no superó la tasa base en 2012-2019 y está desactivado."""
+    assert REGLAS["sesgo"]["bajista"]["permitido"] is False
+    for factores in ((_cot("bajista"), _est(), _val()),
+                     (_cot("bajista", reforzado=True), _est("bajista"), _val("bajista"))):
+        r = _comb(*factores)
+        assert (r["sesgo"], r["fuerza"], r["motivo_neutral"]) == ("NEUTRAL", None, "sesgo_bajista_desactivado")
+        assert r["sesgo_sin_restriccion"] == "BAJISTA" and r["puntuacion"] < 0
+        assert r["evidencias_respecto_a"] == "bajista" and r["evidencias_a_favor"]
+    assert _comb(_cot("alcista"), _est(), _val())["sesgo"] == "ALCISTA"
+
+
+def test_bajista_desactivado_en_un_par_que_va_al_reves_que_su_futuro():
+    """USDJPY alcista = futuro del yen bajista: también queda NEUTRAL, y lo que habría salido se da ya invertido."""
+    salida = dict(_comb(_cot("bajista"), _est(), _val()))
+    _invertir_salida(salida, "USDJPY", "6J")
+    assert (salida["sesgo"], salida["sesgo_del_futuro"], salida["sesgo_sin_restriccion"]) == ("NEUTRAL", "NEUTRAL", "ALCISTA")
+    assert salida["puntuacion"] == 2 and salida["evidencias_respecto_a"] == "alcista"
+    # el sentido contrario (futuro alcista = par bajista) sigue permitido
+    salida = dict(_comb(_cot("alcista"), _est(), _val()))
+    _invertir_salida(salida, "USDJPY", "6J")
+    assert (salida["sesgo"], salida["sesgo_del_futuro"]) == ("BAJISTA", "ALCISTA")
 
 
 def test_sin_evidencia_cot_no_hay_sesgo_aunque_coincidan_valoracion_y_estacionalidad():
@@ -129,8 +160,30 @@ def test_indices_nunca_bajistas():
     en_indices = _comb(*bajista, grupo="indices")
     assert en_indices["sesgo"] == "NEUTRAL" and en_indices["sesgo_sin_restriccion"] == "BAJISTA"
     assert en_indices["motivo_neutral"] == "el_metodo_no_vende_indices_en_corto" and en_indices["fuerza"] is None
-    assert _comb(*bajista, grupo="metales")["sesgo"] == "BAJISTA"
+    assert _comb(*bajista, grupo="metales", reglas=CON_BAJISTA)["sesgo"] == "BAJISTA"
+    assert _comb(*bajista, grupo="indices", reglas=CON_BAJISTA)["motivo_neutral"] == "el_metodo_no_vende_indices_en_corto"
     assert _comb(_cot("alcista"), _est("alcista"), _val(), grupo="indices")["sesgo"] == "ALCISTA"
+
+
+def test_regla_del_sesgo_bajista():
+    """`sesgo.bajista`: se puede desactivar o exigirle más puntos que al alcista."""
+    bajista_debil = (_cot("bajista"), _est(), _val())                      # -2
+    bajista_moderado = (_cot("bajista"), _est("bajista"), _val())          # -3
+    reglas = copy.deepcopy(REGLAS)
+    reglas["sesgo"]["bajista"] = {"permitido": True, "minimo_para_sesgo": 3}
+    r = _comb(*bajista_debil, reglas=reglas)
+    assert (r["sesgo"], r["motivo_neutral"], r["sesgo_sin_restriccion"]) == ("NEUTRAL", "bajista_exige_mas_evidencia", "BAJISTA")
+    assert r["puntuacion"] == -2 and r["fuerza"] is None
+    assert _comb(*bajista_moderado, reglas=reglas)["sesgo"] == "BAJISTA"
+    assert _comb(_cot("alcista"), _est(), _val(), reglas=reglas)["sesgo"] == "ALCISTA"     # al alcista no le afecta
+    reglas["sesgo"]["bajista"] = {"permitido": False, "minimo_para_sesgo": 2}
+    for factores in (bajista_debil, bajista_moderado, (_cot("bajista", reforzado=True), _est("bajista"), _val("bajista"))):
+        r = _comb(*factores, reglas=reglas)
+        assert (r["sesgo"], r["motivo_neutral"], r["sesgo_sin_restriccion"]) == ("NEUTRAL", "sesgo_bajista_desactivado", "BAJISTA")
+        assert r["evidencias_respecto_a"] == "bajista" and r["evidencias_a_favor"]       # las evidencias siguen a la vista
+    assert _comb(_cot("alcista"), _est(), _val(), reglas=reglas)["sesgo"] == "ALCISTA"
+    # en índices manda la regla propia de los índices
+    assert _comb(*bajista_moderado, grupo="indices", reglas=reglas)["motivo_neutral"] == "el_metodo_no_vende_indices_en_corto"
 
 
 def test_estacionalidad_fragil_no_vota_y_avisa():
@@ -163,6 +216,10 @@ def test_las_reglas_se_ajustan_sin_tocar_codigo():
     reglas["sesgo"]["pesos"]["cot"] = 3
     assert _comb(_cot("alcista"), _est(), _val(), reglas=reglas)["sesgo"] == "ALCISTA"
     reglas["sesgo"]["solo_alcista"] = []
+    assert _comb(_cot("bajista"), _est("bajista"), _val(), grupo="indices", reglas=reglas)["motivo_neutral"] == "sesgo_bajista_desactivado"
+    reglas["sesgo"]["bajista"] = {"permitido": True, "minimo_para_sesgo": 5}          # la puntuación es -4
+    assert _comb(_cot("bajista"), _est("bajista"), _val(), grupo="indices", reglas=reglas)["motivo_neutral"] == "bajista_exige_mas_evidencia"
+    reglas["sesgo"]["bajista"]["minimo_para_sesgo"] = 4
     assert _comb(_cot("bajista"), _est("bajista"), _val(), grupo="indices", reglas=reglas)["sesgo"] == "BAJISTA"
 
 
