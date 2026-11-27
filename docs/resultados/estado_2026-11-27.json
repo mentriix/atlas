@@ -1,5 +1,5 @@
 {
-  "ahora_utc": "2026-11-27T08:55:55+00:00",
+  "ahora_utc": "2026-11-27T13:33:58+00:00",
   "fecha_nueva_york": "2026-11-27",
   "al_dia": true,
   "accion": "ninguna",
@@ -30,6 +30,8 @@
   },
   "reglas": {
     "version": "2026-11-27-v6",
-    "sha256": "b039ef49271856bf"
+    "sha256": "b039ef49271856bf",
+    "estado": "registrada",
+    "catalogo_sha256": "5e3149229d256603"
   }
 }

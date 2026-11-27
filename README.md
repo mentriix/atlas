@@ -59,7 +59,7 @@ Si activas el entorno (`.venv\Scripts\Activate.ps1` en Windows, `source .venv/bi
 
 ## Comandos
 
-Todos escriben JSON por la salida estándar, y **todas las salidas llevan `reglas`** (versión y huella del `reglas_sesgo.yaml` usado).
+Todos escriben JSON por la salida estándar, y **todas las salidas llevan `reglas`**: versión y huella del `reglas_sesgo.yaml` usado, su `estado` en el historial y la huella del catálogo.
 
 | Comando | Qué hace |
 |---|---|
@@ -74,26 +74,34 @@ Todos escriben JSON por la salida estándar, y **todas las salidas llevan `regla
 | `atlas reglas` | Versión y huella de las reglas y su historial. `--registrar "qué ha cambiado"` añade la versión actual. |
 | `atlas activos` | Lista el catálogo con sus códigos CFTC y alias. |
 
-**Códigos de salida:** `0` correcto; `1` hay algo que atender (una descarga falló, algún activo dio error al escanear, `atlas estado` encuentra datos que faltan, o las reglas no están registradas); `2` petición no válida (activo desconocido, fecha mal escrita, grupo inexistente, reglas mal escritas). En el caso `2` el JSON lleva un campo `error`.
+**Códigos de salida:** `0` correcto; `1` hay algo que atender (una descarga falló, algún activo dio error al escanear, `atlas estado` encuentra datos que faltan, o las reglas no están registradas); `2` petición no válida (activo desconocido, fecha mal escrita, opción inexistente, reglas mal escritas). En el caso `2` el JSON lleva un campo `error`, también cuando el fallo es de los argumentos.
 
 **Codificación:** en una terminal el JSON se escribe en UTF-8 legible. Si la salida va a un archivo o a otra orden (tubería), los acentos se escapan (`í`) para que PowerShell o cualquier otro intérprete no los estropee; cualquier lector de JSON los recupera.
 
 **Fecha de corte sin `--fecha`:** es la fecha de hoy en Nueva York. Las barras de precio del día en curso nunca se usan.
 
-### Actualización automática (por ejemplo, cada sábado)
+### Actualización automática
+
+Lo más simple y seguro es una tarea **diaria** que actualice siempre y compruebe después:
 
 ```powershell
-atlas estado
-if ($LASTEXITCODE -ne 0) { atlas actualizar }
-atlas escanear --solo-con-cot > escaneo.json
+atlas actualizar | Out-Null
+atlas estado | Out-File -Encoding utf8 estado.json
+if ($LASTEXITCODE -ne 0) { Write-Warning "ATLAS: faltan datos, revisar estado.json" }
+atlas escanear --solo-con-cot | Out-File -Encoding utf8 escaneo.json
 ```
 
 ```bash
-atlas estado || atlas actualizar
+atlas actualizar > /dev/null
+atlas estado > estado.json || echo "ATLAS: faltan datos, revisar estado.json"
 atlas escanear --solo-con-cot > escaneo.json
 ```
 
-El COT sale los viernes a las 15:30 de Nueva York (el lunes siguiente si hay festivo). `atlas estado` devuelve `0` si la caché ya tiene el último informe publicado y `1` si falta. El campo `cot.proximo_informe` dice cuándo sale el siguiente. Si no actualizas, ATLAS lo detecta igualmente: los factores con datos atrasados pasan a `sin_datos` con un aviso.
+- `atlas actualizar` tarda unos 2 minutos y también trae los precios del día, que cambian a diario.
+- `atlas estado` no descarga nada. Devuelve `0` si la caché tiene el último informe COT publicado y los precios recientes, y `1` si falta algo.
+- **Si prefieres actualizar solo una vez por semana, no lo hagas a ciegas en sábado.** El COT sale los viernes a las 15:30 de Nueva York, pero en semanas con festivo sale el lunes siguiente (5 veces en 2026). Ese sábado `atlas estado` dirá «al día» con razón, y si no vuelves a actualizar hasta el sábado siguiente pasarás toda la semana sin el informe nuevo. Programa la siguiente ejecución con `cot.proximo_informe.se_publica_utc`, que `atlas estado` siempre devuelve.
+- Si no actualizas, ATLAS no usa datos viejos como si fueran actuales: en cuanto falta un informe ya publicado, el COT pasa a `sin_datos` y el sesgo a NEUTRAL, con un aviso.
+- En PowerShell 5.1 no redirijas con `>` (escribe UTF-16); usa `Out-File -Encoding utf8` como arriba.
 
 ---
 
@@ -155,7 +163,14 @@ atlas reglas                                   # estado: version_sin_registrar
 atlas reglas --registrar "min_casos pasa de 6 a 8"
 ```
 
-Si cambias las reglas sin subir la versión, `atlas reglas` devuelve `cambiadas_sin_subir_version`, se niega a registrar y los tests fallan. Además, cada salida lleva la huella (`reglas.sha256`) del archivo realmente usado, así que un resultado siempre se puede atribuir a unas reglas concretas.
+Si cambias las reglas sin subir la versión:
+
+- `atlas reglas` devuelve `cambiadas_sin_subir_version` (código 1) y se niega a registrar; los tests fallan.
+- **Todas las salidas lo delatan:** `reglas.estado` pasa a `cambiadas_sin_subir_version` y `atlas sesgo` añade como primer aviso «REGLAS MODIFICADAS sin subir la versión». En `--resumen` aparecen `reglas_estado` y una `reglas_sha` distinta.
+
+ATLAS avisa pero no se niega a calcular: así puedes probar reglas alternativas con `ATLAS_REGLAS` sin registrar nada.
+
+La versión cubre solo `reglas_sesgo.yaml`. El catálogo también cambia resultados (símbolos, retrasos de publicación), por eso cada salida lleva además `reglas.catalogo_sha256`. Los cambios en el código (por ejemplo, las reglas de roll) quedan en el historial de git.
 
 ---
 
@@ -204,7 +219,7 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 |---|---|---|---|
 | 21 | Barras del min-max (`barras_normalizacion`) | 250 | 100 (el del indicador original); 500 |
 | 22 | Referencias que votan y cuántas hacen falta (`referencias`, `min_referencias`) | DXY, oro, bono (ZB) y tipo a 10 años; hacen falta 2 | Exigir 3; que baste 1 |
-| 23 | Tipo a 10 años invertido (`referencias.TIPOS.invertir`) | Se compara con el inverso del tipo (ROC del activo + ROC del tipo), para que no se anule con el bono | No usarlo. **Ojo:** invertido se parece mucho al bono (ZB): cuando coinciden cuentan como dos referencias con casi la misma información |
+| 23 | Tipo a 10 años invertido (`referencias.TIPOS.invertir`) | Se suma el ROC del tipo en vez de restarlo (ROC del activo + ROC del tipo). Es una aproximación de compararlo con el inverso del tipo, para que no se anule con el bono | No usarlo; usar el inverso exacto (cambia la lectura en parte de los extremos). **Ojo:** el ROC de un tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo el movimiento del tipo; y se parece al bono (ZB): cuando coinciden cuentan como dos referencias con casi la misma información |
 | 24 | Conflicto entre referencias | Si hay referencias en los dos lados, no vota | Que gane la mayoría |
 
 ### Sesgo final
@@ -217,6 +232,16 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 | 28 | COT contra valoración (`cot_contra_valoracion_neutral`) | NEUTRAL aunque el COT sume más | `false`: la valoración contraria solo resta |
 | 29 | Mínimo para dar sesgo y niveles (`minimo_para_sesgo`, `fuerza`) | 2 puntos; débil 2, moderado 3, fuerte 4 | Otros umbrales (el backtest no respalda la escala actual) |
 | 30 | Frescura (`frescura`) | Precios con más de 10 días de retraso, o un informe COT publicado que falta: el factor no vota | Otros márgenes |
+
+### Datos y backtest
+
+Estas tres no están en `reglas_sesgo.yaml` (viven en el catálogo o en el código), pero también son decisiones mías:
+
+| # | Qué | Valor actual | Alternativas |
+|---|---|---|---|
+| 31 | Con qué precios se miden los casos y la estacionalidad | Contado cuando existe (índices, divisas, Bitcoin y Ether) y el futuro continuo en el resto | Medir siempre sobre el futuro; medir todo sobre futuros retroajustados de pago |
+| 32 | Ajuste de roll de los futuros de Yahoo | Heurística propia: dentro de la ventana de calendario de cada contrato, el primer hueco de apertura mayor que 1 ATR (3 ATR en metales, divisas y bonos) se toma por cambio de contrato y se retroajusta por ratio. Es parcial | Una serie retroajustada del proveedor; no ajustar |
+| 33 | Convenciones del backtest | Un corte cada 28 días; entrada en el primer cierre desde el corte; acierto = signo del retorno; tasa base por activo y periodo, solo en cortes con COT | Cortes semanales; excluir de la tasa base los cortes con señal; medir por señal COT en vez de por corte |
 
 Las dos decisiones con más efecto en los resultados son la **2** (no renovar la señal mientras persiste el extremo) y la **4** (horizontes), porque definen qué es una señal COT viva.
 
@@ -244,7 +269,7 @@ Las dos decisiones con más efecto en los resultados son la **2** (no renovar la
 | `avisos` | Lo que conviene saber pero no puntúa: divergencias de fondos, estacionalidad frágil, extremos sin estadística válida, datos atrasados, serie de futuros con ajuste de roll solo parcial. |
 | `nota_activo` | Aclaración del catálogo (si la hay). |
 | `par_invertido`, `sesgo_del_futuro`, `puntuacion_del_futuro` | Solo al pedir un par invertido. |
-| `reglas` | Versión y huella del `reglas_sesgo.yaml` usado. |
+| `reglas` | `version` y `sha256` del `reglas_sesgo.yaml` usado, `estado` (`registrada` si coinciden con el historial) y `catalogo_sha256`. |
 
 ### `datos`
 
@@ -260,8 +285,8 @@ Tipos de serie (`calidad_*`):
 - `contado`
 - `futuro_retroajustado_por_el_proveedor`: serie de un proveedor que ya la entrega bien ajustada (ver «Enchufar otro proveedor de precios»).
 - `futuro_continuo_ajuste_parcial_de_roll`: energía, granos, softs y carnes. ATLAS retroajusta los saltos de roll que detecta; en petróleo y granos queda un residuo. **El JSON lleva un aviso.**
-- `futuro_continuo_curva_plana_casi_sin_ajuste_de_roll`: metales y bonos. El salto es menor que el ruido diario y casi nunca se ajusta.
-- `futuro_continuo_sin_ajuste_de_roll`: un futuro sin regla de roll (hoy ninguno del catálogo). Su estacionalidad no vota.
+- `futuro_continuo_curva_plana_casi_sin_ajuste_de_roll`: metales, bonos y los futuros de divisas e índices. El salto es menor que el ruido diario y casi nunca se ajusta. (En divisas e índices solo aparece en `calidad_precio`: sus casos y su estacionalidad se miden sobre el contado.)
+- `futuro_continuo_sin_ajuste_de_roll`: un futuro sin regla de roll. Hoy solo los futuros de Bitcoin y Ether, y solo en `calidad_precio` (sus cierres son el contado). Si fuera la serie de cierres de un activo, su estacionalidad no votaría.
 
 ### `cot`
 
@@ -315,9 +340,9 @@ Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) 
 
 ## Campos de los demás comandos
 
-**`atlas sesgo --resumen`** (una línea, menos de 1 KB): `activo`, `solicitado`, `fecha_corte`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `factores` (nombre → dirección), `cot_estadisticas_validas`, `datos` (`cot_informe`, `cot_publicado`, `precio_hasta`, `cierres_hasta`), `reglas` (solo la versión), `avisos_total` y `avisos`. Si no cabe, los avisos se acortan y después se quitan los últimos; `avisos_total` dice cuántos había.
+**`atlas sesgo --resumen`** (una línea, menos de 1 KB): `activo`, `solicitado`, `fecha_corte`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `sesgo_del_futuro` (solo en pares invertidos), `factores` (nombre → dirección), `cot_estadisticas_validas`, `datos` (`cot_informe`, `cot_publicado`, `precio_hasta`, `cierres_hasta`), `reglas` (la versión, como texto), `reglas_sha` (primeros 8 caracteres de la huella), `reglas_estado` (solo si las reglas no están registradas), `avisos_total` y `avisos`. Si no cabe, los avisos se acortan y después se quitan los últimos; `avisos_total` dice cuántos había.
 
-**`atlas escanear`**: `fecha_corte`, `con_sesgo`, `total`, `analizados`, `filtros`, `orden`, `errores` y `activos[]`. Cada fila, en este orden: `activo`, `nombre`, `grupo`, **`cot_estadisticas_validas`**, `cot` (dirección o estado), **`evidencias`** (una línea por evidencia que cuenta), `estacionalidad`, `valoracion`, y después la etiqueta: `sesgo`, `puntuacion`, `fuerza`, `motivo_neutral`; por último `avisos` (cuántos), `cot_informe`, `precio_hasta` y, en divisas, `pares_invertidos`. Orden de las filas: con sesgo primero y, dentro, por estadísticas COT válidas.
+**`atlas escanear`**: `fecha_corte`, `con_sesgo`, `total`, `analizados`, `filtros`, `orden`, `errores` y `activos[]`. Cada fila, en este orden: `activo`, `nombre`, `grupo`, **`cot_estadisticas_validas`**, `cot` (dirección o estado), **`evidencias`** (una línea por evidencia que cuenta), `estacionalidad`, `valoracion`, y después la etiqueta: `sesgo`, `puntuacion`, `fuerza`, `motivo_neutral`; por último `avisos` (cuántos), `cot_informe`, `precio_hasta` y, en divisas, `pares_invertidos`. Orden de las filas: con sesgo primero y, dentro, por estadísticas COT válidas. Es un orden de lectura, no de fiabilidad: el backtest tampoco respalda que más estadísticas válidas acierten más.
 
 **`atlas estado`**: `al_dia`, `accion`, `cot` (`al_dia`, `informe_esperado`, `informe_esperado_publicado`, `ultimo_disponible`, `mas_atrasado`, `faltan`, `sin_descargar`, `proximo_informe`) y `precios` (`al_dia`, `ultima_barra`, `mas_atrasada`, `atrasadas`, `sin_descargar`).
 
@@ -361,7 +386,9 @@ precios.registrar_proveedor("databento", descargar, tipo_serie="futuro_retroajus
     precio: {proveedor: databento, simbolo: CL.c.0}
 ```
 
-Cada proveedor declara qué entrega: `contado`, `futuro` (continuo sin ajustar: ATLAS le aplica su ajuste parcial) o `futuro_retroajustado` (ATLAS no lo toca y lo declara en `calidad_*`; desaparece el aviso de ajuste parcial).
+Cada proveedor declara qué entrega: `contado`, `futuro` (continuo sin ajustar: ATLAS le aplica su ajuste parcial, cuyas ventanas están calibradas para los continuos de Yahoo) o `futuro_retroajustado` (ATLAS no lo toca y lo declara en `calidad_*`; desaparece el aviso de ajuste parcial).
+
+Lo que entregue cualquier proveedor pasa por la misma limpieza que los incluidos: se descartan la barra del día en curso, los cierres nulos o no positivos y los duplicados, y se ordena por fecha. Si se descarta algún cierre no positivo (típico de una serie retroajustada por diferencia, no por ratio), `atlas actualizar` lo dice en un campo `aviso`.
 
 ---
 
@@ -372,9 +399,9 @@ Cada proveedor declara qué entrega: `contado`, `futuro` (continuo sin ajustar: 
 | COT | API pública de la CFTC (Socrata `6dca-aqww`, Legacy Futures Only). Respaldo: ficheros anuales `deacot{año}.zip` | Oficial |
 | Fecha de publicación del COT | Tabla de anuncios de la CFTC (cierres del gobierno, correcciones) + regla de festivos federales | Ver [atlas/datos/publicaciones.py](atlas/datos/publicaciones.py) |
 | Precios de futuros | Yahoo Finance (`GC=F`, `ES=F`…) | Continuo del proveedor; los saltos de roll se retroajustan al leer ([atlas/datos/rolls.py](atlas/datos/rolls.py)) |
-| Divisas al contado | FRED (Reserva Federal, tipos de cambio H.10) | Para estacionalidad y casos. Se publican con una semana de retraso |
+| Divisas al contado | FRED (Reserva Federal, tipos de cambio H.10) | Para estacionalidad y casos. Se publican los lunes con la semana anterior: con una fecha de corte no se usan hasta 7 días después |
 | Índices de contado | Yahoo (`^GSPC`, `^NDX`, `^DJI`, `^RUT`, `^N225`) | Para estacionalidad y casos |
-| Tipo a 10 años | FRED `DGS10` | Oficial |
+| Tipo a 10 años | FRED `DGS10` | Oficial. Se publica al día siguiente: con una fecha de corte no se usa el dato del día anterior |
 
 ---
 

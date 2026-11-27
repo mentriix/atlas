@@ -2,13 +2,15 @@
   "fecha_corte": "2026-11-27",
   "reglas": {
     "version": "2026-11-27-v6",
-    "sha256": "b039ef49271856bf"
+    "sha256": "b039ef49271856bf",
+    "estado": "registrada",
+    "catalogo_sha256": "5e3149229d256603"
   },
   "con_sesgo": 18,
   "total": 42,
   "analizados": 42,
   "filtros": {},
-  "orden": "con sesgo primero; dentro, por estad\u00edsticas COT v\u00e1lidas (no por fuerza)",
+  "orden": "con sesgo primero; dentro, por estad\u00edsticas COT v\u00e1lidas (no por fuerza). Es un orden de lectura, no de fiabilidad: el backtest no respalda ninguna clasificaci\u00f3n",
   "activos": [
     {
       "activo": "GC",
