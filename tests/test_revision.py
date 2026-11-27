@@ -486,6 +486,7 @@ def test_retorno_posterior_del_backtest():
 def test_backtest_da_acierto_esperado_y_exceso(cache, capsys):
     codigo, r = _ejecutar(capsys, "probar", "GC", "--desde", "2024-01-01", "--hasta", "2026-06-01", "--paso", "28")
     assert codigo == 0 and r["cortes_evaluados"] == 32
+    assert r["reglas"]["version"] == REGLAS["version"]
     base = r["tasa_base_por_activo"]["GC"]
     assert set(base) == {"4s", "8s", "3m"} and all(0 <= b["sube"] <= 1 and 0 <= b["baja"] <= 1 for b in base.values())
     assert "ALCISTA" in r["resultado"] and "BAJISTA" not in r["resultado"]      # el oro de 2024-26 solo dio alcistas
@@ -495,3 +496,47 @@ def test_backtest_da_acierto_esperado_y_exceso(cache, capsys):
         assert 0 < fila["senales"] <= 32 and fila["error_tipico"] > 0
         assert fila["exceso"] == pytest.approx(fila["acierto"] - base[h]["sube"], abs=2e-4)
     assert any("NO son independientes" in a for a in r["advertencias"])
+
+
+def test_backtest_separa_ajuste_y_validacion(cache, capsys):
+    """Los cortes hasta 2019 van al periodo de ajuste y los de 2020 en adelante a la validación;
+    cada periodo lleva su propia tasa base y juntos suman el total."""
+    _, r = _ejecutar(capsys, "probar", "GC", "--desde", "2018-01-01", "--hasta", "2022-01-01", "--paso", "28")
+    aj, va = r["periodos"]["ajuste"], r["periodos"]["validacion"]
+    assert (aj["desde"], aj["hasta"]) == ("2018-01-01", "2019-12-31")
+    assert (va["desde"], va["hasta"]) == ("2020-01-01", "2022-01-01")
+    assert aj["cortes_evaluados"] + va["cortes_evaluados"] == r["cortes_evaluados"] == 53
+    assert aj["cortes_evaluados"] == 27                       # del 2018-01-01 al 2019-12-30, cada 28 días
+
+    def senales(bloque, h="4s"):
+        return bloque["resultado"].get("TODOS", {}).get(h, {}).get("senales", 0)
+    assert senales(aj) + senales(va) == senales(r) > 0
+    # la tasa base de cada periodo sale solo de sus cortes
+    assert aj["tasa_base_por_activo"]["GC"]["4s"]["cortes"] + va["tasa_base_por_activo"]["GC"]["4s"]["cortes"] \
+        == r["tasa_base_por_activo"]["GC"]["4s"]["cortes"]
+    for bloque in (aj, va):
+        assert set(bloque) >= {"resultado", "por_fuerza", "por_grupo", "por_composicion", "por_estadisticas_cot"}
+    assert any("periodo de ajuste" in a for a in r["advertencias"])
+
+
+def test_backtest_composicion_y_tramos():
+    from atlas.backtest import composicion, tramo_estadisticas
+    r = {"sesgo": "ALCISTA", "cot": {"reforzado": True},
+         "factores": {"cot": {"puntos": 3}, "valoracion": {"puntos": 1}, "estacionalidad": {"puntos": -1}}}
+    assert composicion(r) == "cot_reforzado+valoracion"       # la estacionalidad va en contra: no cuenta
+    r = {"sesgo": "BAJISTA", "cot": {"reforzado": False},
+         "factores": {"cot": {"puntos": -2}, "estacionalidad": {"puntos": -1}}}
+    assert composicion(r) == "cot+estacionalidad"
+    assert [tramo_estadisticas(n) for n in (1, 2, 3, 4, 6, 7, 15)] == ["1", "2-3", "2-3", "4-6", "4-6", "7_o_mas", "7_o_mas"]
+
+
+@pytest.mark.parametrize("periodos,texto", [
+    ({"ajuste": ["2012-01-01"]}, "AAAA-MM-DD"),
+    ({"ajuste": ["2020-01-01", "2012-01-01"]}, "termina antes de empezar"),
+    ({"ajuste": ["enero", None]}, "AAAA-MM-DD"),
+])
+def test_periodos_del_backtest_mal_escritos(periodos, texto):
+    reglas = copy.deepcopy(REGLAS)
+    reglas["backtest"]["periodos"] = periodos
+    with pytest.raises(ReglasNoValidas, match=texto):
+        validar_reglas(reglas)

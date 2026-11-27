@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v4"
+version: "2026-11-27-v5"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -194,3 +194,10 @@ sesgo:
 backtest:
   desde: "2012-01-01"
   paso_dias: 28          # un corte cada 4 semanas
+  # Periodos para no engañarse: cualquier decisión sobre pesos, umbrales o etiquetas se toma
+  # mirando SOLO el periodo de ajuste; la validación se mira después, una vez, para comprobar
+  # si la decisión se sostiene con datos que no se usaron para tomarla.
+  # Cada periodo es [desde, hasta]; `hasta` vacío = hasta la última fecha del backtest.
+  periodos:
+    ajuste: ["2012-01-01", "2019-12-31"]
+    validacion: ["2020-01-01", null]

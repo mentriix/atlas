@@ -224,7 +224,7 @@ def validar_reglas(reglas: dict) -> None:
     claves("frescura", ("max_dias_sin_precio", "max_dias_sin_cierres", "tolerancia_informe_dias"))
     claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "cot_contra_valoracion_neutral",
                      "minimo_para_sesgo", "fuerza", "solo_alcista"))
-    claves("backtest", ("desde", "paso_dias"))
+    claves("backtest", ("desde", "paso_dias", "periodos"))
 
     ventanas = _clave(reglas, "cot.ventanas")
     if not isinstance(ventanas, dict) or not any(ventanas.values()):
@@ -305,6 +305,18 @@ def validar_reglas(reglas: dict) -> None:
         date.fromisoformat(str(desde))
     except ValueError:
         raise ReglasNoValidas("reglas_sesgo.yaml: `backtest.desde` debe ser una fecha AAAA-MM-DD") from None
+    periodos = reglas["backtest"].get("periodos") or {}
+    if not isinstance(periodos, dict):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `backtest.periodos` debe ser nombre: [desde, hasta]")
+    for nombre, tramo in periodos.items():
+        try:
+            ini, fin = tramo
+            d0 = date.fromisoformat(str(ini))
+            d1 = date.fromisoformat(str(fin)) if fin else None
+        except (TypeError, ValueError):
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `backtest.periodos.{nombre}` debe ser [AAAA-MM-DD, AAAA-MM-DD o vacío]") from None
+        if d1 is not None and d1 < d0:
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `backtest.periodos.{nombre}` termina antes de empezar")
     grupos = {"divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto"}
     if set(_clave(reglas, "sesgo.solo_alcista")) - grupos:
         raise ReglasNoValidas(f"reglas_sesgo.yaml: `sesgo.solo_alcista` solo admite {sorted(grupos)}")
