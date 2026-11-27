@@ -8,11 +8,16 @@ Combina tres cosas:
 2. **Estacionalidad**: rentabilidad en % por fecha de calendario con 5, 10 y 15 años, con prueba de robustez.
 3. **Valoración**: activo frente a DXY, oro, bono a 30 años y tipo a 10 años.
 
-El resultado es **ALCISTA**, **BAJISTA** o **NEUTRAL** (neutral = ese activo no se opera), con una fuerza (fuerte / moderado / débil) y la lista de evidencias.
+El resultado es **ALCISTA**, **BAJISTA** o **NEUTRAL** (neutral = ese activo no se opera), con una etiqueta de fuerza y la lista de evidencias. **Solo el COT puede sostener un sesgo**: sin una estadística COT válida y vigente el resultado es NEUTRAL.
 
 ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa datos: si falta algo o está atrasado, el factor aparece como `sin_datos` y no vota.
 
-Qué está verificado y qué no: [docs/INFORME_FINAL.md](docs/INFORME_FINAL.md).
+Documentos:
+
+- [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y el backtest por periodos (ajuste y validación).
+- [docs/INFORME_FINAL.md](docs/INFORME_FINAL.md): informe de la primera versión (qué está verificado y con qué prueba, limitaciones de los datos).
+
+> **Aviso sobre el backtest.** Fuera de muestra (2020-2026) el sesgo no muestra ventaja frente a la tasa base, y el bajista acierta menos. ATLAS sirve como filtro de contexto, no como señal de entrada. Detalle en el informe de cambios.
 
 ---
 
@@ -48,38 +53,47 @@ Si activas el entorno (`.venv\Scripts\Activate.ps1` en Windows, `source .venv/bi
 |---|---|---|
 | `ATLAS_DATA_DIR` | Carpeta de la caché local (parquet). Se crea al ejecutar `atlas actualizar`. | `./data` |
 | `ATLAS_REGLAS` | Ruta a un `reglas_sesgo.yaml` alternativo. | el del paquete |
-
-```powershell
-$env:ATLAS_DATA_DIR = "D:\datos\atlas"      # Windows
-```
-
-```bash
-export ATLAS_DATA_DIR=/var/lib/atlas         # Linux
-```
+| `ATLAS_PROVEEDORES` | Módulos propios que registran proveedores de precios (separados por comas). | ninguno |
 
 ---
 
 ## Comandos
 
-Todos escriben JSON por la salida estándar.
+Todos escriben JSON por la salida estándar, y **todas las salidas llevan `reglas`** (versión y huella del `reglas_sesgo.yaml` usado).
 
 | Comando | Qué hace |
 |---|---|
 | `atlas actualizar` | Descarga o actualiza el COT y los precios de todo el catálogo (unos 2 minutos). Con nombres detrás, solo esos activos: `atlas actualizar GC ES`. |
+| `atlas estado` | Dice si falta algún informe COT que la CFTC ya ha publicado, la fecha del último disponible, cuándo sale el próximo y si hay precios atrasados. No descarga nada. |
 | `atlas sesgo GC` | Sesgo de un activo. Acepta el id, un alias o el símbolo de precio: `atlas sesgo XAUUSD`, `atlas sesgo US500`, `atlas sesgo GC=F`, `atlas sesgo USDJPY`. |
 | `atlas sesgo GC --fecha 2024-03-01` | El sesgo tal como se habría visto ese día (solo con lo publicado antes). |
-| `atlas escanear` | Todos los activos en una tabla, ordenada por fuerza del sesgo. Opciones: `--fecha`, `--grupo metales`. |
+| `atlas sesgo GC --resumen` | Una sola línea de menos de 1 KB: sesgo, fuerza, factores que votan, avisos y fechas de los datos. |
+| `atlas escanear` | Todos los activos en una tabla. Opciones: `--fecha`, `--grupo metales`, `--solo-con-cot`, `--minimo-fuerza debil\|moderado\|fuerte`. |
 | `atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23` | Estacionalidad de una ventana concreta, con el retorno de cada año. |
-| `atlas probar` | Backtest del propio sesgo con cortes de fecha (aciertos a 4 semanas, 8 semanas y 3 meses). Opciones: activos, `--desde`, `--hasta`, `--paso`. Con todo el catálogo tarda unos 15 minutos. |
+| `atlas probar` | Backtest del propio sesgo con cortes de fecha, separado en periodo de ajuste y de validación. Opciones: activos, `--desde`, `--hasta`, `--paso`. Con todo el catálogo tarda unos 20 minutos. |
+| `atlas reglas` | Versión y huella de las reglas y su historial. `--registrar "qué ha cambiado"` añade la versión actual. |
 | `atlas activos` | Lista el catálogo con sus códigos CFTC y alias. |
 
-**Códigos de salida:** `0` correcto; `1` hubo errores de datos (alguna descarga falló, o algún activo dio error al escanear); `2` petición no válida (activo desconocido, fecha mal escrita, grupo inexistente, reglas mal escritas). En el caso `2` el JSON lleva un campo `error`.
+**Códigos de salida:** `0` correcto; `1` hay algo que atender (una descarga falló, algún activo dio error al escanear, `atlas estado` encuentra datos que faltan, o las reglas no están registradas); `2` petición no válida (activo desconocido, fecha mal escrita, grupo inexistente, reglas mal escritas). En el caso `2` el JSON lleva un campo `error`.
 
-**Codificación:** en una terminal el JSON se escribe en UTF-8 legible. Si la salida va a un archivo o a otra orden (tubería), los acentos se escapan (`\u00ed`) para que PowerShell o cualquier otro intérprete no los estropee; cualquier lector de JSON los recupera.
+**Codificación:** en una terminal el JSON se escribe en UTF-8 legible. Si la salida va a un archivo o a otra orden (tubería), los acentos se escapan (`í`) para que PowerShell o cualquier otro intérprete no los estropee; cualquier lector de JSON los recupera.
 
 **Fecha de corte sin `--fecha`:** es la fecha de hoy en Nueva York. Las barras de precio del día en curso nunca se usan.
 
-Uso habitual: `atlas actualizar` una vez al día (el COT sale los viernes a las 15:30 de Nueva York) y después `atlas escanear`. Si no actualizas, ATLAS lo detecta: los factores con datos atrasados pasan a `sin_datos` y aparece un aviso.
+### Actualización automática (por ejemplo, cada sábado)
+
+```powershell
+atlas estado
+if ($LASTEXITCODE -ne 0) { atlas actualizar }
+atlas escanear --solo-con-cot > escaneo.json
+```
+
+```bash
+atlas estado || atlas actualizar
+atlas escanear --solo-con-cot > escaneo.json
+```
+
+El COT sale los viernes a las 15:30 de Nueva York (el lunes siguiente si hay festivo). `atlas estado` devuelve `0` si la caché ya tiene el último informe publicado y `1` si falta. El campo `cot.proximo_informe` dice cuándo sale el siguiente. Si no actualizas, ATLAS lo detecta igualmente: los factores con datos atrasados pasan a `sin_datos` con un aviso.
 
 ---
 
@@ -105,9 +119,106 @@ Se ignoran los sufijos de bróker (`XAUUSD.m`). Los tickers de rentabilidad (`US
 - `sesgo_del_futuro` y `puntuacion_del_futuro` dan los del futuro JPY.
 - Los textos de las evidencias, los avisos y los bloques `cot`, `estacionalidad`, `valoracion` y `divergencia_fondos` describen el **futuro**. El campo `par_invertido` lo recuerda.
 
-En `atlas estacional USDJPY`, todo describe el futuro y se añade `direccion_del_par`.
+En `atlas estacional USDJPY`, todo describe el futuro y se añade `direccion_del_par`. `atlas escanear` describe siempre el futuro y marca las filas afectadas con `pares_invertidos`.
 
 El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
+
+---
+
+## Cómo se decide el sesgo
+
+Las reglas están en un único archivo legible: [atlas/reglas_sesgo.yaml](atlas/reglas_sesgo.yaml). Se pueden cambiar sin tocar código; una regla mal escrita da un error claro al arrancar.
+
+| Factor | Cuándo vota | Puntos |
+|---|---|---|
+| COT | Hay al menos una estadística válida y vigente, y todas apuntan al mismo lado | 2 |
+| COT reforzado | Además, Commercials y minoristas coinciden | +1 |
+| Valoración | Infravalorado o sobrevalorado frente a 2 o más referencias, sin conflicto | 1 |
+| Estacionalidad | Estado `valida` | 1 |
+
+- Los puntos se suman con signo (alcista +, bajista −).
+- **Solo el COT sostiene un sesgo.** Sin COT el resultado es NEUTRAL, con motivo `sin_evidencia_cot` si valoración o estacionalidad votaban, o `la_estacionalidad_nunca_decide_sola`.
+- Si el COT y la valoración votan en direcciones opuestas: NEUTRAL.
+- Hace falta una puntuación neta de 2 para dar sesgo. Una estacionalidad válida en contra resta 1: COT (2) con estacionalidad contraria queda en 1 y sale NEUTRAL.
+- Índices bursátiles: solo ALCISTA o NEUTRAL.
+- Una divergencia de fondos es un aviso y no cambia la puntuación.
+
+**La fuerza** (2 = débil, 3 = moderado, 4 o más = fuerte) es una etiqueta **descriptiva** de cuántos factores se alinean. No es una medida de fiabilidad: en el backtest «fuerte» no acierta más que «moderado». Por eso `atlas escanear` no ordena por fuerza.
+
+### Versión de las reglas
+
+Cada cambio en `reglas_sesgo.yaml` debe subir `version`. El historial está en [atlas/reglas_historial.yaml](atlas/reglas_historial.yaml):
+
+```bash
+# 1. edita reglas_sesgo.yaml y sube `version`
+atlas reglas                                   # estado: version_sin_registrar
+atlas reglas --registrar "min_casos pasa de 6 a 8"
+```
+
+Si cambias las reglas sin subir la versión, `atlas reglas` devuelve `cambiadas_sin_subir_version`, se niega a registrar y los tests fallan. Además, cada salida lleva la huella (`reglas.sha256`) del archivo realmente usado, así que un resultado siempre se puede atribuir a unas reglas concretas.
+
+---
+
+## Interpretaciones pendientes de validar con las reglas exactas del método
+
+Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está en `reglas_sesgo.yaml` (la clave va entre paréntesis) y se cambia sin tocar código.
+
+### COT
+
+| # | Qué | Valor actual | Alternativas |
+|---|---|---|---|
+| 1 | Cuándo nace un caso histórico | El primer informe en que el índice entra en el extremo (el anterior no lo estaba). Mientras el extremo dura no nacen casos | Contar cada informe en extremo; o contar cada nuevo máximo/mínimo del índice dentro del extremo |
+| 2 | Cuándo nace la señal actual y cuándo caduca (`casos.caducidad`) | Nace con la publicación del primer informe del extremo actual. **No se renueva mientras el extremo persiste.** Caduca cuando pasa el horizonte desde esa fecha | Renovarla con cada informe que siga en extremo; renovarla si el índice marca un nuevo extremo; no caducar nunca mientras dure el extremo |
+| 3 | Salir del extremo y volver a entrar | Si la reentrada llega antes de que termine el horizonte de la señal anterior, sigue contando la fecha de la anterior (igual que la muestra histórica, que no admite solapes) | Tratar toda reentrada como señal nueva |
+| 4 | Horizontes (`casos.horizontes`) | 28, 56 y 91 días de **calendario** desde la entrada | 20, 40 y 65 sesiones; 30, 60 y 90 días; otros horizontes |
+| 5 | Entrada de cada caso | Primer cierre con fecha posterior al día de publicación (normalmente el lunes) | El cierre del propio viernes de publicación; la apertura del lunes |
+| 6 | Ventanas del índice (`cot.ventanas`) | 26, 52, 104 y 156 semanas y todo el histórico. Una ventana necesita el 80 % de sus informes (`fraccion_minima_muestra`) | Ventanas por número de informes; otro mínimo de muestra |
+| 7 | Tras un hueco de informes (`casos.hueco_max_dias`) | Más de 21 días sin informe: no se sabe si el extremo ya existía, así que no nace caso ni cuenta la señal | Tratarlo como entrada nueva |
+| 8 | Huecos de precios (`max_espera_entrada_dias`, `tolerancia_salida_dias`) | El caso se descarta si el primer cierre tarda más de 10 días o si no hay cierre a menos de 7 días del final del horizonte | Otros márgenes |
+| 9 | Conflicto dentro del COT | Si hay estadísticas válidas en las dos direcciones, el COT no vota | Que mande Commercials; que gane el lado con más estadísticas |
+
+### Divergencias de fondos
+
+| # | Qué | Valor actual | Alternativas |
+|---|---|---|---|
+| 10 | Qué es un giro (`divergencias.radio_sesiones`) | Máximo o mínimo diario que ninguna de las 10 sesiones anteriores ni posteriores supera | 5 sesiones (más giros, más ruido); 15 o 20 (menos giros, se confirman más tarde) |
+| 11 | Qué dos giros se comparan (`separacion_min_dias`, `busqueda_dias`) | El último giro y el anterior más cercano separado al menos 21 días, dentro de los últimos 270. Si entre ambos hay un giro más extremo, no hay divergencia | Comparar siempre giros consecutivos; otra separación mínima |
+| 12 | Alineación con el COT (`alineacion_max_dias`) | El informe cuya fecha (martes) esté a 4 días o menos del giro | El informe publicado inmediatamente después del giro |
+| 13 | Vigencia (`vigencia_dias`) | 56 días desde el segundo giro, y solo mientras el precio no lo supere | Otra duración |
+| 14 | Peso (`divergencias.peso`) | 0: es un aviso y no puntúa | Que sume o reste puntos |
+
+### Estacionalidad
+
+| # | Qué | Valor actual | Alternativas |
+|---|---|---|---|
+| 15 | Ventana por defecto (`ventana_dias`) | Las próximas 4 semanas (28 días) desde la fecha de corte | 2, 6 u 8 semanas |
+| 16 | Dirección (`min_acierto`, `principal`) | Alcista si al menos el 60 % de los 15 años sube y la media es positiva (bajista al revés) | Otro umbral (70 %, 75 %); usar la mediana; decidir con 10 años |
+| 17 | Criterio de robustez (`desplazamientos`, `min_acierto_robustez`, `fallos_permitidos`) | Se repite moviendo la ventana −6, −3, +3 y +6 días. Un desplazamiento «falla» si la media cambia de signo o el acierto baja del 50 %. Con un solo fallo es frágil y no vota | Exigir el mismo 60 % en todos los desplazamientos; permitir un fallo; mover solo ±3 |
+| 18 | Contradicción entre históricos (`contradiccion_anula`) | Si 5 o 10 años dan la dirección contraria a 15, se ignora | Exigir que los tres coincidan (hoy basta con que no se contradigan) |
+| 19 | «Dos ventanas de la misma semana se anulan» (`subventana_dias`) | Se calcula también la ventana de **14 días** que empieza el mismo día; si da la dirección contraria, se ignora | Otra duración; comparar con la ventana que empieza una semana después |
+| 20 | Años mínimos (`min_anios`) | 5 de 5, 8 de 10 y 12 de 15 | Exigir todos |
+
+### Valoración
+
+| # | Qué | Valor actual | Alternativas |
+|---|---|---|---|
+| 21 | Barras del min-max (`barras_normalizacion`) | 250 | 100 (el del indicador original); 500 |
+| 22 | Referencias que votan y cuántas hacen falta (`referencias`, `min_referencias`) | DXY, oro, bono (ZB) y tipo a 10 años; hacen falta 2 | Exigir 3; que baste 1 |
+| 23 | Tipo a 10 años invertido (`referencias.TIPOS.invertir`) | Se compara con el inverso del tipo (ROC del activo + ROC del tipo), para que no se anule con el bono | No usarlo. **Ojo:** invertido se parece mucho al bono (ZB): cuando coinciden cuentan como dos referencias con casi la misma información |
+| 24 | Conflicto entre referencias | Si hay referencias en los dos lados, no vota | Que gane la mayoría |
+
+### Sesgo final
+
+| # | Qué | Valor actual | Alternativas |
+|---|---|---|---|
+| 25 | Pesos de la puntuación (`sesgo.pesos`) | COT 2, refuerzo +1, valoración 1, estacionalidad 1 | Cualquier otro reparto |
+| 26 | Quién puede sostener un sesgo (`sesgo.anclas`) | Solo el COT | `[cot, valoracion]`: valoración + estacionalidad darían sesgo débil sin COT |
+| 27 | Estacionalidad en contra (`estacionalidad_puede_restar`) | Resta 1 y puede dejar el sesgo en NEUTRAL | `false`: solo suma cuando va a favor |
+| 28 | COT contra valoración (`cot_contra_valoracion_neutral`) | NEUTRAL aunque el COT sume más | `false`: la valoración contraria solo resta |
+| 29 | Mínimo para dar sesgo y niveles (`minimo_para_sesgo`, `fuerza`) | 2 puntos; débil 2, moderado 3, fuerte 4 | Otros umbrales (el backtest no respalda la escala actual) |
+| 30 | Frescura (`frescura`) | Precios con más de 10 días de retraso, o un informe COT publicado que falta: el factor no vota | Otros márgenes |
+
+Las dos decisiones con más efecto en los resultados son la **2** (no renovar la señal mientras persiste el extremo) y la **4** (horizontes), porque definen qué es una señal COT viva.
 
 ---
 
@@ -122,15 +233,15 @@ El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 | `fecha_corte` | Día para el que se calcula. Solo se usan precios **anteriores** a ese día e informes COT **ya publicados**. |
 | `es_historico` | `true` si usaste `--fecha`. |
 | `sesgo` | `ALCISTA`, `BAJISTA` o `NEUTRAL`. |
-| `fuerza` | `fuerte`, `moderado` o `debil` (vacío si es neutral). |
+| `fuerza` | `fuerte`, `moderado` o `debil` (vacío si es neutral). Etiqueta descriptiva. |
 | `puntuacion` | Suma de puntos de los factores (positiva = alcista para el nombre solicitado). |
-| `motivo_neutral` | Por qué es neutral: `sin_evidencia`, `puntuacion_insuficiente`, `la_estacionalidad_nunca_decide_sola`, `cot_y_valoracion_se_contradicen`, `el_metodo_no_vende_indices_en_corto`. |
+| `motivo_neutral` | Por qué es neutral: `sin_evidencia`, `sin_evidencia_cot`, `la_estacionalidad_nunca_decide_sola`, `puntuacion_insuficiente`, `cot_y_valoracion_se_contradicen`, `el_metodo_no_vende_indices_en_corto`. |
 | `sesgo_sin_restriccion` | Solo en índices, cuando el sesgo habría sido bajista y se dejó en neutral. |
 | `factores` | Los factores que han votado, con su dirección y sus puntos. |
 | `evidencias_respecto_a` | Dirección respecto a la que se clasifican las evidencias (útil cuando el sesgo es neutral). `null` si no hay ninguna dirección clara. |
 | `evidencias_a_favor` / `evidencias_en_contra` | Evidencias que cuentan, cada una con `factor`, `direccion` y un `texto` legible. Las del COT van agrupadas por grupo y ventana, con sus horizontes. |
 | `evidencias_sin_clasificar` | Evidencias válidas cuando no hay dirección de referencia (por ejemplo, COT en conflicto). |
-| `avisos` | Lo que conviene saber pero no puntúa: divergencias de fondos, estacionalidad frágil, extremos sin estadística válida, datos atrasados o que faltan. |
+| `avisos` | Lo que conviene saber pero no puntúa: divergencias de fondos, estacionalidad frágil, extremos sin estadística válida, datos atrasados, serie de futuros con ajuste de roll solo parcial. |
 | `nota_activo` | Aclaración del catálogo (si la hay). |
 | `par_invertido`, `sesgo_del_futuro`, `puntuacion_del_futuro` | Solo al pedir un par invertido. |
 | `reglas` | Versión y huella del `reglas_sesgo.yaml` usado. |
@@ -144,7 +255,13 @@ El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 | `precio_hasta` / `precio_fuente` / `calidad_precio` | Última barra, origen y tipo de la serie del futuro (valoración y divergencias). |
 | `cierres_hasta` / `cierres_fuente` / `calidad_cierres` | Lo mismo para la serie de estacionalidad y casos (contado si existe). |
 
-Tipos de serie (`calidad_*`): `contado`; `futuro_continuo_ajuste_parcial_de_roll` (energía, agrícolas: se retroajustan los saltos de roll detectados; en petróleo y granos queda un residuo, ver el informe final); `futuro_continuo_curva_plana_casi_sin_ajuste_de_roll` (metales, divisas, bonos: el salto es menor que el ruido diario y casi nunca se ajusta) y `futuro_continuo_sin_ajuste_de_roll` (un futuro sin regla de roll; hoy ninguno del catálogo).
+Tipos de serie (`calidad_*`):
+
+- `contado`
+- `futuro_retroajustado_por_el_proveedor`: serie de un proveedor que ya la entrega bien ajustada (ver «Enchufar otro proveedor de precios»).
+- `futuro_continuo_ajuste_parcial_de_roll`: energía, granos, softs y carnes. ATLAS retroajusta los saltos de roll que detecta; en petróleo y granos queda un residuo. **El JSON lleva un aviso.**
+- `futuro_continuo_curva_plana_casi_sin_ajuste_de_roll`: metales y bonos. El salto es menor que el ruido diario y casi nunca se ajusta.
+- `futuro_continuo_sin_ajuste_de_roll`: un futuro sin regla de roll (hoy ninguno del catálogo). Su estacionalidad no vota.
 
 ### `cot`
 
@@ -159,7 +276,7 @@ Tipos de serie (`calidad_*`): `contado`; `futuro_continuo_ajuste_parcial_de_roll
 | `grupos.<grupo>.extremos` | Ventanas en extremo: `largo` (índice ≥ 80) o `corto` (≤ 20). |
 | `grupos.<grupo>.ventanas_en_extremo` | En cuántas de las 5 ventanas hay extremo largo y corto (`de` = ventanas con datos). |
 | `casos[]` | Una fila por grupo, ventana en extremo y horizonte: |
-| ↳ `senal_desde`, `semanas_en_extremo` | Fecha desde la que cuenta la señal y cuánto dura el extremo actual. Si el índice salió del extremo y volvió a entrar antes de que terminara el horizonte, sigue contando la fecha de la primera entrada. |
+| ↳ `senal_desde`, `semanas_en_extremo` | Fecha desde la que cuenta la señal y cuánto dura el extremo actual. |
 | ↳ `horizonte`, `vence` | `4s`, `8s` o `3m`, y el día en que esa estadística caduca. |
 | ↳ `casos`, `acierto`, `mov_medio` | Veces que se dio antes ese extremo en esa ventana, fracción de aciertos y movimiento medio a favor (0,0113 = +1,13 %). |
 | ↳ `valida` | Pasa los tres filtros: ≥ 6 casos, ≥ 60 % de acierto y media a favor. |
@@ -169,9 +286,9 @@ Tipos de serie (`calidad_*`): `contado`; `futuro_continuo_ajuste_parcial_de_roll
 
 ### `divergencia_fondos`
 
-`estado` general: `ok`, `sin_datos` o `sin_rango_diario` (el proveedor no da máximos y mínimos diarios reales para ese activo). Si aparece `precios_retroajustados_por_roll`, los precios de los giros están en términos del contrato actual y no coinciden con un gráfico sin ajustar.
+`estado` general: `ok`, `sin_datos` o `sin_rango_diario` (el proveedor no da máximos y mínimos diarios reales para ese activo: platino, paladio y Nikkei).
 
-Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) y `bajista` (al revés). Cada una lleva los dos giros (`fecha`, `precio`, `fondos_neto`, `informe`) y su `estado`: `vigente`, `superada` (el precio ya ha ido más allá del segundo giro), `antigua` o `pendiente_de_informe`. Solo la vigente genera aviso. No puntúa.
+Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) y `bajista` (al revés). Cada una lleva los dos giros (`fecha`, `precio`, `fondos_neto`, `informe`) y su `estado`: `vigente`, `superada` (el precio ya ha ido más allá del segundo giro), `antigua` o `pendiente_de_informe`. Solo la vigente genera aviso. Si aparece `precios_retroajustados_por_roll`, los precios de los giros están en términos del contrato actual y no coinciden con un gráfico sin ajustar.
 
 ### `estacionalidad`
 
@@ -190,44 +307,61 @@ Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) 
 | Campo | Significado |
 |---|---|
 | `estado` | `infravalorado` (alcista), `sobrevalorado` (bajista), `en_rango`, `conflicto` o `sin_datos` (con `motivo`, por ejemplo `precios_atrasados`). |
-| `componentes.<REF>.valor` | De −100 a +100 frente a `DXY`, `ORO`, `BONOS` (ZB) y `TIPOS` (DGS10). ≤ −75 infravalorado; ≥ +75 sobrevalorado. |
-| `componentes.<REF>.vota` | Si esa referencia cuenta para la dirección (por defecto, `TIPOS` no). |
-| `infravalorado_frente_a` / `sobrevalorado_frente_a` | Referencias que votan en cada lado. |
+| `componentes.<REF>.valor` | De −100 a +100 frente a `DXY`, `ORO`, `BONOS` (ZB) y `TIPOS` (DGS10, invertido). ≤ −75 infravalorado; ≥ +75 sobrevalorado. |
+| `componentes.<REF>.vota`, `invertida` | Si esa referencia cuenta para la dirección y si se compara con su inverso. |
+| `infravalorado_frente_a` / `sobrevalorado_frente_a` | Referencias que votan en cada lado. Hacen falta 2 en el mismo lado. |
 
 ---
 
 ## Campos de los demás comandos
 
-**`atlas escanear`**: `fecha_corte`, `reglas`, `con_sesgo`, `total`, `errores` y `activos[]`. Cada fila: `activo`, `nombre`, `grupo`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `cot` (dirección o estado), `cot_estadisticas_validas`, `estacionalidad` (dirección / estado), `valoracion` (estado), `avisos` (cuántos), `cot_informe`, `precio_hasta` y, en divisas con par invertido, `pares_invertidos`. Las filas describen siempre el futuro.
+**`atlas sesgo --resumen`** (una línea, menos de 1 KB): `activo`, `solicitado`, `fecha_corte`, `sesgo`, `fuerza`, `puntuacion`, `motivo_neutral`, `factores` (nombre → dirección), `cot_estadisticas_validas`, `datos` (`cot_informe`, `cot_publicado`, `precio_hasta`, `cierres_hasta`), `reglas` (solo la versión), `avisos_total` y `avisos`. Si no cabe, los avisos se acortan y después se quitan los últimos; `avisos_total` dice cuántos había.
+
+**`atlas escanear`**: `fecha_corte`, `con_sesgo`, `total`, `analizados`, `filtros`, `orden`, `errores` y `activos[]`. Cada fila, en este orden: `activo`, `nombre`, `grupo`, **`cot_estadisticas_validas`**, `cot` (dirección o estado), **`evidencias`** (una línea por evidencia que cuenta), `estacionalidad`, `valoracion`, y después la etiqueta: `sesgo`, `puntuacion`, `fuerza`, `motivo_neutral`; por último `avisos` (cuántos), `cot_informe`, `precio_hasta` y, en divisas, `pares_invertidos`. Orden de las filas: con sesgo primero y, dentro, por estadísticas COT válidas.
+
+**`atlas estado`**: `al_dia`, `accion`, `cot` (`al_dia`, `informe_esperado`, `informe_esperado_publicado`, `ultimo_disponible`, `mas_atrasado`, `faltan`, `sin_descargar`, `proximo_informe`) y `precios` (`al_dia`, `ultima_barra`, `mas_atrasada`, `atrasadas`, `sin_descargar`).
 
 **`atlas estacional`**: los campos de `estacionalidad` más `serie`, `calidad_serie`, `fecha_corte`, `anios_usados` (lista) y `retorno_por_anio`. Es el mismo cálculo que usa `atlas sesgo`, con los mismos controles de datos atrasados y de roll.
 
-**`atlas probar`**: `cortes_evaluados`, `fechas_con_alguna_senal`, `resultado` (por dirección y `TODOS`), `por_fuerza`, `por_grupo`, `por_activo` y `tasa_base_por_activo`. Cada celda lleva `senales`, `acierto`, `acierto_esperado` (lo que habría acertado esa dirección sin señal en los mismos activos), `exceso` (la diferencia: lo único que aporta el sesgo), `error_tipico`, `mov_medio` y `mediana`. Lee siempre `advertencias`.
+**`atlas probar`**: resultado de todo el intervalo y, en `periodos`, el de cada periodo (`ajuste`, `validacion`). En cada uno: `resultado` (por dirección y `TODOS`), `por_fuerza`, `por_grupo`, `por_activo`, `por_composicion` (qué factores votaron), `por_estadisticas_cot` y `tasa_base_por_activo`. Cada celda lleva `senales`, `acierto`, `acierto_esperado` (lo que habría acertado esa dirección sin señal en los mismos activos y periodo), `exceso` (la diferencia: lo único que aporta el sesgo), `error_tipico`, `mov_medio` y `mediana`. Lee siempre `advertencias`.
+
+**`atlas reglas`**: `version`, `sha256`, `archivo`, `estado` (`registrada`, `version_antigua`, `version_sin_registrar`, `cambiadas_sin_subir_version`) e `historial`.
+
+**`atlas activos`**: `total` y `activos[]`.
 
 ---
 
-## Cómo se decide el sesgo
+## Enchufar otro proveedor de precios (futuros retroajustados)
 
-Las reglas están en un único archivo legible: [atlas/reglas_sesgo.yaml](atlas/reglas_sesgo.yaml). Se pueden cambiar sin tocar código; una regla mal escrita da un error claro al arrancar.
+Los futuros gratuitos de Yahoo solo tienen ajuste de roll parcial. Para usar una serie retroajustada de pago (Databento, Norgate u otra) no hay que tocar el motor:
 
-| Factor | Cuándo vota | Puntos |
-|---|---|---|
-| COT | Hay al menos una estadística válida y vigente, y todas apuntan al mismo lado | 2 |
-| COT reforzado | Además, Commercials y minoristas coinciden | +1 |
-| Valoración | Infravalorado o sobrevalorado frente a alguna referencia, sin conflicto | 1 |
-| Estacionalidad | Estado `valida` | 1 |
+**A) Sin programar.** Exporta la serie a `<ATLAS_DATA_DIR>/importados/<SIMBOLO>.csv` con las columnas `fecha, apertura, maximo, minimo, cierre` (o `date, open, high, low, close`) y cambia el activo en `catalogo.yaml`:
 
-- Los puntos se suman con signo (alcista +, bajista −).
-- **Anclas**: COT y valoración. Sin ninguna ancla el sesgo es NEUTRAL: la estacionalidad nunca decide sola.
-- Si COT y valoración se contradicen: NEUTRAL.
-- Hace falta una puntuación neta de 2 para dar sesgo. Fuerza: 2 = débil, 3 = moderado, 4 o más = fuerte.
-- Índices bursátiles: solo ALCISTA o NEUTRAL.
-- Una divergencia de fondos es un aviso y no cambia la puntuación.
+```yaml
+  - id: CL
+    precio: {proveedor: csv, simbolo: CL_retro}
+```
 
-Decisiones propias donde el método no es explícito (marcadas `[INTERPRETACIÓN]` en el YAML y explicadas en el informe final):
+`atlas actualizar CL` la importa. La serie debe venir ya retroajustada **por ratio** (precios siempre positivos).
 
-- Valoración + estacionalidad dan un sesgo débil sin COT. Para que solo el COT pueda sostener un sesgo: `anclas: [cot]`.
-- Una estacionalidad válida en contra resta. Para que solo pueda sumar: `estacionalidad_puede_restar: false`.
+**B) Programando.** Escribe un módulo que registre el proveedor y declara su nombre en `ATLAS_PROVEEDORES`:
+
+```python
+# mi_databento.py
+from atlas.datos import precios
+
+def descargar(simbolo):
+    df = ...   # DataFrame con fecha, apertura, maximo, minimo, cierre
+    return df, {"nota": "continuo retroajustado por ratio"}
+
+precios.registrar_proveedor("databento", descargar, tipo_serie="futuro_retroajustado")
+```
+
+```yaml
+    precio: {proveedor: databento, simbolo: CL.c.0}
+```
+
+Cada proveedor declara qué entrega: `contado`, `futuro` (continuo sin ajustar: ATLAS le aplica su ajuste parcial) o `futuro_retroajustado` (ATLAS no lo toca y lo declara en `calidad_*`; desaparece el aviso de ajuste parcial).
 
 ---
 
@@ -259,13 +393,15 @@ Los tests usan instantáneas reales guardadas en `tests/fixtures` (filas literal
 
 ```
 atlas/
-  catalogo.yaml        activos, códigos CFTC, símbolos y alias
-  reglas_sesgo.yaml    todas las reglas del método
-  cli.py               línea de comandos
-  sesgo.py             combinación final
-  backtest.py          atlas probar
-  datos/               cot.py, publicaciones.py, precios.py, rolls.py, almacen.py
-  calculo/             cot_indice.py, cot_casos.py, divergencias.py, estacional.py, valoracion.py
-tests/                 tests y datos reales congelados
-docs/                  especificación, auditoría de la app anterior, informe final y resultados
+  catalogo.yaml          activos, códigos CFTC, símbolos y alias
+  reglas_sesgo.yaml      todas las reglas del método
+  reglas_historial.yaml  una entrada por versión de las reglas
+  cli.py                 línea de comandos
+  sesgo.py               combinación final y resumen
+  estado.py              atlas estado
+  backtest.py            atlas probar
+  datos/                 cot.py, publicaciones.py, precios.py, rolls.py, almacen.py
+  calculo/               cot_indice.py, cot_casos.py, divergencias.py, estacional.py, valoracion.py
+tests/                   tests y datos reales congelados
+docs/                    especificación, auditoría de la app anterior, informes y resultados
 ```

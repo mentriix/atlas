@@ -1,0 +1,85 @@
+"""El README no puede quedarse atrás respecto a las reglas: los valores que cita la lista de
+interpretaciones se comprueban contra reglas_sesgo.yaml."""
+import re
+from pathlib import Path
+
+import pytest
+
+from atlas import cli
+from atlas.config import RUTA_REGLAS, cargar_reglas
+
+README = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+R = cargar_reglas()
+INICIO = "## Interpretaciones pendientes de validar"
+SECCION = README[README.index(INICIO):README.index("## Qué significa cada campo del JSON")]
+
+
+def test_la_seccion_de_interpretaciones_existe_y_esta_numerada():
+    filas = re.findall(r"^\| (\d+) \|", SECCION, flags=re.M)
+    assert [int(n) for n in filas] == list(range(1, len(filas) + 1)) and len(filas) >= 25
+    for bloque in ("### COT", "### Divergencias de fondos", "### Estacionalidad", "### Valoración", "### Sesgo final"):
+        assert bloque in SECCION
+
+
+def test_cada_clave_citada_existe_en_las_reglas():
+    """Toda clave entre comillas invertidas de la lista debe existir en reglas_sesgo.yaml."""
+    texto_reglas = RUTA_REGLAS.read_text(encoding="utf-8")
+    citadas = set(re.findall(r"`([a-z_]+(?:\.[a-zA-Z_]+)*)`", SECCION))
+    citadas -= {"reglas_sesgo.yaml", "false"}
+    assert len(citadas) >= 25
+    for clave in citadas:
+        hoja = clave.split(".")[-1]
+        patron = r"(^|[\s{,])" + re.escape(hoja) + ":"
+        assert re.search(patron, texto_reglas, flags=re.M), f"`{clave}` no está en reglas_sesgo.yaml"
+
+
+def test_los_valores_citados_coinciden_con_las_reglas():
+    assert list(R["casos"]["horizontes"].values()) == [28, 56, 91] and "28, 56 y 91 días" in SECCION
+    assert R["divergencias"]["radio_sesiones"] == 10 and "10 sesiones anteriores ni posteriores" in SECCION
+    assert (R["divergencias"]["separacion_min_dias"], R["divergencias"]["busqueda_dias"]) == (21, 270)
+    assert "al menos 21 días, dentro de los últimos 270" in SECCION
+    assert R["divergencias"]["alineacion_max_dias"] == 4 and R["divergencias"]["vigencia_dias"] == 56
+    assert R["divergencias"]["peso"] == 0
+    assert R["estacionalidad"]["subventana_dias"] == 14 and "**14 días**" in SECCION
+    assert R["estacionalidad"]["ventana_dias"] == 28 and R["estacionalidad"]["principal"] == 15
+    assert R["estacionalidad"]["min_acierto"] == 0.60 and "al menos el 60 % de los 15 años" in SECCION
+    assert R["estacionalidad"]["desplazamientos"] == [-6, -3, 3, 6] and R["estacionalidad"]["min_acierto_robustez"] == 0.5
+    assert R["estacionalidad"]["fallos_permitidos"] == 0 and "Con un solo fallo es frágil" in SECCION
+    assert R["estacionalidad"]["min_anios"] == {5: 5, 10: 8, 15: 12} and "5 de 5, 8 de 10 y 12 de 15" in SECCION
+    assert R["valoracion"]["barras_normalizacion"] == 250 and R["valoracion"]["min_referencias"] == 2
+    assert R["valoracion"]["referencias"]["TIPOS"] == {"vota": True, "invertir": True}
+    assert R["sesgo"]["pesos"] == {"cot": 2, "cot_refuerzo": 1, "valoracion": 1, "estacionalidad": 1}
+    assert "COT 2, refuerzo +1, valoración 1, estacionalidad 1" in SECCION
+    assert R["sesgo"]["anclas"] == ["cot"] and R["sesgo"]["estacionalidad_puede_restar"] is True
+    assert R["sesgo"]["cot_contra_valoracion_neutral"] is True
+    assert (R["sesgo"]["minimo_para_sesgo"], R["sesgo"]["fuerza"]) == (2, {"fuerte": 4, "moderado": 3, "debil": 2})
+    assert R["casos"]["hueco_max_dias"] == 21 and "Más de 21 días sin informe" in SECCION
+    assert (R["casos"]["max_espera_entrada_dias"], R["casos"]["tolerancia_salida_dias"]) == (10, 7)
+    assert list(R["cot"]["ventanas"].values()) == [26, 52, 104, 156, None] and R["cot"]["fraccion_minima_muestra"] == 0.8
+    assert R["frescura"]["max_dias_sin_precio"] == 10
+
+
+def test_todo_lo_marcado_interpretacion_en_las_reglas_esta_en_el_readme():
+    """Cada [INTERPRETACIÓN] del YAML tiene su clave en la lista del README."""
+    lineas = RUTA_REGLAS.read_text(encoding="utf-8").splitlines()
+    for i, linea in enumerate(lineas):
+        if "[INTERPRETACIÓN]" not in linea:
+            continue
+        siguiente = next(x for x in lineas[i + 1:] if x.strip() and not x.strip().startswith("#"))
+        clave = siguiente.strip().split(":")[0]
+        if clave == "version":            # la cabecera del archivo solo explica qué significa la marca
+            continue
+        assert f"`{clave}" in SECCION or f".{clave}`" in SECCION, f"`{clave}` está marcado [INTERPRETACIÓN] en las reglas y falta en el README"
+
+
+@pytest.mark.parametrize("orden", ["actualizar", "estado", "sesgo", "escanear", "estacional", "probar", "reglas", "activos"])
+def test_todos_los_comandos_estan_documentados(orden):
+    comandos = cli.construir_parser()._subparsers._group_actions[0].choices
+    assert orden in comandos and f"`atlas {orden}" in README
+    assert set(comandos) == {"actualizar", "estado", "sesgo", "escanear", "estacional", "probar", "reglas", "activos"}
+
+
+def test_opciones_nuevas_documentadas():
+    for texto in ("--resumen", "--solo-con-cot", "--minimo-fuerza", "ATLAS_PROVEEDORES", "registrar_proveedor",
+                  "sin_evidencia_cot", "cot_estadisticas_validas", "futuro_retroajustado_por_el_proveedor"):
+        assert texto in README, texto
