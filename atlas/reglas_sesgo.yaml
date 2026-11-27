@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v6"
+version: "2026-11-27-v7"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -127,17 +127,21 @@ valoracion:
   sobrevalorado: 75                # >= este valor -> sobrevalorado (bajista)
   # La referencia no puede estar más de estos días por detrás del activo.
   desfase_max_dias: 5
-  # Qué referencias votan. El tipo a 10 años (DGS10) se usa INVERTIDO: el tipo sube cuando
-  # el bono baja, así que sin invertirlo se anularía siempre con ZB. Invertido se lee igual
-  # que un bono a 10 años.
-  # [INTERPRETACIÓN] BONOS (30 años) y TIPOS invertido (10 años) se parecen mucho: cuando
-  # coinciden cuentan como dos referencias aunque llevan casi la misma información.
+  # Qué referencias votan. El tipo a 10 años (DGS10) se usa INVERTIDO (se compara con 1/tipo,
+  # inverso exacto): el tipo sube cuando el bono baja, así que sin invertirlo se anularía
+  # siempre con ZB. Invertido se lee igual que un bono a 10 años.
   referencias:
     DXY:   {vota: true}
     ORO:   {vota: true}
     BONOS: {vota: true}
     TIPOS: {vota: true, invertir: true}
-  # Cuántas referencias (de las que votan) deben coincidir para dar dirección.
+  # Referencias que llevan casi la misma información: cuentan como UN voto entre todas.
+  # BONOS (30 años) y TIPOS invertido (10 años) se mueven casi igual; sin esta regla, cuando
+  # coinciden sumaban dos votos y bastaban ellas solas para decidir la valoración.
+  # [INTERPRETACIÓN] qué referencias se agrupan.
+  grupos_de_voto:
+    - [BONOS, TIPOS]
+  # Cuántos VOTOS deben coincidir para dar dirección (un grupo de voto cuenta como uno).
   # Si hay referencias en los dos lados a la vez -> "conflicto" (no vota).
   min_referencias: 2
 

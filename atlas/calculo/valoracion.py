@@ -6,13 +6,19 @@
   valor <= infravalorado (-75)  -> el activo está barato frente a la referencia (alcista)
   valor >= sobrevalorado (+75)  -> caro (bajista)
 
-Referencia INVERTIDA (`invertir: true`): se compara con el inverso de la referencia, es decir,
-diferencia = ROC(n) del activo + ROC(n) de la referencia. Es una APROXIMACIÓN del inverso (el ROC
-de 1/x es -ROC/(1+ROC), casi -ROC cuando el ROC es pequeño). Sirve para un tipo de interés: el
-tipo sube cuando el bono baja, así que «barato frente al tipo invertido» va en el mismo sentido
-que «barato frente al bono» y las dos referencias no se anulan entre sí. Limitación: el ROC de
-un tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo
-el movimiento del tipo.
+Referencia INVERTIDA (`invertir: true`): se compara con el inverso EXACTO de la referencia, 1/x:
+
+    ROC(n) de 1/x = x(t-n) / x(t) - 1          diferencia = ROC(n) del activo - ROC(n) de 1/x
+
+Sirve para un tipo de interés: el tipo sube cuando el bono baja, así que «barato frente al
+inverso del tipo» va en el mismo sentido que «barato frente al bono». Limitación: el ROC de un
+tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo el
+movimiento del tipo.
+
+GRUPOS DE VOTO (`grupos_de_voto`): referencias que llevan casi la misma información cuentan como
+UN solo voto entre todas (por defecto, el bono a 30 años y el tipo a 10 años invertido). El grupo
+vota si alguna de sus referencias está en extremo; si dentro del grupo hay extremos opuestos,
+es un conflicto.
 
 Las barras son las sesiones que tienen dato en las DOS series (nunca se rellena una sesión
 que falta). Si la referencia va más de `desfase_max_dias` por detrás del activo, o no hay
@@ -30,7 +36,7 @@ def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: d
                    invertir: bool = False) -> dict:
     """Componente de valoración frente a una referencia. DataFrames con columnas fecha y cierre.
 
-    invertir=True compara con el inverso de la referencia (se suma su ROC en vez de restarlo).
+    invertir=True compara con el inverso exacto de la referencia (1/x).
     """
     n, barras = int(reglas_val["periodo_roc"]), int(reglas_val["barras_normalizacion"])
     if activo is None or referencia is None or activo.empty or referencia.empty:
@@ -49,8 +55,11 @@ def valor_relativo(activo: pd.DataFrame, referencia: pd.DataFrame, reglas_val: d
         return {"estado": "sin_datos", "motivo": "referencia_atrasada", "valor": None,
                 "fecha": str(ultima_comun)}
     roc_a = (cruce["cierre_a"] / cruce["cierre_a"].shift(n) - 1.0) * 100.0
-    roc_r = (cruce["cierre_r"] / cruce["cierre_r"].shift(n) - 1.0) * 100.0
-    muestra = ((roc_a + roc_r) if invertir else (roc_a - roc_r)).tail(barras).to_numpy(dtype=float)
+    if invertir:        # ROC de 1/x: x(t-n)/x(t) - 1
+        roc_r = (cruce["cierre_r"].shift(n) / cruce["cierre_r"] - 1.0) * 100.0
+    else:
+        roc_r = (cruce["cierre_r"] / cruce["cierre_r"].shift(n) - 1.0) * 100.0
+    muestra = (roc_a - roc_r).tail(barras).to_numpy(dtype=float)
     if not np.isfinite(muestra).all():
         return {"estado": "sin_datos", "motivo": "valores_no_validos", "valor": None}
     lo, hi = float(muestra.min()), float(muestra.max())
@@ -114,13 +123,25 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
     if not disponibles:
         return salida
     minimo = int(reglas_val.get("min_referencias", 1))
-    salida.update(infravalorado_frente_a=infra, sobrevalorado_frente_a=sobre)
+    grupos = [list(g) for g in (reglas_val.get("grupos_de_voto") or [])]
+    votos_infra, votos_sobre = _votos(infra, grupos), _votos(sobre, grupos)
+    salida.update(infravalorado_frente_a=infra, sobrevalorado_frente_a=sobre,
+                  votos={"infravalorado": votos_infra, "sobrevalorado": votos_sobre, "necesarios": minimo})
     if infra and sobre:
         salida["estado"] = "conflicto"
-    elif len(infra) >= minimo:
+    elif votos_infra >= minimo:
         salida.update(estado="infravalorado", direccion="alcista", vota=True)
-    elif len(sobre) >= minimo:
+    elif votos_sobre >= minimo:
         salida.update(estado="sobrevalorado", direccion="bajista", vota=True)
     else:
         salida["estado"] = "en_rango"
     return salida
+
+
+def _votos(referencias: list[str], grupos: list[list[str]]) -> int:
+    """Número de votos: cada referencia vale uno, salvo las de un mismo grupo, que valen uno entre todas."""
+    unidades = set()
+    for ref in referencias:
+        grupo = next((i for i, g in enumerate(grupos) if ref in g), None)
+        unidades.add(ref if grupo is None else f"grupo_{grupo}")
+    return len(unidades)

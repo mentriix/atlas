@@ -174,6 +174,9 @@ def test_reglas_por_defecto_son_validas():
     ("sesgo.solo_alcista", ["indexes"], "solo admite"),
     ("cot.ventanas", {"6M": 26, "1A": "52"}, "semanas"),
     ("valoracion.referencias", {"DXY": {"vota": "si"}}, "vota: true|false"),
+    ("valoracion.grupos_de_voto", [["BONOS", "PLATA"]], "grupos de 2 o más referencias"),
+    ("valoracion.grupos_de_voto", [["BONOS"]], "grupos de 2 o más referencias"),
+    ("valoracion.grupos_de_voto", [["BONOS", "TIPOS"], ["TIPOS", "DXY"]], "no puede estar en dos grupos"),
     ("estacionalidad.min_anios", {5: 5}, "mínimo de años de cada histórico"),
 ])
 def test_regla_mal_escrita_da_un_error_claro(ruta, valor, texto):

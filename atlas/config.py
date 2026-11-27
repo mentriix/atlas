@@ -280,7 +280,7 @@ def validar_reglas(reglas: dict) -> None:
                               "tolerancia_dias", "desplazamientos", "min_acierto_robustez", "fallos_permitidos",
                               "contradiccion_anula", "subventana_dias", "vota_sin_ajuste_de_roll"))
     claves("valoracion", ("periodo_roc", "barras_normalizacion", "infravalorado", "sobrevalorado",
-                          "desfase_max_dias", "referencias", "min_referencias"))
+                          "desfase_max_dias", "referencias", "grupos_de_voto", "min_referencias"))
     claves("frescura", ("max_dias_sin_precio", "max_dias_sin_cierres", "tolerancia_informe_dias"))
     claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "cot_contra_valoracion_neutral",
                      "minimo_para_sesgo", "fuerza", "solo_alcista"))
@@ -348,6 +348,15 @@ def validar_reglas(reglas: dict) -> None:
         if not isinstance(regla, dict) or set(regla) - {"vota", "invertir"} or not isinstance(regla.get("vota"), bool) \
                 or not isinstance(regla.get("invertir", False), bool):
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `valoracion.referencias.{nombre}` debe ser {{vota: true|false, invertir: true|false}}")
+    vistos: set = set()
+    for grupo in reglas["valoracion"].get("grupos_de_voto") or []:
+        if not isinstance(grupo, list) or len(grupo) < 2 or set(grupo) - set(referencias):
+            raise ReglasNoValidas("reglas_sesgo.yaml: `valoracion.grupos_de_voto` debe ser una lista de grupos de "
+                                  f"2 o más referencias de {sorted(referencias)}")
+        if vistos & set(grupo):
+            raise ReglasNoValidas("reglas_sesgo.yaml: `valoracion.grupos_de_voto`: una referencia no puede estar "
+                                  "en dos grupos")
+        vistos |= set(grupo)
     for ruta in ("frescura.max_dias_sin_precio", "frescura.max_dias_sin_cierres", "frescura.tolerancia_informe_dias"):
         numero(ruta, 0, entero=True)
     for nombre in ("cot", "cot_refuerzo", "valoracion", "estacionalidad"):

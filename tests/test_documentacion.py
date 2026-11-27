@@ -15,7 +15,7 @@ SECCION = README[README.index(INICIO):README.index("## Qué significa cada campo
 
 
 def test_la_seccion_de_interpretaciones_existe_y_esta_numerada():
-    filas = re.findall(r"^\| (\d+) \|", SECCION, flags=re.M)
+    filas = re.findall(r"^\| (\d+) \|", SECCION, flags=re.M)      # las filas «23b» no se cuentan
     assert [int(n) for n in filas] == list(range(1, len(filas) + 1)) and len(filas) >= 25
     for bloque in ("### COT", "### Divergencias de fondos", "### Estacionalidad", "### Valoración", "### Sesgo final"):
         assert bloque in SECCION

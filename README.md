@@ -141,7 +141,7 @@ Las reglas están en un único archivo legible: [atlas/reglas_sesgo.yaml](atlas/
 |---|---|---|
 | COT | Hay al menos una estadística válida y vigente, y todas apuntan al mismo lado | 2 |
 | COT reforzado | Además, Commercials y minoristas coinciden | +1 |
-| Valoración | Infravalorado o sobrevalorado frente a 2 o más referencias, sin conflicto | 1 |
+| Valoración | Infravalorado o sobrevalorado con 2 votos o más, sin conflicto (BONOS y TIPOS cuentan como un voto) | 1 |
 | Estacionalidad | Estado `valida` | 1 |
 
 - Los puntos se suman con signo (alcista +, bajista −).
@@ -218,8 +218,9 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 | # | Qué | Valor actual | Alternativas |
 |---|---|---|---|
 | 21 | Barras del min-max (`barras_normalizacion`) | 250 | 100 (el del indicador original); 500 |
-| 22 | Referencias que votan y cuántas hacen falta (`referencias`, `min_referencias`) | DXY, oro, bono (ZB) y tipo a 10 años; hacen falta 2 | Exigir 3; que baste 1 |
-| 23 | Tipo a 10 años invertido (`referencias.TIPOS.invertir`) | Se suma el ROC del tipo en vez de restarlo (ROC del activo + ROC del tipo). Es una aproximación de compararlo con el inverso del tipo, para que no se anule con el bono | No usarlo; usar el inverso exacto (cambia la lectura en parte de los extremos). **Ojo:** el ROC de un tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo el movimiento del tipo; y se parece al bono (ZB): cuando coinciden cuentan como dos referencias con casi la misma información |
+| 22 | Referencias que votan y cuántos votos hacen falta (`referencias`, `min_referencias`) | DXY, oro, bono (ZB) y tipo a 10 años; hacen falta 2 votos | Exigir 3; que baste 1 |
+| 23 | Tipo a 10 años invertido (`referencias.TIPOS.invertir`) | Se compara con el inverso exacto del tipo (1/tipo), para que vaya en el mismo sentido que el bono | No usarlo. **Ojo:** el ROC de un tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo el movimiento del tipo |
+| 23b | Un solo voto entre BONOS y TIPOS (`grupos_de_voto`) | El bono a 30 años y el tipo a 10 años invertido llevan casi la misma información: cuentan como un voto entre los dos. Para decidir hace falta además DXY u oro | Sin grupos (cada referencia, un voto); agrupar otras referencias |
 | 24 | Conflicto entre referencias | Si hay referencias en los dos lados, no vota | Que gane la mayoría |
 
 ### Sesgo final
@@ -333,8 +334,9 @@ Dentro, `alcista` (precio con mínimo más bajo y fondos con mínimo más alto) 
 |---|---|
 | `estado` | `infravalorado` (alcista), `sobrevalorado` (bajista), `en_rango`, `conflicto` o `sin_datos` (con `motivo`, por ejemplo `precios_atrasados`). |
 | `componentes.<REF>.valor` | De −100 a +100 frente a `DXY`, `ORO`, `BONOS` (ZB) y `TIPOS` (DGS10, invertido). ≤ −75 infravalorado; ≥ +75 sobrevalorado. |
-| `componentes.<REF>.vota`, `invertida` | Si esa referencia cuenta para la dirección y si se compara con su inverso. |
-| `infravalorado_frente_a` / `sobrevalorado_frente_a` | Referencias que votan en cada lado. Hacen falta 2 en el mismo lado. |
+| `componentes.<REF>.vota`, `invertida` | Si esa referencia cuenta para la dirección y si se compara con su inverso (1/x). |
+| `infravalorado_frente_a` / `sobrevalorado_frente_a` | Referencias en extremo en cada lado. |
+| `votos` | Votos en cada lado y cuántos hacen falta (`necesarios`). BONOS y TIPOS cuentan como un solo voto entre los dos. |
 
 ---
 

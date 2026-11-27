@@ -21,16 +21,19 @@ def series():
 
 
 def _a_mano(activo: pd.DataFrame, referencia: pd.DataFrame, barras: int, invertir: bool = False) -> float:
-    """ROC(10) del activo menos (o más, si la referencia va invertida) ROC(10) de la referencia;
-    min-max de las últimas `barras` a -100..+100. Aritmética con listas, sin usar el motor."""
+    """ROC(10) del activo menos ROC(10) de la referencia (o de su inverso exacto, 1/x, si va
+    invertida); min-max de las últimas `barras` a -100..+100. Aritmética con listas, sin el motor."""
     a = dict(zip(activo.fecha, activo.cierre))
     r = dict(zip(referencia.fecha, referencia.cierre))
     fechas = sorted(f for f in a if f in r and f < CORTE)
     dif = []
     for i in range(10, len(fechas)):
         roc_a = (a[fechas[i]] / a[fechas[i - 10]] - 1) * 100
-        roc_r = (r[fechas[i]] / r[fechas[i - 10]] - 1) * 100
-        dif.append(roc_a + roc_r if invertir else roc_a - roc_r)
+        if invertir:        # ROC de 1/x
+            roc_r = ((1 / r[fechas[i]]) / (1 / r[fechas[i - 10]]) - 1) * 100
+        else:
+            roc_r = (r[fechas[i]] / r[fechas[i - 10]] - 1) * 100
+        dif.append(roc_a - roc_r)
     ult = dif[-barras:]
     return 200 * (ult[-1] - min(ult)) / (max(ult) - min(ult)) - 100
 
@@ -104,7 +107,38 @@ def test_tipos_invertido_no_se_anula_con_los_bonos(series):
 
 def test_las_reglas_por_defecto_hacen_votar_a_tipos_invertido():
     assert R["referencias"]["TIPOS"] == {"vota": True, "invertir": True}
-    assert R["min_referencias"] == 2
+    assert R["min_referencias"] == 2 and R["grupos_de_voto"] == [["BONOS", "TIPOS"]]
+
+
+def test_el_inverso_es_exacto_no_la_suma_de_rocs(series):
+    """Con un tipo que se mueve mucho, ROC(1/x) no es -ROC(x): 1/1,5 - 1 = -33 %, no -50 %."""
+    fechas = [d.date() for d in pd.bdate_range("2024-01-01", periods=300)]
+    activo = pd.DataFrame({"fecha": fechas, "cierre": [100.0 + (i % 7) for i in range(300)]})
+    tipo = pd.DataFrame({"fecha": fechas, "cierre": [2.0 * (1.5 if (i // 10) % 2 else 1.0) for i in range(300)]})
+    inverso = tipo.assign(cierre=1.0 / tipo.cierre)
+    con_bandera = valor_relativo(activo, tipo, R, invertir=True)
+    con_serie_invertida = valor_relativo(activo, inverso, R, invertir=False)
+    assert con_bandera["valor"] == pytest.approx(con_serie_invertida["valor"], abs=0.01)
+    assert con_bandera["diferencia_roc"] == pytest.approx(con_serie_invertida["diferencia_roc"], abs=1e-4)
+
+
+def test_bonos_y_tipos_cuentan_como_un_solo_voto(series):
+    """Antes, BONOS y TIPOS invertido en extremo bastaban solos para decidir la valoración (2 votos
+    con casi la misma información). Ahora son un voto: hace falta además DXY u ORO."""
+    from atlas.calculo.valoracion import _votos
+    grupos = R["grupos_de_voto"]
+    assert _votos(["BONOS", "TIPOS"], grupos) == 1 and _votos(["TIPOS"], grupos) == 1
+    assert _votos(["DXY", "BONOS", "TIPOS"], grupos) == 2 and _votos(["DXY", "ORO"], grupos) == 2
+    assert _votos(["DXY", "ORO", "BONOS", "TIPOS"], grupos) == 3 and _votos([], grupos) == 0
+    assert _votos(["BONOS", "TIPOS"], []) == 2                       # sin grupos, como antes
+    refs = _referencias(series)
+    refs["DXY"]["datos"] = None                                      # sin DXY solo quedan BONOS y TIPOS
+    v = analizar("GC", series["GC"], refs, CORTE, R)
+    assert sorted(v["infravalorado_frente_a"]) == ["BONOS", "TIPOS"]
+    assert v["votos"] == {"infravalorado": 1, "sobrevalorado": 0, "necesarios": 2}
+    assert v["estado"] == "en_rango" and v["vota"] is False
+    sin_grupos = analizar("GC", series["GC"], refs, CORTE, {**R, "grupos_de_voto": []})
+    assert sin_grupos["estado"] == "infravalorado" and sin_grupos["votos"]["infravalorado"] == 2
 
 
 # ---------------------------------------------------------------- combinación de referencias
@@ -122,6 +156,7 @@ def test_oro_infravalorado_frente_a_tres_referencias(series):
     c = v["componentes"]
     assert c["ORO"]["estado"] == "no_aplica"                     # el oro no se compara consigo mismo
     assert sorted(v["infravalorado_frente_a"]) == ["BONOS", "DXY", "TIPOS"] and v["sobrevalorado_frente_a"] == []
+    assert v["votos"] == {"infravalorado": 2, "sobrevalorado": 0, "necesarios": 2}     # DXY + (BONOS|TIPOS)
     assert v["estado"] == "infravalorado" and v["direccion"] == "alcista" and v["vota"] is True
     assert c["TIPOS"]["invertida"] is True and c["TIPOS"]["vota"] is True
     assert c["TIPOS"]["valor"] == pytest.approx(_a_mano(series["GC"], series["DGS10"], 250, invertir=True), abs=0.01)
@@ -182,6 +217,7 @@ def test_referencia_atrasada_o_ausente_es_sin_datos(series):
     v = analizar("GC", series["GC"], refs, CORTE, R)
     assert v["componentes"]["DXY"]["estado"] == "sin_datos" and v["componentes"]["DXY"]["valor"] is None
     assert sorted(v["infravalorado_frente_a"]) == ["BONOS", "TIPOS"]     # sigue con lo que sí hay, sin inventar
+    assert v["estado"] == "en_rango"                                      # ...pero son un solo voto: no basta
 
 
 def test_pocas_barras_es_sin_datos(series):
