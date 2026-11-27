@@ -139,3 +139,24 @@ def test_el_documento_de_futuros_retroajustados_dice_que_no_esta_conectado():
     # el catálogo sigue usando Yahoo para energía y granos: nada apunta a un proveedor sin conectar
     from atlas.config import cargar_catalogo
     assert {s.proveedor for s in cargar_catalogo().series()} <= {"yahoo", "fred"}
+
+
+def test_los_numeros_del_informe_de_la_tercera_ronda_salen_del_backtest_guardado():
+    """Las cifras principales del informe y del aviso del README son las del JSON del backtest."""
+    import json
+    informe = (RAIZ / "docs" / "INFORME_CAMBIOS_v3.md").read_text(encoding="utf-8")
+    bt = json.loads((RAIZ / "docs" / "resultados" / "backtest_v9_periodos.json").read_text(encoding="utf-8"))
+    assert bt["reglas"]["version"] == R["version"] == "2026-11-27-v9" and bt["reglas"]["estado"] == "registrada"
+
+    def puntos(x):
+        v = round(100 * x, 1)
+        return ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.1f}".replace(".", ",")
+    for periodo in ("ajuste", "validacion"):
+        resultado = bt["periodos"][periodo]["resultado"]
+        assert set(resultado) == {"ALCISTA", "TODOS"}                 # el sesgo bajista está desactivado
+        alcista = resultado["ALCISTA"]
+        cifras = " / ".join(puntos(alcista[h]["exceso"]) for h in ("4s", "8s", "3m"))
+        assert cifras in informe and cifras in README, (periodo, cifras)
+        assert f"{alcista['4s']['senales']:,}".replace(",", ".") in informe
+    assert "## 7. Punto 5: futuros retroajustados — NO HECHO" in informe
+    assert "docs/INFORME_CAMBIOS_v3.md" in README

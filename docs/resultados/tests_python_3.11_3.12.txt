@@ -1,20 +1,21 @@
-scripts/probar_versiones.sh   (2026-11-27, Windows 11, sobre el commit f073e0a mas los cambios del punto 6)
+scripts/probar_versiones.sh   (2026-11-27, Windows 11, codigo del commit del punto 7)
 
 == py311-minimas: Python 3.11.15 pandas 2.2.3 numpy 1.26.4 pyarrow 16.1.0
-........................................................................ [ 97%]
-.........                                                                [100%]
-367 passed, 2 skipped in 60.39s (0:01:00)
+........................................................................ [ 89%]
+.........................................                                [100%]
+399 passed, 2 skipped in 66.62s (0:01:06)
 == py311: Python 3.11.15 pandas 3.1.1 numpy 2.4.6 pyarrow 26.0.1
-........................................................................ [ 97%]
-.........                                                                [100%]
-367 passed, 2 skipped in 55.30s
+........................................................................ [ 89%]
+.........................................                                [100%]
+399 passed, 2 skipped in 60.83s (0:01:00)
 == py312: Python 3.12.13 pandas 3.1.1 numpy 2.5.5 pyarrow 26.0.1
-........................................................................ [ 97%]
-.........                                                                [100%]
-367 passed, 2 skipped in 55.49s
+........................................................................ [ 89%]
+.........................................                                [100%]
+399 passed, 2 skipped in 60.80s (0:01:00)
 == py312-instalado: atlas instalado con pip, ejecutado fuera del repositorio
 reglas 2026-11-27-v9 registrada | activos 42
 TODO BIEN
+codigo de salida: 0
 
 Entorno de desarrollo (.venv): Python 3.14.4 pandas 3.1.1 numpy 2.5.5 pyarrow 26.0.1
-367 passed, 2 skipped in 55.68s
+399 passed, 2 skipped in 62.34s (0:01:02)

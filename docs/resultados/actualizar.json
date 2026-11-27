@@ -258,197 +258,170 @@
       "estado": "ok",
       "barras": 6615,
       "desde": "2000-09-12",
-      "hasta": "2026-11-25",
-      "aviso": "45 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXUSEU": {
       "estado": "ok",
       "barras": 6993,
       "desde": "1999-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "282 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6B=F": {
       "estado": "ok",
       "barras": 6529,
       "desde": "2000-10-05",
-      "hasta": "2026-11-25",
-      "aviso": "114 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXUSUK": {
       "estado": "ok",
       "barras": 14014,
       "desde": "1971-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "566 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6J=F": {
       "estado": "ok",
       "barras": 6538,
       "desde": "2000-09-13",
-      "hasta": "2026-11-25",
-      "aviso": "121 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXJPUS": {
       "estado": "ok",
       "barras": 14008,
       "desde": "1971-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "572 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6A=F": {
       "estado": "ok",
       "barras": 6518,
       "desde": "2000-11-08",
-      "hasta": "2026-11-25",
-      "aviso": "101 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXUSAL": {
       "estado": "ok",
       "barras": 14007,
       "desde": "1971-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "573 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6N=F": {
       "estado": "ok",
       "barras": 6507,
       "desde": "2000-06-09",
-      "hasta": "2026-11-25",
-      "aviso": "220 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXUSNZ": {
       "estado": "ok",
       "barras": 13998,
       "desde": "1971-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "582 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6C=F": {
       "estado": "ok",
       "barras": 6635,
       "desde": "2000-05-23",
-      "hasta": "2026-11-25",
-      "aviso": "105 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXCAUS": {
       "estado": "ok",
       "barras": 14020,
       "desde": "1971-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "560 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6S=F": {
       "estado": "ok",
       "barras": 6523,
       "desde": "2000-11-10",
-      "hasta": "2026-11-25",
-      "aviso": "94 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXSZUS": {
       "estado": "ok",
       "barras": 14014,
       "desde": "1971-01-04",
-      "hasta": "2026-11-20",
-      "aviso": "566 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:6M=F": {
       "estado": "ok",
       "barras": 6375,
       "desde": "2001-06-18",
-      "hasta": "2026-11-25",
-      "aviso": "86 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "fred:DEXMXUS": {
       "estado": "ok",
       "barras": 8282,
       "desde": "1993-11-08",
-      "hasta": "2026-11-20",
-      "aviso": "338 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-20"
     },
     "yahoo:DX-Y.NYB": {
       "estado": "ok",
       "barras": 14194,
       "desde": "1971-01-04",
-      "hasta": "2026-11-25",
-      "aviso": "3128 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:GC=F": {
       "estado": "ok",
       "barras": 6586,
       "desde": "2000-08-30",
-      "hasta": "2026-11-25",
-      "aviso": "83 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:SI=F": {
       "estado": "ok",
       "barras": 6587,
       "desde": "2000-08-30",
-      "hasta": "2026-11-25",
-      "aviso": "82 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:PL=F": {
       "estado": "ok",
       "barras": 6613,
       "desde": "1997-10-29",
-      "hasta": "2026-11-25",
-      "aviso": "796 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:PA=F": {
       "estado": "ok",
       "barras": 6624,
       "desde": "1998-09-28",
-      "hasta": "2026-11-25",
-      "aviso": "547 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:HG=F": {
       "estado": "ok",
       "barras": 6590,
       "desde": "2000-08-30",
-      "hasta": "2026-11-25",
-      "aviso": "79 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:CL=F": {
       "estado": "ok",
       "barras": 6593,
       "desde": "2000-08-23",
       "hasta": "2026-11-25",
-      "aviso": "81 barras descartadas por cierre nulo o no positivo"
+      "aviso": "1 barras descartadas por cierre cero o negativo (no se puede calcular un porcentaje sobre ellas)"
     },
     "yahoo:BZ=F": {
       "estado": "ok",
       "barras": 4812,
       "desde": "2007-07-30",
-      "hasta": "2026-11-25",
-      "aviso": "58 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:NG=F": {
       "estado": "ok",
       "barras": 6591,
       "desde": "2000-08-30",
-      "hasta": "2026-11-25",
-      "aviso": "78 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:HO=F": {
       "estado": "ok",
       "barras": 6588,
       "desde": "2000-09-01",
-      "hasta": "2026-11-25",
-      "aviso": "79 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:RB=F": {
       "estado": "ok",
       "barras": 6549,
       "desde": "2000-11-01",
-      "hasta": "2026-11-25",
-      "aviso": "75 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ES=F": {
       "estado": "ok",
       "barras": 6613,
       "desde": "2000-09-18",
-      "hasta": "2026-11-25",
-      "aviso": "43 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:^GSPC": {
       "estado": "ok",
@@ -460,8 +433,7 @@
       "estado": "ok",
       "barras": 6613,
       "desde": "2000-09-18",
-      "hasta": "2026-11-25",
-      "aviso": "43 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:^NDX": {
       "estado": "ok",
@@ -473,8 +445,7 @@
       "estado": "ok",
       "barras": 6204,
       "desde": "2002-04-05",
-      "hasta": "2026-11-25",
-      "aviso": "48 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:^DJI": {
       "estado": "ok",
@@ -486,8 +457,7 @@
       "estado": "ok",
       "barras": 2363,
       "desde": "2017-07-10",
-      "hasta": "2026-11-25",
-      "aviso": "2 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:^RUT": {
       "estado": "ok",
@@ -499,134 +469,115 @@
       "estado": "ok",
       "barras": 5725,
       "desde": "2004-02-20",
-      "hasta": "2026-11-25",
-      "aviso": "37 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:^N225": {
       "estado": "ok",
       "barras": 15214,
       "desde": "1965-01-05",
-      "hasta": "2026-11-26",
-      "aviso": "625 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-26"
     },
     "yahoo:ZN=F": {
       "estado": "ok",
       "barras": 6575,
       "desde": "2000-09-21",
-      "hasta": "2026-11-25",
-      "aviso": "78 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZB=F": {
       "estado": "ok",
       "barras": 6581,
       "desde": "2000-09-21",
-      "hasta": "2026-11-25",
-      "aviso": "72 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZF=F": {
       "estado": "ok",
       "barras": 6587,
       "desde": "2000-09-21",
-      "hasta": "2026-11-25",
-      "aviso": "66 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZW=F": {
       "estado": "ok",
       "barras": 6609,
       "desde": "2000-07-17",
-      "hasta": "2026-11-25",
-      "aviso": "92 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZC=F": {
       "estado": "ok",
       "barras": 6597,
       "desde": "2000-07-17",
-      "hasta": "2026-11-25",
-      "aviso": "104 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZS=F": {
       "estado": "ok",
       "barras": 6589,
       "desde": "2000-09-15",
-      "hasta": "2026-11-25",
-      "aviso": "68 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZM=F": {
       "estado": "ok",
       "barras": 6600,
       "desde": "2000-05-15",
-      "hasta": "2026-11-25",
-      "aviso": "146 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ZL=F": {
       "estado": "ok",
       "barras": 6638,
       "desde": "2000-03-15",
-      "hasta": "2026-11-25",
-      "aviso": "151 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:KC=F": {
       "estado": "ok",
       "barras": 6745,
       "desde": "2000-01-03",
-      "hasta": "2026-11-25",
-      "aviso": "96 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:CC=F": {
       "estado": "ok",
       "barras": 6747,
       "desde": "2000-01-03",
-      "hasta": "2026-11-25",
-      "aviso": "94 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:SB=F": {
       "estado": "ok",
       "barras": 6708,
       "desde": "2000-03-01",
-      "hasta": "2026-11-25",
-      "aviso": "91 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:CT=F": {
       "estado": "ok",
       "barras": 6747,
       "desde": "2000-01-03",
-      "hasta": "2026-11-25",
-      "aviso": "1497 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:OJ=F": {
       "estado": "ok",
       "barras": 6323,
       "desde": "2001-09-17",
-      "hasta": "2026-11-25",
-      "aviso": "73 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:LE=F": {
       "estado": "ok",
       "barras": 6452,
       "desde": "2001-03-01",
-      "hasta": "2026-11-25",
-      "aviso": "86 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:GF=F": {
       "estado": "ok",
       "barras": 6422,
       "desde": "2001-04-03",
-      "hasta": "2026-11-25",
-      "aviso": "93 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:HE=F": {
       "estado": "ok",
       "barras": 6520,
       "desde": "2000-12-15",
-      "hasta": "2026-11-25",
-      "aviso": "72 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:BTC=F": {
       "estado": "ok",
       "barras": 2250,
       "desde": "2017-12-18",
-      "hasta": "2026-11-25",
-      "aviso": "2 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:BTC-USD": {
       "estado": "ok",
@@ -638,8 +589,7 @@
       "estado": "ok",
       "barras": 1462,
       "desde": "2021-02-05",
-      "hasta": "2026-11-25",
-      "aviso": "2 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-25"
     },
     "yahoo:ETH-USD": {
       "estado": "ok",
@@ -651,15 +601,14 @@
       "estado": "ok",
       "barras": 16209,
       "desde": "1962-01-02",
-      "hasta": "2026-11-24",
-      "aviso": "722 barras descartadas por cierre nulo o no positivo"
+      "hasta": "2026-11-24"
     }
   },
   "errores": [],
   "reglas": {
-    "version": "2026-11-27-v6",
-    "sha256": "b039ef49271856bf",
+    "version": "2026-11-27-v9",
+    "sha256": "94772a82428dcc57",
     "estado": "registrada",
-    "catalogo_sha256": "5e3149229d256603"
+    "catalogo_sha256": "3e8637e09a7a8f66"
   }
 }

@@ -16,12 +16,13 @@ ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa da
 
 Documentos:
 
-- [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y el backtest por periodos (ajuste y validación).
+- [docs/INFORME_CAMBIOS_v3.md](docs/INFORME_CAMBIOS_v3.md): tercera ronda (vigente). Sesgo bajista desactivado, valoración, interpretaciones probadas, revisión independiente y el backtest con las reglas actuales.
+- [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y su backtest por periodos.
 - [docs/RUTINA_DIARIA.md](docs/RUTINA_DIARIA.md): la tarea diaria (`actualizar` + `estado` + `escanear`) y las semanas con festivo.
 - [docs/FUTUROS_RETROAJUSTADOS.md](docs/FUTUROS_RETROAJUSTADOS.md): futuros retroajustados de pago. **No conectados todavía**; qué falta y qué está preparado.
 - [docs/INFORME_FINAL.md](docs/INFORME_FINAL.md): informe de la primera versión (qué está verificado y con qué prueba, limitaciones de los datos).
 
-> **Aviso sobre el backtest.** Fuera de muestra (2020-2026) el sesgo no muestra ventaja frente a la tasa base, y el bajista acierta menos. ATLAS sirve como filtro de contexto, no como señal de entrada. Detalle en el informe de cambios.
+> **Aviso sobre el backtest.** Fuera de muestra (2020-2026) el sesgo alcista no muestra ventaja frente a la tasa base: +0,3 / +1,3 / −0,1 puntos a 4 semanas, 8 semanas y 3 meses, con un error típico de ±1,7 (en el ajuste 2012-2019 eran +2,9 / +3,2 / +4,7). El sesgo bajista restaba y está desactivado. ATLAS sirve como filtro de contexto, no como señal de entrada. Detalle en el informe de la tercera ronda.
 
 ---
 
