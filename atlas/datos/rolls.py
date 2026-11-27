@@ -23,12 +23,19 @@ Detección (heredada de la app auditada, terminal/data/rolls.py, con un cambio):
   * CAMBIO: dentro de cada ventana se toma el PRIMER hueco que cumple (no el mayor), para
     que la decisión sobre un día no dependa de lo que ocurra después (sin look-ahead).
 
-LIMITACIONES DECLARADAS
+  * la barra anterior debe ser la sesión anterior (como mucho `MAX_DIAS_ENTRE_BARRAS` días
+    naturales): un hueco de datos o una barra excluida no es un cambio de contrato.
+
+LIMITACIONES DECLARADAS (el ajuste es PARCIAL)
   * Es una heurística: un movimiento real dentro de una ventana de roll y por encima del
-    umbral también se elimina, y un roll por debajo del umbral se queda.
+    umbral también se elimina (p. ej. un hueco por una noticia), y un roll por debajo del
+    umbral se queda. En petróleo (CL, HO) y granos (ZW, ZC) queda un residuo sistemático
+    medido de +0,5 a +0,9 % por roll; en NG, HE, LE, SB y RB el ajuste es bueno.
   * En curvas planas (oro, divisas, bonos) casi nunca se ajusta: el pequeño salto de cada
     roll permanece en la serie.
-  * Los símbolos sin regla (OJ=F, GF=F) quedan sin ajustar y así se declara.
+  * Un símbolo sin regla queda sin ajustar y así se declara.
+  * Sin precios por contrato (no hay fuente gratuita) no se puede hacer mejor: para una
+    estadística de futuros fiable al 100 % haría falta una serie retroajustada de pago.
 """
 from __future__ import annotations
 
@@ -44,6 +51,8 @@ ATR_SESIONES = 14
 MIN_HUECO_ATR = {"curva_marcada": 1.0, "curva_plana": 3.0}
 MIN_HUECO_PCT = 0.002
 MAX_RANGO_ATR = 2.5       # una barra con más rango que esto es un suceso, no un cambio de contrato
+MAX_DIAS_ENTRE_BARRAS = 4  # la barra previa debe ser la sesión anterior (fin de semana largo incluido)
+ATR_MIN_SESIONES = 10     # sesiones con rango válido que bastan para calcular el ATR de 14
 
 
 @dataclass(frozen=True)
@@ -97,6 +106,13 @@ REGLAS: dict[str, ReglaRoll] = {
     "6E=F": _divisa(), "6B=F": _divisa(), "6J=F": _divisa(), "6S=F": _divisa(),
     "6C=F": _divisa(), "6A=F": _divisa(), "6N=F": _divisa(), "6M=F": _divisa(),
     "ES=F": _divisa(), "NQ=F": _divisa(), "YM=F": _divisa(), "RTY=F": _divisa(), "NIY=F": _divisa(),
+    # Añadidas en ATLAS y medidas sobre los datos el 2026-11-27 (no vienen de la app auditada):
+    #   OJ: los 40 mayores huecos caen del día 6 al 12 de enero, marzo, mayo, julio, septiembre y
+    #       noviembre (meses de contrato); hueco medio 1,21 % dentro de la ventana y 0,52 % fuera.
+    #   GF: caen del día 24 al 3 del mes siguiente en los meses de contrato (vence el último jueves);
+    #       hueco medio 0,46 % dentro y 0,31 % fuera.
+    "OJ=F": ReglaRoll((1, 3, 5, 7, 9, 11), (0, 5), (0, 16), "curva_marcada"),
+    "GF=F": ReglaRoll((1, 3, 4, 5, 8, 9, 10, 11), (0, 22), (1, 3), "curva_marcada"),
 }
 
 
@@ -146,8 +162,9 @@ def detectar(df: pd.DataFrame, regla: ReglaRoll) -> list[dict]:
     c_prev = np.roll(c, 1)
     c_prev[0] = np.nan
     with np.errstate(invalid="ignore", divide="ignore"):
-        rango = np.fmax.reduce([h - lo, np.abs(h - c_prev), np.abs(lo - c_prev)])
-        atr = pd.Series(rango).rolling(ATR_SESIONES, min_periods=ATR_SESIONES).mean().shift(1).to_numpy()
+        # rango verdadero; si faltan máximo o mínimo, al menos el movimiento de cierre a cierre
+        rango = np.fmax.reduce([h - lo, np.abs(h - c_prev), np.abs(lo - c_prev), np.abs(c - c_prev)])
+        atr = pd.Series(rango).rolling(ATR_SESIONES, min_periods=ATR_MIN_SESIONES).mean().shift(1).to_numpy()
         hueco = o / c_prev - 1.0
         hueco = np.where(np.isfinite(hueco), hueco, np.nan)
     multiplo = MIN_HUECO_ATR[regla.perfil]
@@ -158,13 +175,15 @@ def detectar(df: pd.DataFrame, regla: ReglaRoll) -> list[dict]:
         for i in idx:                                   # en orden cronológico: el primero que cumple
             if not np.isfinite(hueco[i]) or not c_prev[i] > 0 or not o[i] > 0:
                 continue
+            if (fechas[i] - fechas[i - 1]).days > MAX_DIAS_ENTRE_BARRAS:
+                continue                                 # hueco de datos: no es un cambio de contrato
             a = atr[i]
             if not (a == a and a > 0):
                 continue
             atr_pct = a / c_prev[i]
             if abs(hueco[i]) < max(multiplo * atr_pct, MIN_HUECO_PCT):
                 continue
-            if (h[i] - lo[i]) > MAX_RANGO_ATR * a:
+            if np.isfinite(h[i] - lo[i]) and (h[i] - lo[i]) > MAX_RANGO_ATR * a:
                 continue                                 # suceso real, no cambio de contrato
             if fechas[i] not in vistos:
                 vistos.add(fechas[i])

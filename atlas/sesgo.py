@@ -25,7 +25,7 @@ from .calculo.cot_indice import lectura_actual, tabla_indices
 from .config import Activo, Catalogo, cargar_catalogo, cargar_reglas
 from .datos import cot as datos_cot
 from .datos import precios as datos_precios
-from .datos.publicaciones import publicacion
+from .datos.publicaciones import es_festivo, publicacion
 
 NUEVA_YORK = ZoneInfo("America/New_York")
 NOMBRE = {1: "ALCISTA", -1: "BAJISTA", 0: "NEUTRAL"}
@@ -90,11 +90,16 @@ def instante_de_corte(fecha: str | date | None) -> tuple[datetime, date]:
 
 
 def informe_esperado(corte_dt: datetime) -> date | None:
-    """Martes del último informe que el calendario de la CFTC da por publicado en `corte_dt`."""
+    """Fecha del último informe que el calendario de la CFTC da por publicado en `corte_dt`.
+
+    Normalmente un martes; si el martes es festivo federal, el informe lleva fecha del lunes.
+    """
     d = corte_dt.date()
     for _ in range(120):
-        if d.weekday() == 1 and publicacion(d)[1] <= corte_dt:
-            return d
+        if d.weekday() == 1:
+            informe = d - timedelta(days=1) if es_festivo(d) else d
+            if publicacion(informe)[1] <= corte_dt:
+                return informe
         d -= timedelta(days=1)
     return None
 
@@ -141,8 +146,9 @@ def _atrasado(serie: pd.DataFrame | None, corte: date, max_dias: int) -> bool:
     return previas.empty or (corte - previas["fecha"].iloc[-1]).days > int(max_dias)
 
 
-def _factor_estacional(datos: DatosActivo, corte: date, reglas: dict,
-                       desde: date | None = None, hasta: date | None = None) -> dict:
+def factor_estacional(datos: DatosActivo, corte: date, reglas: dict,
+                      desde: date | None = None, hasta: date | None = None) -> dict:
+    """Estacionalidad tal como la usa el sesgo: con control de frescura y de ajuste de roll."""
     desde = desde or corte
     hasta = hasta or desde + timedelta(days=int(reglas["estacionalidad"]["ventana_dias"]))
     base = {"desde": str(desde), "hasta": str(hasta), "estado": "sin_datos", "direccion": None, "vota": False}
@@ -158,6 +164,11 @@ def _factor_estacional(datos: DatosActivo, corte: date, reglas: dict,
 
 
 def _factor_valoracion(datos: DatosActivo, corte: date, reglas: dict) -> dict:
+    desconocidas = set(reglas["valoracion"]["referencias"]) - set(datos.referencias)
+    if desconocidas:
+        from .config import ReglasNoValidas
+        raise ReglasNoValidas(f"reglas_sesgo.yaml: `valoracion.referencias` nombra referencias que no están en el "
+                              f"catálogo: {sorted(desconocidas)} (existen: {sorted(datos.referencias)})")
     return valoracion.analizar(datos.activo.id, datos.ohlc, datos.referencias, corte, reglas["valoracion"],
                                max_dias_sin_precio=int(reglas["frescura"]["max_dias_sin_precio"]))
 
@@ -368,13 +379,16 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     corte_dt, corte = instante_de_corte(fecha)
     a = datos.activo
     cot = _factor_cot(datos, corte_dt, corte, reglas)
-    est = _factor_estacional(datos, corte, reglas, desde, hasta)
+    est = factor_estacional(datos, corte, reglas, desde, hasta)
     val = _factor_valoracion(datos, corte, reglas)
     visible = datos_cot.a_fecha(datos.cot, corte_dt) if datos.cot is not None else None
     if _atrasado(datos.ohlc, corte, reglas["frescura"]["max_dias_sin_precio"]) or cot.get("motivo") == "cot_atrasado":
         div = {"estado": "sin_datos", "alcista": None, "bajista": None}
     else:
         div = divergencias.analizar(datos.ohlc, visible, corte, reglas["divergencias"])
+        if datos.calidad_precio and "roll" in datos.calidad_precio and "sin_ajuste" not in datos.calidad_precio:
+            # los precios de los giros están en términos del contrato actual, no son los de un gráfico sin ajustar
+            div["precios_retroajustados_por_roll"] = True
     comb = combinar(cot, est, val, div, a.grupo, reglas)
 
     ohlc = datos.ohlc[datos.ohlc["fecha"] < corte] if datos.ohlc is not None else None

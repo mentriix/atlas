@@ -114,7 +114,9 @@ def fechar(df: pd.DataFrame) -> pd.DataFrame:
     - calendario de publicación (publicaciones.py);
     - correcciones anunciadas por la CFTC y revisiones detectadas por ATLAS (`revisado_utc`):
       el dato actual no existía antes de la corrección;
-    - la disponibilidad nunca retrocede: un informe no es utilizable antes que el anterior.
+    - la disponibilidad del CALENDARIO nunca retrocede: un informe no se publica antes que el
+      anterior. Una corrección, en cambio, solo retrasa SU informe: los posteriores se
+      publicaron en su día y siguen siendo utilizables desde entonces.
     """
     df = df.sort_values("fecha_informe").reset_index(drop=True)
     pubs = [publicacion(f) for f in df["fecha_informe"]]
@@ -125,14 +127,15 @@ def fechar(df: pd.DataFrame) -> pd.DataFrame:
         revisado = list(pd.to_datetime(df["revisado_utc"], utc=True))
     else:
         revisado = [pd.NaT] * len(df)
+    for i in range(1, len(disponible)):               # monotonía solo del calendario
+        if disponible[i] < disponible[i - 1]:
+            disponible[i] = disponible[i - 1]
     for i, (f, c) in enumerate(zip(df["fecha_informe"], df["codigo"])):
         cota = cota_revision(f, c)
         if cota is not None and cota > disponible[i]:
             disponible[i], origen[i] = cota, "oficial_revision"
         if pd.notna(revisado[i]) and revisado[i].to_pydatetime() > disponible[i]:
             disponible[i], origen[i] = revisado[i].to_pydatetime(), "revision_detectada"
-        if i and disponible[i] < disponible[i - 1]:
-            disponible[i] = disponible[i - 1]
         # día (Nueva York) desde el que se puede usar; una cota de fin de día cuenta como ese día
         dia = (disponible[i] - timedelta(seconds=1)).astimezone(NUEVA_YORK).date()
         fecha_pub[i] = max(fecha_pub[i], dia)

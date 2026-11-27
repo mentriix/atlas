@@ -109,8 +109,9 @@ estacionalidad:
   # [INTERPRETACIÓN] duración de la ventana corta.
   subventana_dias: 14
   # Los futuros continuos se retroajustan por roll al leerlos (ver atlas/datos/rolls.py).
-  # Los pocos símbolos SIN regla de roll (OJ, GF) conservan los saltos de cambio de contrato,
-  # que aparecerían como estacionalidad falsa: por defecto su estacionalidad no vota.
+  # Un futuro SIN regla de roll conservaría los saltos de cambio de contrato, que aparecerían
+  # como estacionalidad falsa: por defecto su estacionalidad no vota. (Hoy todos los futuros
+  # del catálogo tienen regla; esto protege a los que se añadan sin ella.)
   vota_sin_ajuste_de_roll: false
 
 # ---------------------------------------------------------------------------

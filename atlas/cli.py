@@ -35,10 +35,10 @@ def _imprimir(obj, ascii_: bool | None = None) -> None:
     """
     if ascii_ is None:
         ascii_ = not sys.stdout.isatty()
+    texto = json.dumps(obj, ensure_ascii=ascii_, indent=2, default=str, allow_nan=False)   # antes de escribir nada
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    json.dump(obj, sys.stdout, ensure_ascii=ascii_, indent=2, default=str, allow_nan=False)
-    sys.stdout.write("\n")
+    sys.stdout.write(texto + "\n")
 
 
 def _fecha(texto: str | None, nombre: str) -> date | None:
@@ -50,7 +50,7 @@ def _fecha(texto: str | None, nombre: str) -> date | None:
         raise PeticionNoValida(f"--{nombre} debe tener el formato AAAA-MM-DD (recibido: {texto!r})") from None
 
 
-def _seguro(funcion, etiqueta):
+def _seguro(funcion):
     def envoltura(x):
         try:
             return funcion(x)
@@ -69,8 +69,8 @@ def cmd_actualizar(args) -> int:
         claves |= {f"{r['serie'].proveedor}:{r['serie'].simbolo}" for r in cat.referencias_valoracion.values()}
         series = [s for s in series if f"{s.proveedor}:{s.simbolo}" in claves]
     with ThreadPoolExecutor(max_workers=4) as ex:
-        res_cot = dict(zip([a.id for a in activos], ex.map(_seguro(cot.actualizar, "cot"), activos)))
-        res_px = dict(zip([s.clave for s in series], ex.map(_seguro(precios.actualizar, "precios"), series)))
+        res_cot = dict(zip([a.id for a in activos], ex.map(_seguro(cot.actualizar), activos)))
+        res_px = dict(zip([s.clave for s in series], ex.map(_seguro(precios.actualizar), series)))
     errores = [k for k, v in {**res_cot, **res_px}.items() if v.get("estado") != "ok"]
     _imprimir({"cot": res_cot, "precios": res_px, "errores": errores})
     return 1 if errores else 0
@@ -125,7 +125,7 @@ def cmd_estacional(args) -> int:
 
     from .calculo import estacional
     from .datos import precios
-    from .sesgo import CONTRARIO, instante_de_corte
+    from .sesgo import CONTRARIO, cargar_datos, factor_estacional, instante_de_corte
     cat, reglas = cargar_catalogo(), cargar_reglas()
     activo, invertido = cat.resolver(args.activo)
     _fecha(args.fecha, "fecha")
@@ -139,7 +139,8 @@ def cmd_estacional(args) -> int:
         _imprimir({"activo": activo.id, "estado": "sin_datos",
                    "motivo": "precios_no_descargados: ejecuta `atlas actualizar`"})
         return 1
-    r = estacional.analizar(cierres, desde, hasta, corte, reglas["estacionalidad"])
+    # el mismo cálculo que usa `atlas sesgo` (con frescura de datos y control de roll)
+    r = factor_estacional(cargar_datos(activo, cat, reglas), corte, reglas, desde, hasta)
     visibles = cierres[cierres["fecha"] < corte]
     fechas = np.array(visibles["fecha"].tolist(), dtype="datetime64[D]")
     anios = estacional.anios_terminados(desde, hasta, corte, int(reglas["estacionalidad"]["principal"]))

@@ -7,8 +7,10 @@ Reglas de honestidad de datos:
     y se cuentan en los metadatos.
   * Las barras excluidas por declaración (catalogo.yaml -> exclusiones) se quitan al leer.
   * Nunca se rellenan huecos.
-  * Máximos, mínimos y aperturas imposibles (cierre fuera del rango, valores <= 0) se
-    anulan (NaN) y se cuentan; el cierre se conserva.
+  * Rango diario: en futuros es normal que el cierre (liquidación) quede fuera del rango de
+    cruces del día; en ese caso el rango se AMPLÍA para incluirlo. Solo se anula (NaN) un
+    rango imposible: valores <= 0, mínimo > máximo, o una barra plana (máximo = mínimo) cuyo
+    cierre es otro precio. El cierre siempre se conserva; todo se cuenta en los metadatos.
   * Una descarga más corta que la caché (menos historia o muchas menos barras) se rechaza
     y se conserva la caché.
   * Los futuros de Yahoo son el continuo del proveedor sin ajustar. Al LEER se retroajustan
@@ -92,12 +94,18 @@ def _limpiar(df: pd.DataFrame, hoy_bolsa: date, info: dict) -> tuple[pd.DataFram
     info["descartadas_sin_cierre_valido"] = int((~validos).sum())
     info["descartadas_en_curso"] = en_curso
     df = df[validos].drop_duplicates("fecha", keep="last").sort_values("fecha").reset_index(drop=True)
-    # rango diario imposible: se anula el rango (no el cierre) y se cuenta
     con_rango = df["maximo"].notna() | df["minimo"].notna() | df["apertura"].notna()
-    imposible = con_rango & ~((df["minimo"] > 0) & (df["minimo"] <= df["cierre"]) & (df["cierre"] <= df["maximo"])
-                             & (df["apertura"] > 0) & (df["minimo"] <= df["apertura"]) & (df["apertura"] <= df["maximo"]))
+    plana_incoherente = (df["maximo"] == df["minimo"]) & (df["cierre"] != df["maximo"])
+    imposible = con_rango & ~((df["minimo"] > 0) & (df["apertura"] > 0) & (df["minimo"] <= df["maximo"])
+                             & (df["minimo"] <= df["apertura"]) & (df["apertura"] <= df["maximo"])
+                             & ~plana_incoherente)
     df.loc[imposible, ["apertura", "maximo", "minimo"]] = np.nan
     info["barras_con_rango_anulado"] = int(imposible.sum())
+    # cierre (liquidación) fuera del rango de cruces: se amplía el rango para incluirlo
+    fuera = df["maximo"].notna() & ((df["cierre"] > df["maximo"]) | (df["cierre"] < df["minimo"]))
+    df.loc[fuera, "maximo"] = df.loc[fuera, ["maximo", "cierre"]].max(axis=1)
+    df.loc[fuera, "minimo"] = df.loc[fuera, ["minimo", "cierre"]].min(axis=1)
+    info["barras_con_rango_ampliado"] = int(fuera.sum())
     info["barras_planas"] = int((df["maximo"] == df["minimo"]).sum())
     if df.empty:
         raise ErrorPrecios("Serie sin ninguna barra cerrada válida")
@@ -171,6 +179,5 @@ def calidad(serie: Serie) -> dict:
         elif regla.perfil == "curva_plana":
             tipo = "futuro_continuo_curva_plana_casi_sin_ajuste_de_roll"
         else:
-            tipo = "futuro_continuo_retroajustado_por_roll"
-    return {"fuente": serie.clave, "calidad": tipo, "hasta": meta.get("hasta"),
-            "barras_planas": meta.get("barras_planas")}
+            tipo = "futuro_continuo_ajuste_parcial_de_roll"
+    return {"fuente": serie.clave, "calidad": tipo, "hasta": meta.get("hasta")}

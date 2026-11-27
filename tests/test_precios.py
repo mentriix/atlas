@@ -33,6 +33,18 @@ def test_cierres_nulos_cero_o_negativos_se_descartan_y_se_cuentan():
     assert info["descartadas_sin_cierre_valido"] == 3
 
 
+def test_cierre_fuera_del_rango_amplia_el_rango_no_lo_anula():
+    """En futuros la liquidación puede quedar fuera del rango de cruces: el rango se amplía.
+    (Anularlo dejaba sin ATR al café, el cacao y el algodón y cegaba el ajuste de roll.)"""
+    df, info = precios._limpiar(_crudo([
+        (date(2026, 5, 4), 173.0, 174.0, 172.0, 175.5),       # cierre por encima del máximo
+        (date(2026, 5, 5), 173.0, 174.0, 172.0, 170.0),       # cierre por debajo del mínimo
+        (date(2026, 5, 6), 173.0, 174.0, 172.0, 173.5)]), HOY, {})
+    assert list(df.maximo) == [175.5, 174.0, 174.0] and list(df.minimo) == [172.0, 170.0, 172.0]
+    assert info["barras_con_rango_ampliado"] == 2 and info["barras_con_rango_anulado"] == 0
+    assert df.apertura.notna().all()
+
+
 def test_rango_diario_imposible_se_anula_pero_el_cierre_se_conserva():
     """Caso real del zumo de naranja: máximo = mínimo = 200 con cierre 167,2."""
     df, info = precios._limpiar(_crudo([
@@ -181,36 +193,76 @@ def test_curva_plana_exige_tres_atr():
 
 def test_simbolo_sin_regla_queda_sin_ajustar():
     df = _continuo({date(2024, 9, 26): 0.08})
-    ajustada, lista = rolls.ajustar(df, "OJ=F")
-    assert rolls.regla_de("OJ=F") is None and lista == [] and ajustada is df
+    ajustada, lista = rolls.ajustar(df, "XX=F")
+    assert rolls.regla_de("XX=F") is None and lista == [] and ajustada is df
 
 
 def test_la_deteccion_no_depende_del_futuro():
-    """Sin look-ahead: los rolls detectados hasta una fecha no cambian al añadir datos posteriores."""
-    df = _continuo({date(2024, 3, 26): 0.06, date(2024, 9, 26): -0.07, date(2025, 2, 25): 0.09}, dias=420)
+    """Sin look-ahead: dentro de una ventana se toma el PRIMER hueco que cumple, no el mayor.
+    Con dos huecos en la misma ventana (6 % el día 25 y 9 % el día 30), elegir el mayor haría
+    que la decisión sobre el día 25 dependiera de lo que ocurre el 30."""
+    df = _continuo({date(2024, 3, 26): 0.06, date(2024, 9, 25): 0.06, date(2024, 9, 30): 0.09,
+                    date(2025, 2, 25): 0.09}, dias=420)
     completos = rolls.detectar(df, rolls.regla_de("NG=F"))
-    assert len(completos) == 3
-    for corte in (date(2024, 3, 27), date(2024, 9, 27), date(2025, 1, 15)):
+    assert [r["fecha"] for r in completos] == [date(2024, 3, 26), date(2024, 9, 25), date(2025, 2, 25)]
+    for corte in (date(2024, 3, 27), date(2024, 9, 26), date(2024, 9, 27), date(2024, 10, 3), date(2025, 1, 15)):
         parcial = rolls.detectar(df[df.fecha < corte], rolls.regla_de("NG=F"))
-        assert parcial == [r for r in completos if r["fecha"] < corte]
+        assert parcial == [r for r in completos if r["fecha"] < corte], corte
+
+
+def test_una_barra_de_suceso_no_es_un_roll():
+    """Un hueco con una sesión de rango enorme (noticia) dentro de la ventana no se ajusta."""
+    roll = date(2024, 9, 26)
+    df = _continuo({roll: 0.08})
+    i = df.index[df.fecha == roll][0]
+    df.loc[i, "maximo"] = df.loc[i, "apertura"] * 1.10          # rango del día: ~10 % (muchos ATR)
+    df.loc[i, "minimo"] = df.loc[i, "apertura"] * 0.99
+    assert rolls.detectar(df, rolls.regla_de("NG=F")) == []
+    assert len(rolls.detectar(_continuo({roll: 0.08}), rolls.regla_de("NG=F"))) == 1
+
+
+def test_un_hueco_de_datos_no_es_un_roll():
+    """Caso real del paladio (2008): un mes sin barras y una caída del 23 % no es un cambio de contrato."""
+    roll = date(2024, 9, 26)
+    df = _continuo({roll: -0.20})
+    con_hueco = df[(df.fecha < roll - timedelta(days=20)) | (df.fecha >= roll)].reset_index(drop=True)
+    assert rolls.detectar(con_hueco, rolls.regla_de("NG=F")) == []
+    assert len(rolls.detectar(df, rolls.regla_de("NG=F"))) == 1
+
+
+def test_exclusion_mas_roll_no_borra_un_movimiento_real(cache):
+    """Caso real del petróleo (abril de 2020): al excluir la barra del 21-abr, el hueco entre el
+    17 y el 22 no puede tomarse por un roll (borraba el desplome)."""
+    cat = cargar_catalogo()
+    df = _continuo({date(2020, 4, 22): -0.28}, inicio=date(2019, 6, 3), dias=260)
+    assert date(2020, 4, 21) in set(df.fecha) and date(2020, 4, 22) in set(df.fecha)
+    sin_lunes = df[df.fecha != date(2020, 4, 20)]              # la barra de cierre negativo ya se descartó al descargar
+    almacen.guardar("precios", "yahoo_CL=F", sin_lunes.assign(fecha=sin_lunes.fecha.astype(str)), tipo_serie="futuro")
+    cruda = precios.cargar(Serie("yahoo", "CL=F"), cat, ajustar_roll=False)
+    ajustada = precios.cargar(Serie("yahoo", "CL=F"), cat)
+    assert date(2020, 4, 21) not in set(ajustada.fecha)
+
+    def caida(serie):
+        s = serie.set_index("fecha").cierre
+        return s[date(2020, 4, 22)] / s[date(2020, 4, 17)] - 1
+    assert caida(cruda) < -0.2 and caida(ajustada) == pytest.approx(caida(cruda))
 
 
 def test_cargar_aplica_el_ajuste_y_declara_la_calidad(cache):
     roll = date(2024, 9, 26)
     df = _continuo({roll: 0.08})
-    for simbolo in ("NG=F", "OJ=F", "GC=F"):
+    for simbolo in ("NG=F", "XX=F", "GC=F"):
         almacen.guardar("precios", f"yahoo_{simbolo}", df.assign(fecha=df.fecha.astype(str)), tipo_serie="futuro")
     cruda = precios.cargar(Serie("yahoo", "NG=F"), ajustar_roll=False)
     ajustada = precios.cargar(Serie("yahoo", "NG=F"))
     assert ajustada.cierre.iloc[0] == pytest.approx(cruda.cierre.iloc[0] * 1.08)
-    assert precios.calidad(Serie("yahoo", "NG=F"))["calidad"] == "futuro_continuo_retroajustado_por_roll"
-    assert precios.calidad(Serie("yahoo", "OJ=F"))["calidad"] == "futuro_continuo_sin_ajuste_de_roll"
+    assert precios.calidad(Serie("yahoo", "NG=F"))["calidad"] == "futuro_continuo_ajuste_parcial_de_roll"
+    assert precios.calidad(Serie("yahoo", "XX=F"))["calidad"] == "futuro_continuo_sin_ajuste_de_roll"
     assert precios.calidad(Serie("yahoo", "GC=F"))["calidad"] == "futuro_continuo_curva_plana_casi_sin_ajuste_de_roll"
 
 
-def test_todos_los_futuros_del_catalogo_tienen_regla_salvo_los_declarados():
+def test_todos_los_futuros_usados_para_estadisticas_tienen_regla_de_roll():
     cat = cargar_catalogo()
     sin_regla = sorted(a.id for a in cat.activos
-                       if a.precio.simbolo.endswith("=F") and a.referencia is None
-                       and rolls.regla_de(a.precio.simbolo) is None)
-    assert sin_regla == ["GF", "OJ"]
+                       if a.serie_cierres.simbolo.endswith("=F") and rolls.regla_de(a.serie_cierres.simbolo) is None)
+    assert sin_regla == []

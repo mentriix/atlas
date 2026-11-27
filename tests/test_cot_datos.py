@@ -39,7 +39,8 @@ def test_cero_diferencias_con_las_filas_literales_de_la_cftc(id_, codigo, inform
     assert diferencias == 0
     assert df.fecha_informe.is_monotonic_increasing and not df.fecha_informe.duplicated().any()
     assert (df.disponible_utc.dt.date > df.fecha_informe).all()   # nunca disponible antes del martes
-    assert df.disponible_utc.is_monotonic_increasing             # la disponibilidad no retrocede
+    calendario = df[~df.origen_publicacion.isin(["oficial_revision", "revision_detectada"])]
+    assert calendario.disponible_utc.is_monotonic_increasing     # el calendario de publicación no retrocede
     assert df.fecha_informe.iloc[-1] == date(2026, 11, 17)
 
 
@@ -179,6 +180,21 @@ def test_revision_detectada_no_se_usa_antes_de_detectarla(cache, monkeypatch):
     # una segunda actualización sin cambios conserva la marca
     assert cot.actualizar(_oro())["revisadas"] == 0
     assert cot.cargar(_oro()).origen_publicacion.eq("revision_detectada").sum() == 1
+
+
+def test_una_revision_antigua_no_inutiliza_los_informes_posteriores():
+    """Si la CFTC corrige hoy un informe de 2015, solo ESE informe queda retrasado: los
+    posteriores se publicaron en su día y siguen visibles para cualquier corte histórico."""
+    df = cot_real("GC")
+    marca = pd.Timestamp("2026-11-20", tz="UTC")
+    df["revisado_utc"] = pd.to_datetime([marca if f == date(2015, 6, 2) else pd.NaT for f in df.fecha_informe], utc=True)
+    fechado = cot.fechar(df)
+    assert (fechado.origen_publicacion == "revision_detectada").sum() == 1
+    assert (fechado.disponible_utc >= pd.Timestamp("2026-11-20", tz="UTC")).sum() == 1
+    en_2020 = a_fecha(fechado, datetime(2020, 1, 1, tzinfo=timezone.utc))
+    assert en_2020.fecha_informe.iloc[-1] == date(2019, 12, 24)
+    assert date(2015, 6, 2) not in set(en_2020.fecha_informe) and date(2015, 6, 9) in set(en_2020.fecha_informe)
+    assert date(2015, 6, 2) in set(a_fecha(fechado, datetime(2026, 11, 21, tzinfo=timezone.utc)).fecha_informe)
 
 
 def test_las_fechas_de_publicacion_se_recalculan_al_leer(cache):

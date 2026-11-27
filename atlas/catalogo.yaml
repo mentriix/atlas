@@ -6,7 +6,8 @@
 #   grupo      divisas | metales | energia | indices | bonos | agricolas | cripto
 #   mercado    bolsa del futuro
 #   cftc       código de contrato de la CFTC (verificado contra la API oficial el 2026-11-26)
-#   precio     serie OHLC diaria del futuro (continuo del proveedor, SIN ajuste de roll).
+#   precio     serie OHLC diaria del futuro (continuo del proveedor; al leerla se retroajustan
+#              por ratio los saltos de roll detectados, ver atlas/datos/rolls.py).
 #              Se usa para valoración y para los máximos/mínimos de las divergencias.
 #   referencia (opcional) serie de cierres sin saltos de roll (contado / índice de contado).
 #              Si existe, se usa para estacionalidad y para medir los casos por extremo.

@@ -64,6 +64,21 @@ def test_informe_esperado_en_semana_normal_y_con_festivo():
     assert informe_esperado(instante_de_corte("2026-11-28")[0]) == date(2026, 11, 17)   # Acción de Gracias: sale el 30
 
 
+@pytest.mark.parametrize("corte,esperado", [
+    ("2025-11-18", date(2025, 9, 23)),    # cierre de 2025: aún no se había publicado nada nuevo
+    ("2025-11-21", date(2025, 9, 30)),    # el 19-nov sale el primer informe atrasado (cota: fin del día)
+    ("2025-12-12", date(2025, 11, 10)),   # informe fechado en lunes (Veteranos el martes), publicado el 10-dic
+    ("2019-01-15", date(2018, 12, 18)),   # cierre de 2018-19
+    ("2019-02-07", date(2018, 12, 31)),   # informe del lunes 31-dic (Año Nuevo el martes), publicado el 5-feb
+])
+def test_informe_esperado_durante_los_cierres_del_gobierno(oro, corte, esperado):
+    """El informe esperado sigue la tabla oficial; un martes festivo no crea un informe fantasma."""
+    corte_dt, _ = instante_de_corte(corte)
+    assert informe_esperado(corte_dt) == esperado
+    r = calcular(oro, corte, REGLAS)
+    assert r["cot"].get("motivo") != "cot_atrasado" and r["datos"]["cot_informe"] == str(esperado)
+
+
 # ================================================================ combinación
 def test_cot_en_conflicto_no_mezcla_evidencias_a_favor():
     cot = {"estado": "conflicto", "direccion": None, "vota": False, "reforzado": False,
@@ -159,6 +174,12 @@ def test_reglas_por_defecto_son_validas():
     ("estacionalidad.principal", 20, "debe estar en"),
     ("cot.lectura.fondos", "al_reves", "a_favor, contraria o ninguna"),
     ("backtest.paso_dias", 0, "fuera de"),
+    ("backtest.desde", "enero", "AAAA-MM-DD"),
+    ("sesgo.estacionalidad_puede_restar", "false", "debe ser true o false"),
+    ("sesgo.solo_alcista", ["indexes"], "solo admite"),
+    ("cot.ventanas", {"6M": 26, "1A": "52"}, "semanas"),
+    ("valoracion.referencias", {"DXY": {"vota": "si"}}, "vota: true|false"),
+    ("estacionalidad.min_anios", {5: 5}, "mínimo de años de cada histórico"),
 ])
 def test_regla_mal_escrita_da_un_error_claro(ruta, valor, texto):
     reglas = copy.deepcopy(REGLAS)
@@ -171,11 +192,30 @@ def test_regla_mal_escrita_da_un_error_claro(ruta, valor, texto):
         validar_reglas(reglas)
 
 
-def test_clave_que_falta_da_un_error_claro():
+@pytest.mark.parametrize("ruta", ["sesgo.fuerza.moderado", "estacionalidad.min_anios", "backtest.desde",
+                                  "casos.tolerancia_salida_dias", "frescura.max_dias_sin_precio"])
+def test_clave_que_falta_da_un_error_claro(ruta):
     reglas = copy.deepcopy(REGLAS)
-    del reglas["sesgo"]["fuerza"]["moderado"]
-    with pytest.raises(ReglasNoValidas, match="falta la clave `sesgo.fuerza.moderado`"):
+    nodo = reglas
+    *padres, hoja = ruta.split(".")
+    for parte in padres:
+        nodo = nodo[parte]
+    del nodo[hoja]
+    with pytest.raises(ReglasNoValidas, match=f"falta la clave `{ruta}`"):
         validar_reglas(reglas)
+
+
+def test_clave_mal_escrita_no_se_ignora_en_silencio(oro):
+    """Una errata (referencas) no puede cambiar el resultado sin avisar."""
+    reglas = copy.deepcopy(REGLAS)
+    reglas["valoracion"]["referencas"] = reglas["valoracion"]["referencias"]
+    with pytest.raises(ReglasNoValidas, match="clave desconocida en `valoracion`"):
+        validar_reglas(reglas)
+    reglas = copy.deepcopy(REGLAS)
+    reglas["valoracion"]["referencias"]["PLATA"] = {"vota": True}
+    validar_reglas(reglas)                                       # el fichero es coherente...
+    with pytest.raises(ReglasNoValidas, match="no están en el catálogo"):
+        calcular(oro, "2026-11-26", reglas)                      # ...pero esa referencia no existe
 
 
 def test_catalogo_rechaza_un_alias_que_esta_en_los_dos_sentidos(tmp_path):
@@ -234,15 +274,28 @@ def test_29_de_febrero_y_direccion_exige_media_a_favor(series):
 
 
 def test_estacionalidad_sobre_futuro_sin_ajuste_de_roll_no_vota(oro):
-    sin_ajuste = copy.copy(oro)
-    sin_ajuste.calidad_cierres = "futuro_continuo_sin_ajuste_de_roll"
+    """Serie fabricada que sube todos los años en la ventana: válida si la serie es fiable,
+    bloqueada (y avisada) si es un futuro continuo sin ajuste de roll."""
+    from atlas.sesgo import SIN_AJUSTE, factor_estacional
+    filas, precio = [], 100.0
+    for d in pd.bdate_range("2009-01-01", "2026-02-27"):
+        if d.month == 3 and 5 <= d.day <= 25:
+            precio *= 1.003
+        filas.append({"fecha": d.date(), "apertura": precio, "maximo": precio, "minimo": precio, "cierre": precio})
+    fiable = copy.copy(oro)
+    fiable.cierres = pd.DataFrame(filas)
+    corte = date(2026, 3, 2)
+    normal = factor_estacional(fiable, corte, REGLAS)
+    assert normal["estado"] == "valida" and normal["vota"] is True and normal["direccion"] == "alcista"
+    sin_ajuste = copy.copy(fiable)
+    sin_ajuste.calidad_cierres = SIN_AJUSTE
+    bloqueada = factor_estacional(sin_ajuste, corte, REGLAS)
+    assert bloqueada["estado"] == "sin_ajuste_de_roll" and bloqueada["vota"] is False
+    permisivas = copy.deepcopy(REGLAS)
+    permisivas["estacionalidad"]["vota_sin_ajuste_de_roll"] = True
+    assert factor_estacional(sin_ajuste, corte, permisivas)["vota"] is True
     r = calcular(sin_ajuste, "2026-03-02", REGLAS)
-    normal = calcular(oro, "2026-03-02", REGLAS)
-    if normal["estacionalidad"]["vota"]:
-        assert r["estacionalidad"]["estado"] == "sin_ajuste_de_roll" and r["estacionalidad"]["vota"] is False
-        assert any("sin ajuste de roll" in a for a in r["avisos"])
-    else:
-        assert r["estacionalidad"] == normal["estacionalidad"]
+    assert "estacionalidad" not in r["factores"] and any("sin ajuste de roll" in a for a in r["avisos"])
 
 
 def test_robustez_cuenta_como_fallo_un_desplazamiento_sin_datos():
@@ -457,11 +510,10 @@ def test_backtest_da_acierto_esperado_y_exceso(cache, capsys):
     assert codigo == 0 and r["cortes_evaluados"] == 32
     base = r["tasa_base_por_activo"]["GC"]
     assert set(base) == {"4s", "8s", "3m"} and all(0 <= b["sube"] <= 1 and 0 <= b["baja"] <= 1 for b in base.values())
-    for bloque in r["resultado"].values():
-        for h, fila in bloque.items():
-            assert fila["exceso"] == pytest.approx(fila["acierto"] - fila["acierto_esperado"], abs=1e-4)
-            assert fila["senales"] <= 32 and fila["error_tipico"] >= 0
-    if "ALCISTA" in r["resultado"]:
-        for h, fila in r["resultado"]["ALCISTA"].items():
-            assert fila["acierto_esperado"] == pytest.approx(base[h]["sube"], abs=1e-4)
+    assert "ALCISTA" in r["resultado"] and "BAJISTA" not in r["resultado"]      # el oro de 2024-26 solo dio alcistas
+    for h, fila in r["resultado"]["ALCISTA"].items():
+        # con un solo activo, lo esperado sin señal es su propia tasa base de subidas
+        assert fila["acierto_esperado"] == pytest.approx(base[h]["sube"], abs=1e-4)
+        assert 0 < fila["senales"] <= 32 and fila["error_tipico"] > 0
+        assert fila["exceso"] == pytest.approx(fila["acierto"] - base[h]["sube"], abs=2e-4)
     assert any("NO son independientes" in a for a in r["advertencias"])

@@ -194,9 +194,48 @@ def validar_reglas(reglas: dict) -> None:
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `{ruta}` solo admite {sorted(permitidos)}")
         return v
 
+    def booleano(ruta, obligatorio=True):
+        nodo = reglas
+        for parte in ruta.split("."):
+            if not isinstance(nodo, dict) or parte not in nodo:
+                if obligatorio:
+                    raise ReglasNoValidas(f"reglas_sesgo.yaml: falta la clave `{ruta}`")
+                return
+            nodo = nodo[parte]
+        if not isinstance(nodo, bool):
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `{ruta}` debe ser true o false (es {nodo!r})")
+
+    def claves(ruta, permitidas):
+        sobran = set(_clave(reglas, ruta)) - set(permitidas)
+        if sobran:
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: clave desconocida en `{ruta}`: {sorted(sobran)} "
+                                  f"(admitidas: {sorted(permitidas)})")
+
+    claves("cot", ("ventanas", "extremo_alto", "extremo_bajo", "fraccion_minima_muestra", "lectura"))
+    claves("casos", ("horizontes", "min_casos", "min_acierto", "media_a_favor", "hueco_max_dias",
+                     "max_espera_entrada_dias", "tolerancia_salida_dias", "caducidad"))
+    claves("divergencias", ("radio_sesiones", "busqueda_dias", "separacion_min_dias", "vigencia_dias",
+                            "alineacion_max_dias", "max_fraccion_barras_planas", "peso"))
+    claves("estacionalidad", ("ventana_dias", "historicos", "principal", "min_anios", "min_acierto",
+                              "tolerancia_dias", "desplazamientos", "min_acierto_robustez", "fallos_permitidos",
+                              "contradiccion_anula", "subventana_dias", "vota_sin_ajuste_de_roll"))
+    claves("valoracion", ("periodo_roc", "barras_normalizacion", "infravalorado", "sobrevalorado",
+                          "desfase_max_dias", "referencias", "min_referencias"))
+    claves("frescura", ("max_dias_sin_precio", "max_dias_sin_cierres", "tolerancia_informe_dias"))
+    claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "conflicto_anclas_neutral",
+                     "minimo_para_sesgo", "fuerza", "solo_alcista"))
+    claves("backtest", ("desde", "paso_dias"))
+
     ventanas = _clave(reglas, "cot.ventanas")
     if not isinstance(ventanas, dict) or not any(ventanas.values()):
         raise ReglasNoValidas("reglas_sesgo.yaml: `cot.ventanas` debe tener al menos una ventana en semanas")
+    for nombre, semanas in ventanas.items():
+        if semanas is not None and (isinstance(semanas, bool) or not isinstance(semanas, int) or semanas < 4):
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `cot.ventanas.{nombre}` debe ser un nº de semanas >= 4 o vacío (todo el histórico)")
+    for ruta in ("casos.media_a_favor", "casos.caducidad", "estacionalidad.contradiccion_anula",
+                 "estacionalidad.vota_sin_ajuste_de_roll", "sesgo.estacionalidad_puede_restar",
+                 "sesgo.conflicto_anclas_neutral"):
+        booleano(ruta)
     alto, bajo = numero("cot.extremo_alto", 0, 100), numero("cot.extremo_bajo", 0, 100)
     if bajo >= alto:
         raise ReglasNoValidas("reglas_sesgo.yaml: `cot.extremo_bajo` debe ser menor que `cot.extremo_alto`")
@@ -219,6 +258,16 @@ def validar_reglas(reglas: dict) -> None:
     numero("divergencias.max_fraccion_barras_planas", 0, 1)
     numero("estacionalidad.ventana_dias", 2, entero=True)
     historicos = lista("estacionalidad.historicos")
+    if not historicos or any(isinstance(h, bool) or not isinstance(h, int) or h < 1 for h in historicos):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `estacionalidad.historicos` debe ser una lista de años (enteros positivos)")
+    minimos = _clave(reglas, "estacionalidad.min_anios")
+    if not isinstance(minimos, dict) or any(h not in minimos for h in historicos):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `estacionalidad.min_anios` debe dar el mínimo de años de cada histórico")
+    if any(isinstance(d, bool) or not isinstance(d, int) for d in _clave(reglas, "estacionalidad.desplazamientos")):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `estacionalidad.desplazamientos` debe ser una lista de días (enteros)")
+    sub = _clave(reglas, "estacionalidad.subventana_dias")
+    if sub is not None and (isinstance(sub, bool) or not isinstance(sub, int) or sub < 2):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `estacionalidad.subventana_dias` debe ser un entero >= 2 o vacío")
     if numero("estacionalidad.principal", 1, entero=True) not in historicos:
         raise ReglasNoValidas("reglas_sesgo.yaml: `estacionalidad.principal` debe estar en `estacionalidad.historicos`")
     numero("estacionalidad.min_acierto", 0.5, 1)
@@ -232,6 +281,13 @@ def validar_reglas(reglas: dict) -> None:
         raise ReglasNoValidas("reglas_sesgo.yaml: `valoracion.infravalorado` debe ser menor que `valoracion.sobrevalorado`")
     numero("valoracion.desfase_max_dias", 0, entero=True)
     numero("valoracion.min_referencias", 1, entero=True)
+    referencias = _clave(reglas, "valoracion.referencias")
+    if not isinstance(referencias, dict) or not referencias:
+        raise ReglasNoValidas("reglas_sesgo.yaml: `valoracion.referencias` debe indicar qué referencias votan")
+    for nombre, regla in referencias.items():
+        if not isinstance(regla, dict) or set(regla) - {"vota", "invertir"} or not isinstance(regla.get("vota"), bool) \
+                or not isinstance(regla.get("invertir", False), bool):
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `valoracion.referencias.{nombre}` debe ser {{vota: true|false, invertir: true|false}}")
     for ruta in ("frescura.max_dias_sin_precio", "frescura.max_dias_sin_cierres", "frescura.tolerancia_informe_dias"):
         numero(ruta, 0, entero=True)
     for nombre in ("cot", "cot_refuerzo", "valoracion", "estacionalidad"):
@@ -243,3 +299,11 @@ def validar_reglas(reglas: dict) -> None:
     if not f[0] <= f[1] <= f[2]:
         raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo.fuerza` debe cumplir debil <= moderado <= fuerte")
     numero("backtest.paso_dias", 1, entero=True)
+    desde = _clave(reglas, "backtest.desde")
+    try:
+        date.fromisoformat(str(desde))
+    except ValueError:
+        raise ReglasNoValidas("reglas_sesgo.yaml: `backtest.desde` debe ser una fecha AAAA-MM-DD") from None
+    grupos = {"divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto"}
+    if set(_clave(reglas, "sesgo.solo_alcista")) - grupos:
+        raise ReglasNoValidas(f"reglas_sesgo.yaml: `sesgo.solo_alcista` solo admite {sorted(grupos)}")
