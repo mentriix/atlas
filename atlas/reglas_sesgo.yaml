@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-12-07-v10"
+version: "2026-12-08-v11"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -227,6 +227,12 @@ sesgo:
   bajista:
     permitido: true
     minimo_para_sesgo: 2
+  # VARIANTE PROPUESTA, APAGADA (pendiente de que Dan decida): con `true`, el retail solo no sostiene
+  # un sesgo, ni alcista ni bajista; hace falta al menos una estadística de Commercials (o las dos)
+  # [Bernd B1: «se sigue a los Commercials y se va contra el retail»; clase A+ del manual de NEO].
+  # Si Commercials cuenta, todo sigue igual (refuerzo y conflicto). Escaneo y backtest con ella
+  # encendida y apagada: docs/INFORME_CAMBIOS_v5.md.
+  cot_exige_commercials: false
 
 # ---------------------------------------------------------------------------
 # 8. Backtest del propio sesgo (`atlas probar`)
@@ -264,6 +270,13 @@ sesgo_sin_cot:
     estacionalidad: 1
   fuerza_maxima: moderado
   aviso: "sin_cot: sesgo de menor convicción (sin COT: solo estacionalidad y valoración)"
+  # VARIANTE PROPUESTA, APAGADA (pendiente de que Dan decida): si la serie no tiene los años que pide
+  # la estacionalidad (15), se calcula con los que tenga, si son al menos `min_anios`, exigiendo todos
+  # esos años y la misma robustez. Sale marcada «menor robustez». Pensada para las cripto sin futuro
+  # en el CME, que en Yahoo empiezan en 2017-2020 y así nunca pueden tener sesgo.
+  estacionalidad_con_menos_anios:
+    activo: false
+    min_anios: 4
 
 # ---------------------------------------------------------------------------
 # 10. Perfil de índices de Bernd (decisión de Dan, ronda 4)
@@ -315,3 +328,16 @@ perfil_indices:
         direccion: bajista
         dato: null
         fuente: "p15 y p81; vídeo CRbZl9gGfLk 5:18-7:35"
+
+# ---------------------------------------------------------------------------
+# 11. Cruces de divisas sin futuro (modo `cruce` de universo.yaml: AUDJPY, EURJPY)
+# ---------------------------------------------------------------------------
+# Se leen los COT de las dos divisas (manual de NEO 2.1.4; ejemplo AUDJPY del 25-nov: 6A largo y
+# 6J corto, «coherentes con un largo de AUDJPY»). Regla: se calcula el sesgo de los futuros de las
+# dos patas con estas mismas reglas, y el cruce tiene sesgo SOLO si las dos lo tienen y en
+# direcciones contrarias (base alcista y cotizada bajista = cruce ALCISTA; al revés, BAJISTA). Si
+# una pata es neutral o las dos van en la misma dirección: NEUTRAL con motivo. No se inventa nada
+# más (el cruce no tiene COT, estacionalidad ni valoración propios en ATLAS).
+sesgo_cruce:
+  # [INTERPRETACIÓN] La fuerza del cruce es la de la pata más débil.
+  fuerza: la_menor

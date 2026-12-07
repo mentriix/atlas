@@ -143,6 +143,14 @@ def _factor_cot(datos: DatosActivo, corte_dt: datetime, corte: date, reglas: dic
     # los precios con que se miden los casos pueden publicarse con retraso (FRED)
     corte_datos = datos.activo.serie_cierres.corte_de_datos(corte)
     senales = senales_actuales(tabla, datos.casos, corte, reglas, corte_datos=corte_datos)
+    if reglas["sesgo"].get("cot_exige_commercials") and not any(s["cuenta"] and s["grupo"] == "commercials"
+                                                                   for s in senales):
+        # Variante (apagada por defecto) [Bernd B1: se sigue a los Commercials y se va contra el retail]:
+        # sin ninguna estadística de Commercials que cuente, las de minoristas no sostienen el sesgo.
+        # Si Commercials cuenta, todo sigue igual (refuerzo y conflicto incluidos).
+        for s in senales:
+            if s["cuenta"]:
+                s.update(cuenta=False, motivo=",".join(x for x in (s.get("motivo"), "sin_commercials") if x))
     cuentan = [s for s in senales if s["cuenta"]]
     direcciones = {s["direccion"] for s in cuentan}
     salida["casos"] = senales
@@ -188,6 +196,32 @@ def perfil_de(activo: Activo, reglas: dict) -> dict | None:
     if perfil and perfil["activo"] and activo.modo == "futuros" and activo.grupo in perfil["grupos"]:
         return perfil
     return None
+
+
+def estacional_con_menos_anios(datos: DatosActivo, corte: date, reglas: dict,
+                               desde: date | None = None, hasta: date | None = None) -> dict | None:
+    """Variante de `sesgo_sin_cot.estacionalidad_con_menos_anios` (apagada por defecto): si la serie no
+    tiene los años que pide la estacionalidad normal (15), se calcula con los que tiene, siempre que sean
+    al menos `min_anios`, exigiendo TODOS esos años y la misma robustez. Se marca `menor_robustez`.
+    Devuelve None si la variante no aplica (apagada, o la estacionalidad normal ya tiene datos).
+    """
+    variante = (reglas.get("sesgo_sin_cot") or {}).get("estacionalidad_con_menos_anios") or {}
+    if not variante.get("activo") or datos.cierres is None or datos.cierres.empty:
+        return None
+    re = reglas["estacionalidad"]
+    desde = desde or corte
+    hasta = hasta or desde + timedelta(days=int(re["ventana_dias"]))
+    primera = datos.cierres["fecha"].min()
+    disponibles = [a for a in estacional.anios_terminados(desde, hasta, corte, int(re["principal"]))
+                   if estacional._con_anio(desde, a) >= primera]
+    k = len(disponibles)
+    base = {"desde": str(desde), "hasta": str(hasta), "estado": "sin_datos", "direccion": None, "vota": False,
+            "menor_robustez": True, "anios_disponibles": k}
+    if k < int(variante["min_anios"]):
+        return {**base, "motivo": f"solo {k} años de historia (la variante pide al menos {variante['min_anios']})"}
+    reglas_k = {**re, "historicos": [k], "principal": k, "min_anios": {k: k}}
+    r = estacional.analizar(datos.cierres, desde, hasta, corte, reglas_k)
+    return {**r, "menor_robustez": True, "anios_disponibles": k}
 
 
 def _factor_valoracion(datos: DatosActivo, corte: date, reglas: dict, perfil: dict | None = None) -> dict:
@@ -295,6 +329,9 @@ def combinar_sin_cot(est: dict, val: dict, grupo: str, reglas: dict) -> dict:
         todas.append((SIGNO[val["direccion"]], {"factor": "valoracion", "direccion": val["direccion"],
                                                 "texto": _texto_valoracion(val)}))
     avisos = [rsc["aviso"]]
+    if est.get("menor_robustez"):
+        avisos.append(f"Estacionalidad con solo {est.get('anios_disponibles')} años (variante "
+                      f"`estacionalidad_con_menos_anios`): menor robustez")
     if est.get("estado") in ("fragil", "contradictoria", "anulada"):
         avisos.append(f"Estacionalidad {est.get('direccion')} {est['estado']}: se ignora")
     if val.get("estado") == "conflicto":
@@ -437,6 +474,9 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
     for s in cot.get("casos", []):
         if not s["cuenta"] and (s["grupo"], s["extremo"]) not in con_evidencia:
             descartes.setdefault((s["grupo"], s["extremo"], s["direccion"]), []).append(s)
+    if any("sin_commercials" in (c.get("motivo") or "") for c in cot.get("casos", [])) and not perfil:
+        avisos.append("Minoristas en extremo con estadística válida, pero sin Commercials: con `cot_exige_commercials` "
+                      "el retail solo no sostiene el sesgo")
     for (g, ext, direc), lista in ({} if perfil else descartes).items():
         caducadas = sum(1 for c in lista if c["caducada"])
         avisos.append(f"{g.capitalize()} en extremo {ext} ({direc}) en {len({c['ventana'] for c in lista})} ventana(s), "
@@ -535,6 +575,8 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     perfil = perfil_de(a, reglas)
     cot = dict(COT_NO_APLICA) if sin_cot else _factor_cot(datos, corte_dt, corte, reglas)
     est = factor_estacional(datos, corte, reglas, desde, hasta)
+    if sin_cot and est.get("estado") == "sin_datos" and not est.get("motivo"):
+        est = estacional_con_menos_anios(datos, corte, reglas, desde, hasta) or est
     val = _factor_valoracion(datos, corte, reglas, perfil)
     ciclo = ciclo_electoral(corte, perfil["ciclo_electoral"]) if perfil else None
     visible = datos_cot.a_fecha(datos.cot, corte_dt) if datos.cot is not None else None
@@ -617,9 +659,11 @@ def sesgo_de(nombre: str, fecha: str | None = None, **kw) -> dict:
         activo = catalogo.por_id(clas["referencia"])
         r = calcular(cargar_datos(activo, catalogo, reglas), fecha, reglas, solicitado=nombre.upper(),
                      invertido=clas["invertido"], **kw)
+    elif clas["modo"] == "cruce" and clas["estado"] == "confirmado":
+        r = calcular_cruce(universo.buscar(clas["simbolo"]), fecha, reglas, catalogo, solicitado=nombre.upper())
     elif clas["estado"] != "confirmado":
         corte_dt, corte = instante_de_corte(fecha)
-        return {"activo": clas["simbolo"], "solicitado": nombre.upper(), "modo": "sin_cot", "clasificacion": clas,
+        return {"activo": clas["simbolo"], "solicitado": nombre.upper(), "modo": clas["modo"], "clasificacion": clas,
                 "fecha_corte": str(corte), "es_historico": fecha is not None, "estado": "sin_datos",
                 "motivo": "pendiente_de_confirmar", "sesgo": "NEUTRAL", "fuerza": None, "puntuacion": 0,
                 "motivo_neutral": "pendiente_de_confirmar", "factores": {}, "cot": "no_aplica", "datos": {},
@@ -630,6 +674,66 @@ def sesgo_de(nombre: str, fecha: str | None = None, **kw) -> dict:
         r = calcular(cargar_datos(entrada.activo(), catalogo, reglas), fecha, reglas, solicitado=nombre.upper(), **kw)
     r["clasificacion"] = {k: v for k, v in clas.items() if k != "solicitado"}   # `solicitado` ya va arriba
     return r
+
+
+def calcular_cruce(entrada, fecha, reglas: dict, catalogo: Catalogo, solicitado: str | None = None) -> dict:
+    """Cruce de divisas sin futuro (AUDJPY, EURJPY): sesgo a partir de los futuros de sus dos patas.
+
+    Regla (`sesgo_cruce`; manual de NEO 2.1.4: «se leen los COT de las dos divisas y la zona en el
+    cruce»): hay sesgo solo si las dos patas tienen sesgo y en direcciones CONTRARIAS. Base alcista y
+    cotizada bajista = cruce ALCISTA; al revés, BAJISTA. Si una pata es neutral o las dos van en la
+    misma dirección: NEUTRAL con motivo. Fuerza: la de la pata más débil.
+    """
+    if "sesgo_cruce" not in reglas:
+        from .config import ReglasNoValidas
+        raise ReglasNoValidas("reglas_sesgo.yaml: falta el bloque `sesgo_cruce`, necesario para los cruces")
+    base_id, cot_id = entrada.patas
+    patas = {}
+    for lado, id_ in (("base", base_id), ("cotizada", cot_id)):
+        r = calcular(cargar_datos(catalogo.por_id(id_), catalogo, reglas), fecha, reglas)
+        patas[lado] = {"futuro": id_, "sesgo": r["sesgo"], "fuerza": r["fuerza"], "puntuacion": r["puntuacion"],
+                       "motivo_neutral": r["motivo_neutral"],
+                       "cot_estadisticas_validas": sum(1 for c in _casos_cot(r) if c["cuenta"]),
+                       "cot_informe": r["datos"]["cot_informe"], "precio_hasta": r["datos"]["precio_hasta"],
+                       "avisos": r["avisos"]}
+        corte_txt = r["fecha_corte"]
+    b, c = patas["base"]["sesgo"], patas["cotizada"]["sesgo"]
+    signo, motivo = 0, None
+    if b == "NEUTRAL" or c == "NEUTRAL":
+        motivo = "cruce_una_pata_neutral" if b != c else "cruce_las_dos_patas_neutrales"
+    elif b == c:
+        motivo = "cruce_las_dos_patas_en_la_misma_direccion"
+    else:
+        signo = 1 if b == "ALCISTA" else -1
+    niveles = ("debil", "moderado", "fuerte")
+    fuerza = min((patas[l]["fuerza"] for l in patas), key=niveles.index) if signo else None
+    puntuacion = signo * min(abs(patas["base"]["puntuacion"]), abs(patas["cotizada"]["puntuacion"])) if signo else 0
+    avisos = [f"Cruce: {entrada.simbolo} = futuro {base_id} {b.lower()} y futuro {cot_id} {c.lower()} "
+              f"(hace falta que vayan en direcciones contrarias)"]
+    return {"activo": entrada.simbolo, "nombre": entrada.nombre, "grupo": entrada.grupo, "modo": "cruce",
+            "solicitado": solicitado or entrada.simbolo, "fecha_corte": corte_txt, "es_historico": fecha is not None,
+            "sesgo": NOMBRE[signo], "fuerza": fuerza, "puntuacion": puntuacion, "motivo_neutral": motivo,
+            "factores": {f"pata_{l}": {"futuro": patas[l]["futuro"], "sesgo": patas[l]["sesgo"]} for l in patas},
+            "patas": patas, "cot": "ver_patas", "avisos": avisos,
+            "datos": {"cot_informe": min(filter(None, (p["cot_informe"] for p in patas.values())), default=None),
+                      "cot_publicado": None,
+                      "precio_hasta": min(filter(None, (p["precio_hasta"] for p in patas.values())), default=None),
+                      "cierres_hasta": None},
+            "reglas": referencia_reglas(reglas)}
+
+
+def fila_cruce(r: dict) -> dict:
+    """Fila de `atlas escanear` para un cruce."""
+    p = r["patas"]
+    return {"activo": r["activo"], "nombre": r["nombre"], "grupo": r["grupo"], "modo": "cruce",
+            "clasificacion": {"modo": "cruce", "referencia": None, "patas": [p["base"]["futuro"], p["cotizada"]["futuro"]]},
+            "cot_estadisticas_validas": p["base"]["cot_estadisticas_validas"] + p["cotizada"]["cot_estadisticas_validas"],
+            "cot": "ver_patas",
+            "evidencias": [f"Pata {l} {p[l]['futuro']}: {p[l]['sesgo']}" + (f" {p[l]['fuerza']}" if p[l]["fuerza"] else "")
+                           for l in ("base", "cotizada")],
+            "estacionalidad": "-", "valoracion": "-",
+            "sesgo": r["sesgo"], "puntuacion": r["puntuacion"], "fuerza": r["fuerza"], "motivo_neutral": r["motivo_neutral"],
+            "avisos": len(r["avisos"]), "cot_informe": r["datos"]["cot_informe"], "precio_hasta": r["datos"]["precio_hasta"]}
 
 
 def _casos_cot(r: dict) -> list[dict]:
@@ -708,7 +812,8 @@ def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
         salida["motivo_neutral"] = r["motivo_neutral"]
     if "sesgo_del_futuro" in r:
         salida["sesgo_del_futuro"] = r["sesgo_del_futuro"]
-    salida["factores"] = {n: f["direccion"] for n, f in r["factores"].items()}
+    # en un cruce, cada «factor» es una pata: futuro y su sesgo
+    salida["factores"] = {n: f.get("direccion") or f"{f.get('futuro')} {f.get('sesgo')}" for n, f in r["factores"].items()}
     salida["cot_estadisticas_validas"] = sum(1 for c in _casos_cot(r) if c["cuenta"])
     salida["datos"] = {k: (r.get("datos") or {}).get(k) for k in ("cot_informe", "cot_publicado", "precio_hasta", "cierres_hasta")}
     salida["reglas"] = str(r["reglas"]["version"])[:32]

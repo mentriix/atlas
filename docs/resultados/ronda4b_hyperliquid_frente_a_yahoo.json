@@ -1,0 +1,74 @@
+{
+ "HYPE": {
+  "yahoo": "HYPE32196-USD",
+  "dias_comunes": 120,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 1.0001,
+  "razon_min": 0.9955,
+  "razon_max": 1.0037,
+  "correlacion_rendimientos": 0.999
+ },
+ "xyz:XYZ100": {
+  "yahoo": "^NDX",
+  "dias_comunes": 83,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 1.0003,
+  "razon_min": 0.9854,
+  "razon_max": 1.0137,
+  "correlacion_rendimientos": 0.935
+ },
+ "xyz:SILVER": {
+  "yahoo": "SI=F",
+  "dias_comunes": 83,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 1.0015,
+  "razon_min": 0.961,
+  "razon_max": 1.0351,
+  "correlacion_rendimientos": 0.874
+ },
+ "xyz:EUR": {
+  "yahoo": "EURUSD=X",
+  "dias_comunes": 85,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 0.9996,
+  "razon_min": 0.9929,
+  "razon_max": 1.0083,
+  "correlacion_rendimientos": -0.105
+ },
+ "xyz:JPY": {
+  "yahoo": "JPY=X",
+  "dias_comunes": 85,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 1.0003,
+  "razon_min": 0.9797,
+  "razon_max": 1.0082,
+  "correlacion_rendimientos": -0.065
+ },
+ "xyz:TSLA": {
+  "yahoo": "TSLA",
+  "dias_comunes": 83,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 0.9996,
+  "razon_min": 0.967,
+  "razon_max": 1.0174,
+  "correlacion_rendimientos": 0.958
+ },
+ "xyz:GOLD": {
+  "yahoo": "GC=F",
+  "dias_comunes": 83,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 0.9937,
+  "razon_min": 0.9741,
+  "razon_max": 1.0121,
+  "correlacion_rendimientos": 0.882
+ },
+ "xyz:SP500": {
+  "yahoo": "^GSPC",
+  "dias_comunes": 83,
+  "primer_dia_hl": "2026-08-09",
+  "razon_mediana": 1.0001,
+  "razon_min": 0.9934,
+  "razon_max": 1.0098,
+  "correlacion_rendimientos": 0.949
+ }
+}

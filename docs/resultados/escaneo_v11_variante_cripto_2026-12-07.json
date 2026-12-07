@@ -1,0 +1,257 @@
+{
+  "fecha_corte": "2026-12-07",
+  "reglas": {
+    "version": "2026-12-08-v11",
+    "sha256": "16ac40544e6d384d",
+    "estado": "cambiadas_sin_subir_version",
+    "catalogo_sha256": "3e8637e09a7a8f66"
+  },
+  "con_sesgo": 1,
+  "total": 10,
+  "analizados": 10,
+  "filtros": {
+    "modo": "sin_cot"
+  },
+  "orden": "con sesgo primero; dentro, por estad\u00edsticas COT v\u00e1lidas (no por fuerza). Es un orden de lectura, no de fiabilidad: el backtest no respalda ninguna clasificaci\u00f3n",
+  "activos": [
+    {
+      "activo": "TRX",
+      "nombre": "TRON",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:TRX-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [
+        "Estacionalidad alcista: 6 de 9 a\u00f1os",
+        "Valoraci\u00f3n alcista: infravalorado frente a DXY, ORO, BONOS"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "infravalorado",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "AAPL",
+      "nombre": "Apple",
+      "grupo": "acciones",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:AAPL"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ADA",
+      "nombre": "Cardano",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:ADA-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "BNB",
+      "nombre": "BNB",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:BNB-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [
+        "Valoraci\u00f3n alcista: infravalorado frente a DXY, ORO"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "infravalorado",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_solo_valoracion",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "DOGE",
+      "nombre": "Dogecoin",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:DOGE-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "GER40",
+      "nombre": "DAX (\u00edndice alem\u00e1n, sin futuro con COT en el cat\u00e1logo)",
+      "grupo": "indices",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:^GDAXI"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [
+        "Estacionalidad alcista: 10 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_solo_estacionalidad",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "HYPE",
+      "nombre": "Hyperliquid (token HYPE)",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:HYPE32196-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 4,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "SOL",
+      "nombre": "Solana",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:SOL-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "XRP",
+      "nombre": "XRP",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:XRP-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "xyz:TSLA",
+      "nombre": "Tesla (perpetuo XYZ en Hyperliquid)",
+      "grupo": "acciones",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:TSLA"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 3,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-04"
+    }
+  ],
+  "errores": {},
+  "aviso_reglas": "REGLAS MODIFICADAS sin subir la versi\u00f3n: este resultado no corresponde a las reglas registradas (ver `atlas reglas`)"
+}

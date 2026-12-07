@@ -79,11 +79,19 @@ def test_un_simbolo_desconocido_da_error_y_nunca_un_sesgo(capsys):
     assert codigo == 2 and "error" in r and "sesgo" not in r
 
 
-def test_un_simbolo_pendiente_de_confirmar_no_se_calcula(capsys):
-    c = clasificar("HYPE")
+def test_un_simbolo_pendiente_de_confirmar_no_se_calcula(capsys, monkeypatch):
+    """Desde el 8-dic no queda ningún pendiente en universo.yaml (HYPE se confirmó): se prueba con uno de prueba."""
+    from atlas import universo
+    real = cargar_universo()
+    pendiente = {"simbolo": "NUEVO", "nombre": "x", "grupo": "cripto", "modo": "sin_cot", "serie": None,
+                 "ejecucion": ["hyperliquid"], "estado": "pendiente_de_confirmar", "nota": "sin serie comprobada"}
+    uni = universo.validar_universo({"activos": [pendiente]}, cargar_catalogo())
+    monkeypatch.setattr(universo, "cargar_universo", lambda *a, **k: uni)
+    c = clasificar("NUEVO", universo=uni)
     assert (c["modo"], c["estado"], c["serie"]) == ("sin_cot", "pendiente_de_confirmar", None)
-    _, r = _ejecutar(capsys, "sesgo", "HYPE")
+    _, r = _ejecutar(capsys, "sesgo", "NUEVO")
     assert (r["sesgo"], r["estado"], r["motivo"]) == ("NEUTRAL", "sin_datos", "pendiente_de_confirmar")
+    assert real.buscar("NUEVO") is None
 
 
 def test_todos_los_futuros_del_catalogo_se_clasifican_en_modo_futuros_con_su_propio_futuro():
@@ -129,13 +137,14 @@ def test_nombres_repetidos_en_el_universo():
         validar_universo({"activos": [e, {**e, "simbolo": "APPLE", "alias": ["aapl"]}]}, cargar_catalogo())
 
 
-def test_el_universo_real_es_valido_y_sus_cripto_sin_serie_estan_pendientes():
+def test_el_universo_real_es_valido():
     u = cargar_universo()
-    assert {e.simbolo for e in u.sin_cot()} == {"AAPL", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX"}
+    assert {e.simbolo for e in u.sin_cot()} == {"AAPL", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "HYPE",
+                                                 "GER40", "xyz:TSLA"}
     assert all(e.serie is not None for e in u.sin_cot())
-    pendientes = [e for e in u.entradas if e.estado == "pendiente_de_confirmar"]
-    assert [e.simbolo for e in pendientes] == ["HYPE"] and pendientes[0].serie is None
-    assert all(e.ejecucion for e in u.entradas) and u.comprobado == "2026-12-07"
+    assert {e.simbolo for e in u.cruces()} == {"AUDJPY", "EURJPY"}
+    assert [e.simbolo for e in u.entradas if e.estado == "pendiente_de_confirmar"] == []
+    assert all(e.ejecucion for e in u.entradas) and u.comprobado == "2026-12-08"
 
 
 # ================================================================ combinación sin COT
@@ -262,13 +271,13 @@ def test_los_42_futuros_dan_lo_mismo_que_el_escaneo_v9(congelada):
 def test_escanear_con_el_universo_no_rompe_el_orden_ni_los_filtros(congelada, reglas_con_sin_cot, capsys):
     _, todo = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27")
     filas = todo["activos"]
-    assert len(filas) == 42 + 8 and todo["analizados"] == 50 and not todo["errores"]
+    assert len(filas) == 42 + 10 + 2 and todo["analizados"] == 54 and not todo["errores"]
     clave = [(f["sesgo"] == "NEUTRAL", -f["cot_estadisticas_validas"], f["activo"]) for f in filas]
     assert clave == sorted(clave)
     sin_cot = [f for f in filas if f["modo"] == "sin_cot"]
-    assert {f["activo"] for f in sin_cot} == {"AAPL", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "HYPE"}
+    assert {f["activo"] for f in sin_cot} == {"AAPL", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "HYPE", "GER40", "xyz:TSLA"}
     assert all(f["cot"] == "no_aplica" and f["cot_estadisticas_validas"] == 0 for f in sin_cot)
-    assert next(f for f in filas if f["activo"] == "HYPE")["motivo_neutral"] == "pendiente_de_confirmar"
+    assert {f["activo"] for f in filas if f["modo"] == "cruce"} == {"AUDJPY", "EURJPY"}
     assert next(f for f in filas if f["activo"] == "GC")["tambien_como"] == ["xyz:GOLD"]
     _, solo_cot = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--solo-con-cot", "--grupo", "cripto")
     assert solo_cot["activos"] and all(f["modo"] == "futuros" and f["cot_estadisticas_validas"] > 0
@@ -277,9 +286,9 @@ def test_escanear_con_el_universo_no_rompe_el_orden_ni_los_filtros(congelada, re
     assert [f["activo"] for f in futuros["activos"]] == sorted(["BTC", "ETH"], key=lambda a: [f["activo"] for f in filas].index(a))
     assert futuros["filtros"] == {"modo": "futuros"}
     _, sin_cot_filtro = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--modo", "sin_cot")
-    assert len(sin_cot_filtro["activos"]) == 8
+    assert len(sin_cot_filtro["activos"]) == 10
     _, acciones = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--grupo", "acciones")
-    assert [f["activo"] for f in acciones["activos"]] == ["AAPL"]
+    assert sorted(f["activo"] for f in acciones["activos"]) == ["AAPL", "xyz:TSLA"]
     codigo, r = _ejecutar(capsys, "escanear", "--modo", "opciones")
     assert codigo == 2 and "--modo" in r["error"]
 
@@ -303,6 +312,6 @@ def test_las_acciones_de_yahoo_se_guardan_como_contado():
 
 def test_activos_y_clasificar_por_el_cli(capsys):
     _, r = _ejecutar(capsys, "activos")
-    assert r["total"] == 42 and r["universo"]["total"] == 12
+    assert r["total"] == 42 and r["universo"]["total"] == 20
     _, c = _ejecutar(capsys, "clasificar", "xyz:GOLD")
     assert (c["modo"], c["referencia"], c["ejecucion"]) == ("futuros", "GC", ["hyperliquid"])

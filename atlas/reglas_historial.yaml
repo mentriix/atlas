@@ -42,3 +42,8 @@ versiones:
   fecha: '2026-12-07'
   cambio: 'Ronda 4 (decisiones de Dan): modo sin_cot (sesgo_sin_cot), perfil de indices activo (valoracion frente a bonos con periodo 13; COT como aviso; ciclo electoral informativo), casos de los ultimos
     15 anos (casos.anios_historia) y sesgo bajista reactivado con la misma barra que el alcista'
+- version: 2026-12-08-v11
+  sha256: defa1c20d45cc6e3
+  fecha: '2026-12-08'
+  cambio: 'Correccion de la ronda 4: cruces de divisas (sesgo_cruce) y dos variantes propuestas y APAGADAS, pendientes de Dan: cot_exige_commercials (el retail solo no sostiene un sesgo) y sesgo_sin_cot.estacionalidad_con_menos_anios.
+    Ningun sesgo de los 42 futuros cambia.'

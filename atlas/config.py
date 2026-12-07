@@ -294,7 +294,7 @@ def validar_reglas(reglas: dict) -> None:
     # opcionales y, si faltan, el resultado es el de las reglas v9. Así unas reglas antiguas siguen
     # siendo válidas y dan exactamente lo mismo que daban.
     sobran = set(reglas) - {"version", "cot", "casos", "divergencias", "estacionalidad", "valoracion", "frescura",
-                            "sesgo", "backtest", "sesgo_sin_cot", "perfil_indices", "_sha256"}
+                            "sesgo", "backtest", "sesgo_sin_cot", "perfil_indices", "sesgo_cruce", "_sha256"}
     if sobran:
         raise ReglasNoValidas(f"reglas_sesgo.yaml: bloque desconocido {sorted(sobran)}")
     claves("casos", ("horizontes", "unidad_horizonte", "nace", "min_casos", "min_acierto", "media_a_favor",
@@ -316,7 +316,8 @@ def validar_reglas(reglas: dict) -> None:
                           "desfase_max_dias", "referencias", "grupos_de_voto", "min_referencias"))
     claves("frescura", ("max_dias_sin_precio", "max_dias_sin_cierres", "tolerancia_informe_dias"))
     claves("sesgo", ("pesos", "anclas", "estacionalidad_puede_restar", "cot_contra_valoracion_neutral",
-                     "minimo_para_sesgo", "fuerza", "solo_alcista", "bajista"))
+                     "minimo_para_sesgo", "fuerza", "solo_alcista", "bajista", "cot_exige_commercials"))
+    booleano("sesgo.cot_exige_commercials", obligatorio=False)
     claves("sesgo.bajista", ("permitido", "minimo_para_sesgo"))
     claves("backtest", ("desde", "paso_dias", "periodos", "horizontes_evaluacion"))
 
@@ -430,7 +431,11 @@ def validar_reglas(reglas: dict) -> None:
         raise ReglasNoValidas(f"reglas_sesgo.yaml: `sesgo.solo_alcista` solo admite {sorted(grupos)}")
     niveles = ("debil", "moderado", "fuerte")
     if "sesgo_sin_cot" in reglas:
-        claves("sesgo_sin_cot", ("pesos", "fuerza_maxima", "aviso"))
+        claves("sesgo_sin_cot", ("pesos", "fuerza_maxima", "aviso", "estacionalidad_con_menos_anios"))
+        if "estacionalidad_con_menos_anios" in reglas["sesgo_sin_cot"]:
+            claves("sesgo_sin_cot.estacionalidad_con_menos_anios", ("activo", "min_anios"))
+            booleano("sesgo_sin_cot.estacionalidad_con_menos_anios.activo")
+            numero("sesgo_sin_cot.estacionalidad_con_menos_anios.min_anios", 2, entero=True)
         claves("sesgo_sin_cot.pesos", ("valoracion", "estacionalidad"))
         for nombre in ("valoracion", "estacionalidad"):
             numero(f"sesgo_sin_cot.pesos.{nombre}", 0)
@@ -438,6 +443,10 @@ def validar_reglas(reglas: dict) -> None:
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `sesgo_sin_cot.fuerza_maxima` debe ser una de {list(niveles)}")
         if not isinstance(_clave(reglas, "sesgo_sin_cot.aviso"), str):
             raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo_sin_cot.aviso` debe ser un texto")
+    if "sesgo_cruce" in reglas:
+        claves("sesgo_cruce", ("fuerza",))
+        if _clave(reglas, "sesgo_cruce.fuerza") != "la_menor":
+            raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo_cruce.fuerza` solo admite la_menor (la de la pata más débil)")
     if "perfil_indices" in reglas:
         claves("perfil_indices", ("activo", "grupos", "valoracion", "anclas", "pesos", "estacionalidad_puede_restar",
                                   "ciclo_electoral"))

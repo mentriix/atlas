@@ -207,7 +207,7 @@ def test_los_numeros_del_informe_de_la_cuarta_ronda_salen_del_backtest_guardado(
     import json
     informe = (RAIZ / "docs" / "INFORME_CAMBIOS_v4.md").read_text(encoding="utf-8")
     bt = json.loads((RAIZ / "docs" / "resultados" / "backtest_v10_periodos.json").read_text(encoding="utf-8"))
-    assert bt["reglas"]["version"] == R["version"] == "2026-12-07-v10" and bt["reglas"]["sha256"] == R["_sha256"]
+    assert bt["reglas"]["version"] == "2026-12-07-v10" and bt["reglas"]["estado"] == "registrada"
 
     def puntos(x):
         v = round(100 * x, 1)
@@ -221,3 +221,26 @@ def test_los_numeros_del_informe_de_la_cuarta_ronda_salen_del_backtest_guardado(
             if periodo == "validacion":
                 assert cifras in README, (direccion, cifras)
     assert "docs/INFORME_CAMBIOS_v4.md" in README and "## 9. Lo que no he hecho o no he podido comprobar" in informe
+
+
+def test_los_numeros_del_informe_v5_salen_de_los_backtests_guardados():
+    """Variante «el retail solo no sostiene un sesgo»: cifras del backtest encendida (su JSON) y apagada
+    (el de la v10, idéntico) en el informe v5; y la variante sigue apagada en las reglas vigentes."""
+    import json
+    informe = (RAIZ / "docs" / "INFORME_CAMBIOS_v5.md").read_text(encoding="utf-8")
+    carpeta = RAIZ / "docs" / "resultados"
+    encendida = json.loads((carpeta / "backtest_v11_variante_retail_periodos.json").read_text(encoding="utf-8"))
+    apagada = json.loads((carpeta / "backtest_v10_periodos.json").read_text(encoding="utf-8"))
+    assert R["sesgo"]["cot_exige_commercials"] is False
+    assert R["sesgo_sin_cot"]["estacionalidad_con_menos_anios"]["activo"] is False
+
+    def puntos(x):
+        v = round(100 * x, 1)
+        return ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.1f}".replace(".", ",")
+    for bt in (encendida, apagada):
+        for periodo in ("ajuste", "validacion"):
+            for direccion in ("ALCISTA", "BAJISTA"):
+                fila = bt["periodos"][periodo]["resultado"][direccion]
+                cifras = f"{fila['4s']['senales']}: " + " / ".join(puntos(fila[h]["exceso"]) for h in ("4s", "8s", "3m"))
+                assert cifras in informe, (periodo, direccion, cifras)
+    assert "docs/INFORME_CAMBIOS_v5.md" in README

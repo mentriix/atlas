@@ -19,21 +19,23 @@
 #   nombre      descriptivo
 #   grupo       para `atlas escanear --grupo` (acciones, cripto, o el del futuro de referencia)
 #   alias       otros nombres aceptados
-#   modo        futuros | sin_cot
+#   modo        futuros | sin_cot | cruce
 #   referencia  id del futuro del catálogo (solo en modo futuros)
+#   invertido   true si va al revés que su futuro (solo modo futuros; xyz:JPY cotiza USDJPY)
+#   patas       {base, cotizada}: futuros de las dos divisas (solo modo cruce)
 #   serie       proveedor y símbolo de precios con más historia (solo en modo sin_cot)
 #   ejecucion   dónde se puede ejecutar: hyperliquid, cfd (informativo, solo lo comprobado)
 #   estado      confirmado | pendiente_de_confirmar (pendiente = no se calcula: sale sin_datos)
 #   nota        de dónde sale cada dato
 #
-# Comprobaciones del 2026-12-07:
+# Comprobaciones del 2026-12-07 (y del 2026-12-08 para las entradas marcadas «8-dic»):
 #   - Hyperliquid: API pública https://api.hyperliquid.xyz/info, peticiones `meta` (mercado
 #     principal) y `meta` con `dex: xyz` (perpetuos de acciones y materias primas de XYZ).
 #   - Yahoo: descarga completa de cada serie con el descargador de ATLAS.
 # Las cripto son las del encargo (SOL, XRP, BNB, DOGE...) más ADA y TRX; la lista NO está
 # contrastada con una clasificación por capitalización.
 
-comprobado: "2026-12-07"
+comprobado: "2026-12-08"
 
 activos:
   # ------------------------------------------------------------ con futuro COT (modo futuros)
@@ -74,7 +76,83 @@ activos:
     estado: confirmado
     nota: "existe en Hyperliquid (mercado principal) el 2026-12-07; se analiza con el futuro ETH del CME"
 
+  - simbolo: "xyz:SILVER"
+    nombre: Plata (perpetuo XYZ en Hyperliquid)
+    grupo: metales
+    alias: []
+    modo: futuros
+    referencia: SI
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "8-dic: existe en Hyperliquid (dex xyz); sus cierres diarios de 4 meses van con SI=F (razón mediana 1,0015)"
+  - simbolo: "xyz:EUR"
+    nombre: Euro (perpetuo XYZ en Hyperliquid, cotiza EURUSD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: EUR
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "8-dic: cotiza EURUSD (1,087; razón mediana 0,9996 frente a Yahoo EURUSD=X en 4 meses): mismo sentido que el futuro EUR"
+  - simbolo: "xyz:JPY"
+    nombre: Yen (perpetuo XYZ en Hyperliquid, cotiza USDJPY)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: JPY
+    invertido: true
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "8-dic: cotiza USDJPY (160,3; razón mediana 1,0003 frente a Yahoo JPY=X en 4 meses): va al revés que el futuro JPY"
+  - simbolo: "xyz:XYZ100"
+    nombre: Nasdaq 100 (perpetuo XYZ100 en Hyperliquid)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: NQ
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "8-dic: sus cierres diarios de 4 meses van con el Nasdaq-100 (^NDX; razón mediana 1,0003, correlación 0,94): se analiza con NQ"
+
+  # ------------------------------------------------------------ cruces de divisas (modo cruce)
+  - simbolo: AUDJPY
+    nombre: Dólar australiano / yen (cruce)
+    grupo: divisas
+    alias: [AUD/JPY]
+    modo: cruce
+    patas: {base: AUD, cotizada: JPY}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "sin futuro propio; manual de NEO 2.1.4 y ejemplo 7.2 (AUDJPY en CFD): se leen los COT de 6A y 6J"
+  - simbolo: EURJPY
+    nombre: Euro / yen (cruce)
+    grupo: divisas
+    alias: [EUR/JPY]
+    modo: cruce
+    patas: {base: EUR, cotizada: JPY}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "sin futuro propio (manual de NEO 3.3: cruces como AUDJPY o EURJPY); ejecución en CFD no comprobada en la lista de FundedNext"
+
   # ------------------------------------------------------------ sin futuro COT (modo sin_cot)
+  - simbolo: GER40
+    nombre: DAX (índice alemán, sin futuro con COT en el catálogo)
+    grupo: indices
+    alias: [DAX, DE40]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: "^GDAXI"}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: Yahoo ^GDAXI desde 1987. Índice sin COT: estacionalidad + valoración y solo largos (`sesgo.solo_alcista`). GER40 es el CFD de FundedNext (manual de NEO 3.3)"
+  - simbolo: "xyz:TSLA"
+    nombre: Tesla (perpetuo XYZ en Hyperliquid)
+    grupo: acciones
+    alias: [TSLA, TESLA]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: TSLA}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "8-dic: existe en Hyperliquid y va con Yahoo TSLA (razón mediana 0,9996 en 4 meses); Yahoo desde 2010-06"
   - simbolo: AAPL
     nombre: Apple
     grupo: acciones
@@ -143,7 +221,7 @@ activos:
     grupo: cripto
     alias: [HYPEUSD]
     modo: sin_cot
-    serie: null
+    serie: {proveedor: yahoo, simbolo: HYPE32196-USD}
     ejecucion: [hyperliquid]
-    estado: pendiente_de_confirmar
-    nota: "Yahoo no tiene HYPE-USD (404 el 2026-12-07). HYPE32196-USD existe, pero no está comprobado que sea el mismo token: no se usa"
+    estado: confirmado
+    nota: "8-dic: Yahoo no tiene HYPE-USD; HYPE32196-USD es el mismo token: sus cierres diarios de 4 meses coinciden con los de Hyperliquid (razón mediana 1,0001, correlación 0,999). Historia desde 2024-11: no hay estacionalidad posible"

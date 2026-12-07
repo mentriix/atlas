@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from .config import ActivoDesconocido, ReglasNoValidas, cargar_catalogo, cargar_reglas, referencia_reglas
 
 GRUPOS = ("divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto", "acciones")
-MODOS = ("futuros", "sin_cot")
+MODOS = ("futuros", "sin_cot", "cruce")
 NIVELES_FUERZA = ("debil", "moderado", "fuerte")
 
 
@@ -84,6 +84,7 @@ def cmd_actualizar(args) -> int:
     if args.activos:
         clases = [clasificar(n, cat, uni) for n in args.activos]
         activos = [cat.por_id(c["referencia"]) for c in clases if c["modo"] == "futuros"]
+        activos += [cat.por_id(p) for c in clases if c["modo"] == "cruce" for p in c["patas"].values()]
         claves = {f"{s.proveedor}:{s.simbolo}" for a in activos for s in (a.precio, a.referencia) if s}
         claves |= {c["serie"] for c in clases if c["modo"] == "sin_cot" and c["serie"]}
         claves |= {f"{r['serie'].proveedor}:{r['serie'].simbolo}" for r in cat.referencias_valoracion.values()}
@@ -143,7 +144,7 @@ def cmd_sesgo(args) -> int:
 
 
 def cmd_escanear(args) -> int:
-    from .sesgo import calcular, cargar_datos, fila_resumen, instante_de_corte
+    from .sesgo import calcular, calcular_cruce, cargar_datos, fila_cruce, fila_resumen, instante_de_corte
     _fecha(args.fecha, "fecha")
     if args.grupo and args.grupo not in GRUPOS:
         raise PeticionNoValida(f"--grupo debe ser uno de: {', '.join(GRUPOS)}")
@@ -187,6 +188,13 @@ def cmd_escanear(args) -> int:
             filas.append(fila_resumen(calcular(cargar_datos(e.activo(), cat, reglas), args.fecha, reglas)))
         except Exception as exc:
             errores[e.simbolo] = f"{type(exc).__name__}: {exc}"[:200]
+    for e in (uni.cruces() if args.modo in (None, "cruce") and "sesgo_cruce" in reglas else ()):
+        if args.grupo and e.grupo != args.grupo:
+            continue
+        try:
+            filas.append(fila_cruce(calcular_cruce(e, args.fecha, reglas, cat)))
+        except Exception as exc:
+            errores[e.simbolo] = f"{type(exc).__name__}: {exc}"[:200]
     # Orden: con sesgo primero y, dentro, por número de estadísticas COT válidas. NO se ordena por
     # fuerza: el backtest no respalda que más fuerza acierte más (docs/INFORME_CAMBIOS_v2.md).
     filas.sort(key=lambda f: (f["sesgo"] == "NEUTRAL", -f["cot_estadisticas_validas"], f["activo"]))
@@ -228,6 +236,10 @@ def cmd_estacional(args) -> int:
     clas = clasificar(args.activo, cat, uni)
     if clas["modo"] == "futuros":
         activo, invertido = cat.por_id(clas["referencia"]), clas["invertido"]
+    elif clas["modo"] == "cruce":
+        _imprimir({"activo": clas["simbolo"], "estado": "sin_datos", "motivo": "cruce_sin_serie_propia: pide la "
+                   "estacionalidad de cada pata (" + ", ".join(clas["patas"].values()) + ")", "clasificacion": clas})
+        return 1
     elif clas["estado"] != "confirmado":
         _imprimir({"activo": clas["simbolo"], "estado": "sin_datos", "motivo": "pendiente_de_confirmar",
                    "clasificacion": clas})
@@ -314,7 +326,7 @@ def construir_parser() -> argparse.ArgumentParser:
                    help="solo activos con alguna estadística COT válida y vigente")
     a.add_argument("--minimo-fuerza", choices=NIVELES_FUERZA, dest="minimo_fuerza",
                    help="solo activos con sesgo de esta fuerza o mayor (deja fuera los neutrales)")
-    a.add_argument("--modo", help="futuros (los 42 del catálogo) | sin_cot (acciones, cripto... de universo.yaml)")
+    a.add_argument("--modo", help="futuros (los 42 del catálogo) | sin_cot (acciones, cripto... de universo.yaml) | cruce (AUDJPY...)")
     a.set_defaults(func=cmd_escanear)
 
     a = sub.add_parser("estacional", help="estacionalidad de una ventana concreta")

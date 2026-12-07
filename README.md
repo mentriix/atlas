@@ -1,6 +1,6 @@
 # ATLAS
 
-Motor de datos **sin interfaz** que calcula el **sesgo** (Paso 1 del método *Two Mechanical Steps* de Supply & Demand) de 42 futuros reales con informe COT y de los activos sin COT de `universo.yaml` (acciones, cripto). Se usa desde la línea de comandos y devuelve JSON. Reglas vigentes: `2026-12-07-v10`.
+Motor de datos **sin interfaz** que calcula el **sesgo** (Paso 1 del método *Two Mechanical Steps* de Supply & Demand) de 42 futuros reales con informe COT y de los activos sin COT de `universo.yaml` (acciones, cripto). Se usa desde la línea de comandos y devuelve JSON. Reglas vigentes: `2026-12-08-v11`.
 
 Combina tres cosas:
 
@@ -20,7 +20,8 @@ ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa da
 
 Documentos:
 
-- [docs/INFORME_CAMBIOS_v4.md](docs/INFORME_CAMBIOS_v4.md): cuarta ronda (vigente). Universo ampliado y modo sin COT, perfil de índices, casos de 15 años, sesgo bajista reactivado y su diagnóstico, y escaneos y backtest con las reglas v10.
+- [docs/INFORME_CAMBIOS_v5.md](docs/INFORME_CAMBIOS_v5.md): corrección de la cuarta ronda (vigente). Símbolos nuevos, cruces de divisas y dos variantes propuestas y apagadas.
+- [docs/INFORME_CAMBIOS_v4.md](docs/INFORME_CAMBIOS_v4.md): cuarta ronda. Universo ampliado y modo sin COT, perfil de índices, casos de 15 años, sesgo bajista reactivado y su diagnóstico, y escaneos y backtest con las reglas v10.
 - [docs/INFORME_CAMBIOS_v3.md](docs/INFORME_CAMBIOS_v3.md): tercera ronda. Sesgo bajista desactivado, valoración, interpretaciones probadas, revisión independiente y el backtest con las reglas actuales.
 - [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y su backtest por periodos.
 - [docs/RUTINA_DIARIA.md](docs/RUTINA_DIARIA.md): la tarea diaria (`actualizar` + `estado` + `escanear`) y las semanas con festivo.
@@ -78,7 +79,7 @@ Todos escriben JSON por la salida estándar, y **todas las salidas llevan `regla
 | `atlas sesgo GC` | Sesgo de un activo. Acepta el id, un alias o el símbolo de precio: `atlas sesgo XAUUSD`, `atlas sesgo US500`, `atlas sesgo GC=F`, `atlas sesgo USDJPY`. |
 | `atlas sesgo GC --fecha 2024-03-01` | El sesgo tal como se habría visto ese día (solo con lo publicado antes). |
 | `atlas sesgo GC --resumen` | Una sola línea de menos de 1 KB: sesgo, fuerza, factores que votan, avisos y fechas de los datos. |
-| `atlas escanear` | Todos los activos en una tabla: los 42 futuros y los activos sin COT de `universo.yaml`. Opciones: `--fecha`, `--grupo metales`, `--solo-con-cot`, `--minimo-fuerza debil\|moderado\|fuerte`, `--modo futuros\|sin_cot`. |
+| `atlas escanear` | Todos los activos en una tabla: los 42 futuros y los activos sin COT de `universo.yaml`. Opciones: `--fecha`, `--grupo metales`, `--solo-con-cot`, `--minimo-fuerza debil\|moderado\|fuerte`, `--modo futuros\|sin_cot\|cruce`. |
 | `atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23` | Estacionalidad de una ventana concreta, con el retorno de cada año. |
 | `atlas probar` | Backtest del propio sesgo con cortes de fecha, separado en periodo de ajuste y de validación. Opciones: activos, `--desde`, `--hasta`, `--paso`. Con todo el catálogo tarda unos 20 minutos. |
 | `atlas reglas` | Versión y huella de las reglas y su historial. `--registrar "qué ha cambiado"` añade la versión actual. |
@@ -146,13 +147,15 @@ El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 **Regla de clasificación** (decisión de Dan; Bernd analiza en el futuro y ejecuta en el CFD):
 
 - Si el activo tiene un futuro con informe COT en el catálogo, se analiza en **modo `futuros`** con ese futuro: oro, `XAUUSD` y `xyz:GOLD` → GC; `US500` y `xyz:SP500` → ES; `BTC` → el futuro de Bitcoin del CME. Hyperliquid es solo lugar de ejecución.
-- Si no, **modo `sin_cot`**: acciones (`AAPL`), cripto sin futuro en el CME (`SOL`, `XRP`, `BNB`, `DOGE`, `ADA`, `TRX`)…
+- Si no, **modo `sin_cot`**: acciones (`AAPL`, `xyz:TSLA`), índices sin futuro COT en el catálogo (`GER40`, con la serie `^GDAXI` y solo largos) y cripto sin futuro en el CME (`SOL`, `XRP`, `BNB`, `DOGE`, `ADA`, `TRX`, `HYPE`).
+- Un perpetuo que va al revés que su futuro lleva `invertido: true`: `xyz:JPY` cotiza USDJPY y se da invertido respecto al futuro JPY, igual que el alias `USDJPY`.
+- **Modo `cruce`** (cruces de divisas sin futuro: `AUDJPY`, `EURJPY`). Se calcula el sesgo de los futuros de las dos patas, y el cruce tiene sesgo **solo si las dos lo tienen y en direcciones contrarias**: base alcista y cotizada bajista dan cruce ALCISTA; al revés, BAJISTA. Si una pata es neutral o las dos van en la misma dirección, NEUTRAL con `cruce_una_pata_neutral`, `cruce_las_dos_patas_neutrales` o `cruce_las_dos_patas_en_la_misma_direccion`. La fuerza es la de la pata más débil (`sesgo_cruce`). Respaldo: manual de NEO 2.1.4 («se leen los COT de las dos divisas») y su ejemplo de AUDJPY del 25-nov.
 - Un activo con futuro COT **no puede** estar en `universo.yaml` en modo `sin_cot`: ATLAS rechaza el archivo al cargarlo si el símbolo o un alias está en el catálogo, o si su `serie` es la de un futuro del catálogo.
 
 Cada entrada lleva `simbolo`, `nombre`, `grupo`, `alias`, `modo`, `referencia` (modo futuros), `serie` (modo sin_cot), `ejecucion` (`hyperliquid`, `cfd`; informativo) y `estado`:
 
 - `confirmado`: los símbolos de Hyperliquid se comprobaron el 2026-12-07 contra su API pública, y las series de Yahoo con una descarga completa.
-- `pendiente_de_confirmar`: no se calcula. `atlas sesgo` devuelve `sin_datos` con `motivo: pendiente_de_confirmar`. Es el caso de `HYPE`: Yahoo no tiene `HYPE-USD` y no está comprobado que `HYPE32196-USD` sea el mismo token.
+- `pendiente_de_confirmar`: no se calcula. `atlas sesgo` devuelve `sin_datos` con `motivo: pendiente_de_confirmar`. Hoy no queda ninguno: `HYPE` se confirmó el 8-dic, porque los cierres diarios de `HYPE32196-USD` en Yahoo coinciden con los de Hyperliquid (razón mediana 1,0001, correlación 0,999).
 
 **Modo `sin_cot`** (bloque `sesgo_sin_cot` de las reglas): estacionalidad (15 años y robustez, igual que en futuros) y valoración (las mismas referencias y `min_referencias`).
 
@@ -161,7 +164,8 @@ Cada entrada lleva `simbolo`, `nombre`, `grupo`, `alias`, `modo`, `referencia` (
 - Fuerza con la misma escala de puntos que los futuros y tope `fuerza_maxima: moderado`. Con los pesos por defecto (1 y 1), un sesgo sin COT es siempre **débil** (2 puntos).
 - Siempre lleva el aviso «sin_cot: sesgo de menor convicción».
 - La salida dice `modo: sin_cot`, `cot: no_aplica` y `divergencia_fondos: no_aplica`, y nunca hay factor `cot`.
-- Las cripto tienen menos de 15 años de historia en Yahoo (SOL desde 2020, el resto desde 2017), así que su estacionalidad sale `sin_datos` y no pueden tener sesgo. No se rellena con menos años.
+- Las cripto tienen menos de 15 años de historia en Yahoo (SOL desde 2020, HYPE desde 2024, el resto desde 2017), así que su estacionalidad sale `sin_datos` y no pueden tener sesgo.
+- **Variante propuesta y apagada** (`sesgo_sin_cot.estacionalidad_con_menos_anios: {activo: false, min_anios: 4}`): con `activo: true`, si una serie no tiene 15 años, la estacionalidad se calcula con los que tenga (al menos 4), exigiendo todos esos años y la misma robustez. Sale marcada `menor_robustez` y con un aviso. Pendiente de que Dan decida.
 
 ## Cómo se decide el sesgo
 
@@ -277,6 +281,8 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 | 27 | Estacionalidad en contra (`estacionalidad_puede_restar`) | Resta 1 y puede dejar el sesgo en NEUTRAL | `false`: solo suma cuando va a favor |
 | 28 | COT contra valoración (`cot_contra_valoracion_neutral`) | NEUTRAL aunque el COT sume más | `false`: la valoración contraria solo resta |
 | 29 | Mínimo para dar sesgo y niveles (`minimo_para_sesgo`, `fuerza`) | 2 puntos; débil 2, moderado 3, fuerte 4 | Otros umbrales (el backtest no respalda la escala actual) |
+| 29d | El retail solo no sostiene un sesgo (`sesgo.cot_exige_commercials`) | **Apagado** (variante propuesta, pendiente de Dan): hoy los minoristas solos pueden sostener un sesgo | Encenderla («true»): sin ninguna estadística de Commercials que cuente, las de minoristas no cuentan (ni alcista ni bajista) [Bernd B1] |
+| 29e | Fuerza de un cruce (`sesgo_cruce.fuerza`) | La de la pata más débil | Otra combinación |
 | 29c | Activos sin COT (`sesgo_sin_cot.pesos`, `fuerza_maxima`) | Valoración 1 y estacionalidad 1: con las dos a favor, 2 puntos (débil); tope moderado | Pesos más altos (moderado con las dos); techo de clase por activo |
 | 29b | Sesgo bajista (`sesgo.bajista`) | **Permitido**, con el mismo mínimo que el alcista (2), por decisión de Dan (ronda 4). La prueba espejo demuestra que la parte COT del código (índices, casos y señales) es simétrica; no cubre estacionalidad, valoración ni divergencias. Los bajistas sostenidos solo por minoristas son los que peor rinden en la validación (−9,7 ± 4,0), pero en el ajuste no se distinguen del ruido (−2,3 ± 3,5). Cambiarlo es una decisión pendiente de Dan | Desactivarlo (`permitido: false`, como en la v9); que los minoristas solos no sostengan un sesgo (cambiaría también los alcistas) |
 | 30 | Frescura (`frescura`) | Precios con más de 10 días de retraso, o un informe COT publicado que falta: el factor no vota | Otros márgenes |
@@ -302,7 +308,8 @@ Las dos decisiones con más efecto en los resultados son la **2** (no renovar la
 | Campo | Significado |
 |---|---|
 | `activo`, `nombre`, `grupo` | Activo del catálogo o de `universo.yaml`. |
-| `modo` | `futuros` o `sin_cot`. |
+| `modo` | `futuros`, `sin_cot` o `cruce`. |
+| `patas` | Solo en cruces: sesgo, fuerza, puntuación y motivo de cada pata (futuro de la base y de la cotizada). |
 | `clasificacion` | Con qué se analiza lo pedido: `modo`, `referencia` (el futuro), `serie`, `motivo`, `estado`, `ejecucion` y `origen` (`catalogo` o `universo`). |
 | `perfil`, `ciclo_electoral` | Solo en índices con el perfil activo: referencia de valoración que decide, periodo, y la fase del ciclo electoral con sus ventanas. |
 | `solicitado` | El nombre que escribiste (id o alias). |
@@ -311,7 +318,7 @@ Las dos decisiones con más efecto en los resultados son la **2** (no renovar la
 | `sesgo` | `ALCISTA`, `BAJISTA` o `NEUTRAL`. |
 | `fuerza` | `fuerte`, `moderado` o `debil` (vacío si es neutral). Etiqueta descriptiva. |
 | `puntuacion` | Suma de puntos de los factores (positiva = alcista para el nombre solicitado). |
-| `motivo_neutral` | Por qué es neutral: `sin_evidencia`, `sin_evidencia_cot`, `la_estacionalidad_nunca_decide_sola`, `puntuacion_insuficiente`, `cot_y_valoracion_se_contradicen`, `el_metodo_no_vende_indices_en_corto`, `sesgo_bajista_desactivado`, `bajista_exige_mas_evidencia`, `indices_sin_valoracion_a_favor` e `indices_sin_dato_de_valoracion` (perfil de índices), `sin_cot_solo_estacionalidad`, `sin_cot_solo_valoracion`, `sin_cot_sin_evidencia`, `sin_cot_estacionalidad_y_valoracion_se_contradicen`, `pendiente_de_confirmar`. |
+| `motivo_neutral` | Por qué es neutral: `sin_evidencia`, `sin_evidencia_cot`, `la_estacionalidad_nunca_decide_sola`, `puntuacion_insuficiente`, `cot_y_valoracion_se_contradicen`, `el_metodo_no_vende_indices_en_corto`, `sesgo_bajista_desactivado`, `bajista_exige_mas_evidencia`, `indices_sin_valoracion_a_favor` e `indices_sin_dato_de_valoracion` (perfil de índices), `cruce_una_pata_neutral`, `cruce_las_dos_patas_neutrales`, `cruce_las_dos_patas_en_la_misma_direccion` (cruces), `sin_cot_solo_estacionalidad`, `sin_cot_solo_valoracion`, `sin_cot_sin_evidencia`, `sin_cot_estacionalidad_y_valoracion_se_contradicen`, `pendiente_de_confirmar`. |
 | `sesgo_sin_restriccion` | Solo cuando una restricción ha dejado el sesgo en neutral (los índices no se venden en corto; o el bajista, si se desactiva): lo que habría salido sin ella. En un par invertido ya viene dado para el par. |
 | `factores` | Los factores que han votado, con su dirección y sus puntos. |
 | `evidencias_respecto_a` | Dirección respecto a la que se clasifican las evidencias (útil cuando el sesgo es neutral). `null` si no hay ninguna dirección clara. |

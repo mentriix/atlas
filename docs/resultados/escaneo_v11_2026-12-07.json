@@ -1,0 +1,1406 @@
+{
+  "fecha_corte": "2026-12-07",
+  "reglas": {
+    "version": "2026-12-08-v11",
+    "sha256": "defa1c20d45cc6e3",
+    "estado": "registrada",
+    "catalogo_sha256": "3e8637e09a7a8f66"
+  },
+  "con_sesgo": 23,
+  "total": 54,
+  "analizados": 54,
+  "filtros": {},
+  "orden": "con sesgo primero; dentro, por estad\u00edsticas COT v\u00e1lidas (no por fuerza). Es un orden de lectura, no de fiabilidad: el backtest no respalda ninguna clasificaci\u00f3n",
+  "activos": [
+    {
+      "activo": "ZB",
+      "nombre": "Bono EE. UU. 30 a\u00f1os",
+      "grupo": "bonos",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZB",
+        "serie": "yahoo:ZB=F"
+      },
+      "cot_estadisticas_validas": 9,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: commercials 1A en extremo corto (8s 70 % de 23, 3m 67 % de 21)",
+        "COT bajista: commercials 2A en extremo corto (8s 76 % de 25, 3m 64 % de 22)",
+        "COT bajista: commercials 3A en extremo corto (4s 67 % de 27, 8s 77 % de 22, 3m 61 % de 18)",
+        "COT bajista: commercials MAX en extremo corto (4s 75 % de 12, 8s 75 % de 12)",
+        "Estacionalidad bajista: 10 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "bajista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 0,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "CL",
+      "nombre": "Petr\u00f3leo WTI",
+      "grupo": "energia",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "CL",
+        "serie": "yahoo:CL=F"
+      },
+      "cot_estadisticas_validas": 6,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 6M en extremo largo (3m 61 % de 23)",
+        "COT alcista: commercials 1A en extremo largo (8s 65 % de 17)",
+        "COT alcista: commercials 2A en extremo largo (8s 65 % de 17, 3m 64 % de 14)",
+        "COT alcista: commercials 3A en extremo largo (3m 73 % de 11)",
+        "COT alcista: minoristas 6M en extremo corto (3m 63 % de 27)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "HG",
+      "nombre": "Cobre",
+      "grupo": "metales",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "HG",
+        "serie": "yahoo:HG=F"
+      },
+      "cot_estadisticas_validas": 6,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 6M en extremo largo (3m 62 % de 26)",
+        "COT alcista: minoristas 2A en extremo corto (8s 65 % de 17, 3m 73 % de 15)",
+        "COT alcista: minoristas 3A en extremo corto (4s 60 % de 15, 8s 62 % de 13, 3m 69 % de 13)",
+        "Estacionalidad alcista: 9 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 4,
+      "fuerza": "fuerte",
+      "motivo_neutral": null,
+      "avisos": 0,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "CC",
+      "nombre": "Cacao",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "CC",
+        "serie": "yahoo:CC=F"
+      },
+      "cot_estadisticas_validas": 4,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 2A en extremo largo (3m 71 % de 14)",
+        "COT alcista: commercials MAX en extremo largo (4s 75 % de 12, 3m 88 % de 8)",
+        "COT alcista: minoristas MAX en extremo corto (3m 70 % de 20)"
+      ],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "GC",
+      "nombre": "Oro",
+      "grupo": "metales",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "GC",
+        "serie": "yahoo:GC=F"
+      },
+      "cot_estadisticas_validas": 4,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 3A en extremo largo (4s 67 % de 18)",
+        "COT alcista: minoristas 6M en extremo corto (3m 64 % de 25)",
+        "COT alcista: minoristas 1A en extremo corto (8s 60 % de 20, 3m 60 % de 20)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "tambien_como": [
+        "xyz:GOLD"
+      ]
+    },
+    {
+      "activo": "HO",
+      "nombre": "Heating oil (ULSD)",
+      "grupo": "energia",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "HO",
+        "serie": "yahoo:HO=F"
+      },
+      "cot_estadisticas_validas": 4,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 6M en extremo largo (8s 62 % de 26)",
+        "COT alcista: commercials 1A en extremo largo (8s 67 % de 21, 3m 61 % de 18)",
+        "COT alcista: minoristas 1A en extremo corto (8s 62 % de 29)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "NZD",
+      "nombre": "D\u00f3lar neozeland\u00e9s",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "NZD",
+        "serie": "fred:DEXUSNZ"
+      },
+      "cot_estadisticas_validas": 4,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 1A en extremo largo (3m 61 % de 18)",
+        "COT alcista: commercials 2A en extremo largo (8s 67 % de 21)",
+        "COT alcista: commercials 3A en extremo largo (8s 67 % de 18, 3m 60 % de 15)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ZL",
+      "nombre": "Aceite de soja",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZL",
+        "serie": "yahoo:ZL=F"
+      },
+      "cot_estadisticas_validas": 4,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: minoristas 2A en extremo corto (4s 65 % de 26, 8s 61 % de 23, 3m 67 % de 18)",
+        "COT alcista: minoristas 3A en extremo corto (3m 72 % de 18)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "BZ",
+      "nombre": "Petr\u00f3leo Brent",
+      "grupo": "energia",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "BZ",
+        "serie": "yahoo:BZ=F"
+      },
+      "cot_estadisticas_validas": 3,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: minoristas 2A en extremo largo (8s 60 % de 15)",
+        "COT bajista: minoristas 3A en extremo largo (4s 61 % de 18, 8s 69 % de 13)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "CHF",
+      "nombre": "Franco suizo",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "CHF",
+        "serie": "fred:DEXSZUS:inv"
+      },
+      "cot_estadisticas_validas": 3,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: commercials 2A en extremo corto (4s 67 % de 12, 8s 82 % de 11, 3m 70 % de 10)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "pares_invertidos": [
+        "USDCHF",
+        "USD/CHF"
+      ]
+    },
+    {
+      "activo": "OJ",
+      "nombre": "Zumo de naranja",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "OJ",
+        "serie": "yahoo:OJ=F"
+      },
+      "cot_estadisticas_validas": 3,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 6M en extremo largo (4s 62 % de 26)",
+        "COT alcista: commercials MAX en extremo largo (4s 62 % de 8, 3m 62 % de 8)"
+      ],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ZC",
+      "nombre": "Ma\u00edz",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZC",
+        "serie": "yahoo:ZC=F"
+      },
+      "cot_estadisticas_validas": 3,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: minoristas 2A en extremo largo (8s 74 % de 19)",
+        "COT bajista: minoristas 3A en extremo largo (8s 79 % de 14, 3m 67 % de 12)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "AUD",
+      "nombre": "D\u00f3lar australiano",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "AUD",
+        "serie": "fred:DEXUSAL"
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: minoristas 1A en extremo corto (4s 61 % de 23, 3m 60 % de 15)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "BTC",
+      "nombre": "Bitcoin (CME)",
+      "grupo": "cripto",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "BTC",
+        "serie": "yahoo:BTC-USD"
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: minoristas 1A en extremo corto (4s 62 % de 16, 8s 67 % de 12)",
+        "Valoraci\u00f3n alcista: infravalorado frente a DXY, ORO"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "infravalorado",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "MXN",
+      "nombre": "Peso mexicano",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "MXN",
+        "serie": "fred:DEXMXUS:inv"
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 6M en extremo largo (3m 65 % de 23)",
+        "COT alcista: minoristas 2A en extremo corto (3m 64 % de 11)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 0,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "pares_invertidos": [
+        "USDMXN",
+        "USD/MXN"
+      ]
+    },
+    {
+      "activo": "RB",
+      "nombre": "Gasolina RBOB",
+      "grupo": "energia",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "RB",
+        "serie": "yahoo:RB=F"
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: minoristas 6M en extremo corto (8s 67 % de 30, 3m 71 % de 24)",
+        "Estacionalidad alcista: 11 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "SI",
+      "nombre": "Plata",
+      "grupo": "metales",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "SI",
+        "serie": "yahoo:SI=F"
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 3A en extremo largo (3m 71 % de 14)",
+        "COT alcista: minoristas 2A en extremo corto (3m 61 % de 18)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 0,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "tambien_como": [
+        "xyz:SILVER"
+      ]
+    },
+    {
+      "activo": "ZM",
+      "nombre": "Harina de soja",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZM",
+        "serie": "yahoo:ZM=F"
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: commercials MAX en extremo corto (8s 63 % de 19, 3m 71 % de 17)"
+      ],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "GBP",
+      "nombre": "Libra esterlina",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "GBP",
+        "serie": "fred:DEXUSUK"
+      },
+      "cot_estadisticas_validas": 1,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: minoristas 3A en extremo corto (4s 65 % de 26)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "HE",
+      "nombre": "Cerdo magro",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "HE",
+        "serie": "yahoo:HE=F"
+      },
+      "cot_estadisticas_validas": 1,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: minoristas 2A en extremo largo (8s 77 % de 22)"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "PL",
+      "nombre": "Platino",
+      "grupo": "metales",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "PL",
+        "serie": "yahoo:PL=F"
+      },
+      "cot_estadisticas_validas": 1,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials MAX en extremo largo (8s 64 % de 11)"
+      ],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "ALCISTA",
+      "puntuacion": 2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "SB",
+      "nombre": "Az\u00facar n\u00ba 11",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "SB",
+        "serie": "yahoo:SB=F"
+      },
+      "cot_estadisticas_validas": 1,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: minoristas 3A en extremo largo (4s 67 % de 15)"
+      ],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -2,
+      "fuerza": "debil",
+      "motivo_neutral": null,
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ZN",
+      "nombre": "Nota EE. UU. 10 a\u00f1os",
+      "grupo": "bonos",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZN",
+        "serie": "yahoo:ZN=F"
+      },
+      "cot_estadisticas_validas": 1,
+      "cot": "bajista",
+      "evidencias": [
+        "COT bajista: commercials 6M en extremo corto (8s 69 % de 32)",
+        "Estacionalidad bajista: 11 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "bajista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "BAJISTA",
+      "puntuacion": -3,
+      "fuerza": "moderado",
+      "motivo_neutral": null,
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "YM",
+      "nombre": "Dow Jones (mini $5)",
+      "grupo": "indices",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "YM",
+        "serie": "yahoo:^DJI"
+      },
+      "cot_estadisticas_validas": 7,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: commercials 6M en extremo largo (4s 79 % de 39, 8s 72 % de 32, 3m 72 % de 25)",
+        "COT alcista: minoristas 6M en extremo corto (8s 62 % de 32, 3m 78 % de 23)",
+        "COT alcista: minoristas 1A en extremo corto (8s 68 % de 22, 3m 68 % de 19)",
+        "Estacionalidad alcista: 10 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "indices_sin_valoracion_a_favor",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "RTY",
+      "nombre": "Russell 2000 (E-mini)",
+      "grupo": "indices",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "RTY",
+        "serie": "yahoo:^RUT"
+      },
+      "cot_estadisticas_validas": 4,
+      "cot": "alcista",
+      "evidencias": [
+        "COT alcista: minoristas 6M en extremo corto (4s 64 % de 22, 8s 83 % de 18)",
+        "COT alcista: minoristas 1A en extremo corto (4s 62 % de 13, 8s 64 % de 11)"
+      ],
+      "estacionalidad": "alcista / contradictoria",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "indices_sin_valoracion_a_favor",
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "AUDJPY",
+      "nombre": "D\u00f3lar australiano / yen (cruce)",
+      "grupo": "divisas",
+      "modo": "cruce",
+      "clasificacion": {
+        "modo": "cruce",
+        "referencia": null,
+        "patas": [
+          "AUD",
+          "JPY"
+        ]
+      },
+      "cot_estadisticas_validas": 2,
+      "cot": "ver_patas",
+      "evidencias": [
+        "Pata base AUD: ALCISTA debil",
+        "Pata cotizada JPY: NEUTRAL"
+      ],
+      "estacionalidad": "-",
+      "valoracion": "-",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "cruce_una_pata_neutral",
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "AAPL",
+      "nombre": "Apple",
+      "grupo": "acciones",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:AAPL"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ADA",
+      "nombre": "Cardano",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:ADA-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "BNB",
+      "nombre": "BNB",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:BNB-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [
+        "Valoraci\u00f3n alcista: infravalorado frente a DXY, ORO"
+      ],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "infravalorado",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_solo_valoracion",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "CAD",
+      "nombre": "D\u00f3lar canadiense",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "CAD",
+        "serie": "fred:DEXCAUS:inv"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "pares_invertidos": [
+        "USDCAD",
+        "USD/CAD"
+      ]
+    },
+    {
+      "activo": "CT",
+      "nombre": "Algod\u00f3n n\u00ba 2",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "CT",
+        "serie": "yahoo:CT=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [
+        "Estacionalidad alcista: 10 de 15 a\u00f1os",
+        "Valoraci\u00f3n bajista: sobrevalorado frente a DXY, BONOS, TIPOS"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "sobrevalorado",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia_cot",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "DOGE",
+      "nombre": "Dogecoin",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:DOGE-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "DXY",
+      "nombre": "\u00cdndice d\u00f3lar",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "DXY",
+        "serie": "yahoo:DX-Y.NYB"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_extremo",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 0,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ES",
+      "nombre": "S&P 500 (E-mini)",
+      "grupo": "indices",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ES",
+        "serie": "yahoo:^GSPC"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [
+        "Estacionalidad alcista: 10 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "indices_sin_valoracion_a_favor",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "tambien_como": [
+        "xyz:SP500"
+      ]
+    },
+    {
+      "activo": "ETH",
+      "nombre": "Ether (CME)",
+      "grupo": "cripto",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ETH",
+        "serie": "yahoo:ETH-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "EUR",
+      "nombre": "Euro FX",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "EUR",
+        "serie": "fred:DEXUSEU"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "tambien_como": [
+        "xyz:EUR"
+      ]
+    },
+    {
+      "activo": "EURJPY",
+      "nombre": "Euro / yen (cruce)",
+      "grupo": "divisas",
+      "modo": "cruce",
+      "clasificacion": {
+        "modo": "cruce",
+        "referencia": null,
+        "patas": [
+          "EUR",
+          "JPY"
+        ]
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "ver_patas",
+      "evidencias": [
+        "Pata base EUR: NEUTRAL",
+        "Pata cotizada JPY: NEUTRAL"
+      ],
+      "estacionalidad": "-",
+      "valoracion": "-",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "cruce_las_dos_patas_neutrales",
+      "avisos": 1,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "GER40",
+      "nombre": "DAX (\u00edndice alem\u00e1n, sin futuro con COT en el cat\u00e1logo)",
+      "grupo": "indices",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:^GDAXI"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [
+        "Estacionalidad alcista: 10 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_solo_estacionalidad",
+      "avisos": 1,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "GF",
+      "nombre": "Feeder cattle",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "GF",
+        "serie": "yahoo:GF=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [
+        "Estacionalidad alcista: 12 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "HYPE",
+      "nombre": "Hyperliquid (token HYPE)",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:HYPE32196-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "JPY",
+      "nombre": "Yen japon\u00e9s",
+      "grupo": "divisas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "JPY",
+        "serie": "fred:DEXJPUS:inv"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "pares_invertidos": [
+        "USDJPY",
+        "USD/JPY"
+      ],
+      "tambien_como": [
+        "xyz:JPY"
+      ]
+    },
+    {
+      "activo": "KC",
+      "nombre": "Caf\u00e9",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "KC",
+        "serie": "yahoo:KC=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "LE",
+      "nombre": "Ganado vivo",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "LE",
+        "serie": "yahoo:LE=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [
+        "Estacionalidad alcista: 14 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+      "avisos": 3,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "NG",
+      "nombre": "Gas natural",
+      "grupo": "energia",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "NG",
+        "serie": "yahoo:NG=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [
+        "Valoraci\u00f3n alcista: infravalorado frente a DXY, BONOS"
+      ],
+      "estacionalidad": "- / neutral",
+      "valoracion": "infravalorado",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia_cot",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "NIY",
+      "nombre": "Nikkei 225 (yenes)",
+      "grupo": "indices",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "NIY",
+        "serie": "yahoo:^N225"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [
+        "Estacionalidad alcista: 9 de 15 a\u00f1os"
+      ],
+      "estacionalidad": "alcista / valida",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "indices_sin_valoracion_a_favor",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "NQ",
+      "nombre": "Nasdaq 100 (E-mini)",
+      "grupo": "indices",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "NQ",
+        "serie": "yahoo:^NDX"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "indices_sin_valoracion_a_favor",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04",
+      "tambien_como": [
+        "xyz:XYZ100"
+      ]
+    },
+    {
+      "activo": "PA",
+      "nombre": "Paladio",
+      "grupo": "metales",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "PA",
+        "serie": "yahoo:PA=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "SOL",
+      "nombre": "Solana",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:SOL-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "TRX",
+      "nombre": "TRON",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:TRX-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [
+        "Valoraci\u00f3n alcista: infravalorado frente a DXY, ORO, BONOS"
+      ],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "infravalorado",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 1,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_solo_valoracion",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "XRP",
+      "nombre": "XRP",
+      "grupo": "cripto",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:XRP-USD"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "- / sin_datos",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-06"
+    },
+    {
+      "activo": "ZF",
+      "nombre": "Nota EE. UU. 5 a\u00f1os",
+      "grupo": "bonos",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZF",
+        "serie": "yahoo:ZF=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "bajista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ZS",
+      "nombre": "Soja",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZS",
+        "serie": "yahoo:ZS=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "ZW",
+      "nombre": "Trigo (SRW)",
+      "grupo": "agricolas",
+      "modo": "futuros",
+      "clasificacion": {
+        "modo": "futuros",
+        "referencia": "ZW",
+        "serie": "yahoo:ZW=F"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "sin_evidencia_valida",
+      "evidencias": [],
+      "estacionalidad": "- / neutral",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_evidencia",
+      "avisos": 2,
+      "cot_informe": "2026-12-01",
+      "precio_hasta": "2026-12-04"
+    },
+    {
+      "activo": "xyz:TSLA",
+      "nombre": "Tesla (perpetuo XYZ en Hyperliquid)",
+      "grupo": "acciones",
+      "modo": "sin_cot",
+      "clasificacion": {
+        "modo": "sin_cot",
+        "referencia": null,
+        "serie": "yahoo:TSLA"
+      },
+      "cot_estadisticas_validas": 0,
+      "cot": "no_aplica",
+      "evidencias": [],
+      "estacionalidad": "alcista / fragil",
+      "valoracion": "en_rango",
+      "sesgo": "NEUTRAL",
+      "puntuacion": 0,
+      "fuerza": null,
+      "motivo_neutral": "sin_cot_sin_evidencia",
+      "avisos": 2,
+      "cot_informe": null,
+      "precio_hasta": "2026-12-04"
+    }
+  ],
+  "errores": {}
+}

@@ -1,0 +1,20 @@
+{
+ "filas": 4129,
+ "actualizado_utc": "2026-12-07T23:10:50.299155+00:00",
+ "fuente": "yahoo:TSLA",
+ "tipo_serie": "contado",
+ "zona_horaria": "America/New_York",
+ "moneda": "USD",
+ "tipo": "EQUITY",
+ "bolsa": "NMS",
+ "descartadas_sin_cierre_valido": 0,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 1,
+ "barras_con_rango_anulado": 0,
+ "barras_con_rango_ampliado": 0,
+ "barras_planas": 0,
+ "filas_recibidas": 4136,
+ "desde": "2010-06-29",
+ "hasta": "2026-11-25",
+ "instantanea": "datos anteriores a 2026-11-27"
+}
