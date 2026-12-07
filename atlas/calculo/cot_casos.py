@@ -135,15 +135,35 @@ def construir_casos(tabla: pd.DataFrame, cierres: pd.DataFrame, reglas: dict) ->
     return pd.DataFrame(filas, columns=COLUMNAS)
 
 
+def inicio_ventana_casos(corte: date, reglas_casos: dict) -> date | None:
+    """Primer día de la ventana de casos (`casos.anios_historia` años antes del corte), o None = todo.
+
+    Bernd cuenta los casos de «los últimos 15 años» (decisión de Dan, ronda 4). La ventana se mide
+    desde la fecha de corte real, así que se mueve con `--fecha` y en el backtest.
+    """
+    anios = reglas_casos.get("anios_historia")
+    if not anios:
+        return None
+    try:
+        return corte.replace(year=corte.year - int(anios))
+    except ValueError:                      # 29 de febrero
+        return corte.replace(year=corte.year - int(anios), day=28)
+
+
 def estadistica(casos: pd.DataFrame, grupo: str, ventana: str, extremo: str, horizonte: str,
-                corte: date, reglas: dict) -> dict:
-    """Nº de casos, % de acierto y movimiento medio conocidos en la fecha de corte, y si pasan los filtros."""
+                corte: date, reglas: dict, desde: date | None = None) -> dict:
+    """Nº de casos, % de acierto y movimiento medio conocidos en la fecha de corte, y si pasan los filtros.
+
+    Con `desde`, solo cuentan los casos nacidos (informe publicado) ese día o después.
+    """
     rk = reglas["casos"]
     if casos.empty:
         sel = casos
     else:
         sel = casos[(casos["grupo"] == grupo) & (casos["ventana"] == ventana) & (casos["extremo"] == extremo)
                     & (casos["horizonte"] == horizonte) & ~casos["solapado"] & (casos["fecha_confirmacion"] < corte)]
+        if desde is not None:
+            sel = sel[sel["publicado"] >= desde]
     n = int(len(sel))
     if n == 0:
         return {"casos": 0, "acierto": None, "mov_medio": None, "valida": False, "motivo": "sin_casos"}
@@ -180,6 +200,7 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
     rc, rk = reglas["cot"], reglas["casos"]
     if tabla.empty:
         return []
+    inicio_casos = inicio_ventana_casos(corte, rk)     # con `casos.anios_historia`: últimos N años
     fechas_inf = tabla["fecha_informe"].tolist()
     publicados = tabla["fecha_publicacion"].tolist()
     hueco = int(rk["hueco_max_dias"])
@@ -215,7 +236,8 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
                 if cada_informe:
                     referencia = ult      # la señal se renueva con cada informe que sigue en extremo
                 desde = publicados[referencia]
-                est = estadistica(casos, grupo, ventana, extremo, horizonte, corte_datos or corte, reglas)
+                est = estadistica(casos, grupo, ventana, extremo, horizonte, corte_datos or corte, reglas,
+                                  desde=inicio_casos)
                 vence = desde + timedelta(days=duracion)
                 caducada = bool(rk.get("caducidad", True) and corte > vence)
                 motivo = est["motivo"]
@@ -230,6 +252,7 @@ def senales_actuales(tabla: pd.DataFrame, casos: pd.DataFrame, corte: date, regl
                     "reentrada": referencia != inicio,
                     "semanas_en_extremo": ult - inicio + 1,
                     "horizonte": horizonte, "vence": str(vence),
+                    **({"casos_desde": str(inicio_casos)} if inicio_casos else {}),
                     **est,
                     "motivo": motivo,
                     "caducada": caducada,
