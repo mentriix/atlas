@@ -199,3 +199,25 @@ def test_la_tabla_de_variantes_del_informe_sale_del_json_y_las_reglas_de_cada_un
     assert all(actual[h]["senales"] == final[h]["senales"] and actual[h]["exceso"] == final[h]["exceso"] for h in ("4s", "8s", "3m"))
     mejor_alternativa = max(v["ALCISTA"]["media_exceso"] for k, v in datos["variantes"].items() if k != "actual")
     assert mejor_alternativa < actual["media_exceso"]                              # ninguna mejora a la actual
+
+
+def test_los_numeros_del_informe_de_la_cuarta_ronda_salen_del_backtest_guardado():
+    """Cifras del backtest v10 por periodo y dirección: las del JSON, en el informe; las de validación,
+    también en el aviso del README."""
+    import json
+    informe = (RAIZ / "docs" / "INFORME_CAMBIOS_v4.md").read_text(encoding="utf-8")
+    bt = json.loads((RAIZ / "docs" / "resultados" / "backtest_v10_periodos.json").read_text(encoding="utf-8"))
+    assert bt["reglas"]["version"] == R["version"] == "2026-12-07-v10" and bt["reglas"]["sha256"] == R["_sha256"]
+
+    def puntos(x):
+        v = round(100 * x, 1)
+        return ("+" if v > 0 else "−" if v < 0 else "") + f"{abs(v):.1f}".replace(".", ",")
+    for periodo in ("ajuste", "validacion"):
+        for direccion in ("ALCISTA", "BAJISTA"):
+            fila = bt["periodos"][periodo]["resultado"][direccion]
+            cifras = " / ".join(puntos(fila[h]["exceso"]) for h in ("4s", "8s", "3m"))
+            assert cifras in informe, (periodo, direccion, cifras)
+            assert f"| {fila['4s']['senales']:,} |".replace(",", ".") in informe
+            if periodo == "validacion":
+                assert cifras in README, (direccion, cifras)
+    assert "docs/INFORME_CAMBIOS_v4.md" in README and "## 9. Lo que no he hecho o no he podido comprobar" in informe

@@ -1,21 +1,21 @@
-scripts/probar_versiones.sh   (2026-11-27, Windows 11, codigo final de la tercera ronda: commit de las correcciones de su revision)
+scripts/probar_versiones.sh   (2026-12-07, Windows 11, codigo final de la ronda 4, reglas 2026-12-07-v10)
 
 == py311-minimas: Python 3.11.15 pandas 2.2.3 numpy 1.26.4 pyarrow 16.1.0
-........................................................................ [ 86%]
-........................................................                 [100%]
-414 passed, 2 skipped in 76.48s (0:01:16)
-== py311: Python 3.11.15 pandas 3.1.1 numpy 2.4.6 pyarrow 26.0.1
-........................................................................ [ 86%]
-........................................................                 [100%]
-414 passed, 2 skipped in 71.37s (0:01:11)
-== py312: Python 3.12.13 pandas 3.1.1 numpy 2.5.5 pyarrow 26.0.1
-........................................................................ [ 86%]
-........................................................                 [100%]
-414 passed, 2 skipped in 71.91s (0:01:11)
+........................................................................ [ 98%]
+........                                                                 [100%]
+510 passed, 2 skipped in 180.19s (0:03:00)
+== py311: Python 3.11.15 pandas 3.1.2 numpy 2.4.6 pyarrow 26.0.1
+........................................................................ [ 98%]
+........                                                                 [100%]
+510 passed, 2 skipped in 159.05s (0:02:39)
+== py312: Python 3.12.13 pandas 3.1.2 numpy 2.5.5 pyarrow 26.0.1
+........................................................................ [ 98%]
+........                                                                 [100%]
+510 passed, 2 skipped in 177.13s (0:02:57)
 == py312-instalado: atlas instalado con pip, ejecutado fuera del repositorio
-reglas 2026-11-27-v9 registrada | activos 42
+reglas 2026-12-07-v10 registrada | activos 42
 TODO BIEN
 codigo de salida: 0
 
 Entorno de desarrollo (.venv): Python 3.14.4 pandas 3.1.1 numpy 2.5.5 pyarrow 26.0.1
-414 passed, 2 skipped in 67.11s (0:01:07)
+511 passed, 2 skipped in 159.49s (0:02:39)

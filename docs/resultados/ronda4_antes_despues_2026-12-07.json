@@ -4,7 +4,7 @@
   "version": "2026-12-07-v10",
   "sha256": "28f26ed6e815e470"
  },
- "nota": "v9 = reglas v10 con los tres interruptores de la ronda 4 como en la v9 (perfil de índices apagado, casos de todo el histórico, bajista desactivado); da lo mismo que el archivo v9 (test de regresión). Cada 'solo_Px' es la v9 con un único punto activado. `causa`: puntos que, activados solos, cambian el sesgo del activo; 'combinacion' si solo cambia con varios a la vez. P1 = activos nuevos del universo (no existían en la v9).",
+ "nota": "v9 = reglas v10 con los tres interruptores de la ronda 4 como en la v9 (perfil de índices apagado, casos de todo el histórico, bajista desactivado); da lo mismo que el archivo v9 (test de regresión). Cada 'solo_Px' es la v9 con un único punto activado. `causa`: puntos que, activados solos, cambian el sesgo del activo; P3+P4 (por ejemplo) si solo cambia con esos dos a la vez. P1 = activos nuevos del universo (no existían en la v9).",
  "resumen_futuros": {
   "v9": {
    "NEUTRAL": 27,
@@ -22,6 +22,20 @@
    "NEUTRAL": 21,
    "ALCISTA": 15,
    "BAJISTA": 6
+  },
+  "P2+P3": {
+   "NEUTRAL": 27,
+   "ALCISTA": 15
+  },
+  "P2+P4": {
+   "NEUTRAL": 23,
+   "ALCISTA": 13,
+   "BAJISTA": 6
+  },
+  "P3+P4": {
+   "NEUTRAL": 17,
+   "ALCISTA": 17,
+   "BAJISTA": 8
   },
   "v10": {
    "NEUTRAL": 19,
@@ -58,6 +72,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
@@ -108,6 +143,27 @@
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "debil",
@@ -144,6 +200,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
@@ -194,6 +271,27 @@
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "debil",
@@ -227,7 +325,7 @@
     "fuerza": "debil",
     "puntuacion": 2,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 3
+    "cot_estadisticas_validas": 4
    },
    "solo_P4_bajista": {
     "sesgo": "ALCISTA",
@@ -236,12 +334,33 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 2
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "debil",
     "puntuacion": 2,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 3
+    "cot_estadisticas_validas": 4
    }
   },
   {
@@ -278,6 +397,27 @@
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -292,7 +432,7 @@
    "cambia_sesgo": true,
    "cambia_fuerza": false,
    "causa": [
-    "combinacion"
+    "P3+P4"
    ],
    "v9": {
     "sesgo": "NEUTRAL",
@@ -321,6 +461,27 @@
     "puntuacion": 0,
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -2,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 3
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
    },
    "v10": {
     "sesgo": "BAJISTA",
@@ -366,6 +527,27 @@
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
@@ -408,6 +590,27 @@
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -441,7 +644,7 @@
     "fuerza": "moderado",
     "puntuacion": 3,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 2
+    "cot_estadisticas_validas": 4
    },
    "solo_P4_bajista": {
     "sesgo": "ALCISTA",
@@ -450,19 +653,40 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 10
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 10
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
     "puntuacion": 3,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 2
+    "cot_estadisticas_validas": 4
    }
   },
   {
    "activo": "SI",
    "grupo": "metales",
    "cambia_sesgo": false,
-   "cambia_fuerza": true,
+   "cambia_fuerza": false,
    "causa": [],
    "v9": {
     "sesgo": "ALCISTA",
@@ -480,10 +704,10 @@
    },
    "solo_P3_15_anios": {
     "sesgo": "ALCISTA",
-    "fuerza": "debil",
-    "puntuacion": 2,
+    "fuerza": "moderado",
+    "puntuacion": 3,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 1
+    "cot_estadisticas_validas": 2
    },
    "solo_P4_bajista": {
     "sesgo": "ALCISTA",
@@ -492,12 +716,33 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 2
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
    "v10": {
     "sesgo": "ALCISTA",
-    "fuerza": "debil",
-    "puntuacion": 2,
+    "fuerza": "moderado",
+    "puntuacion": 3,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 1
+    "cot_estadisticas_validas": 2
    }
   },
   {
@@ -535,6 +780,27 @@
     "puntuacion": 0,
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
    },
    "v10": {
     "sesgo": "ALCISTA",
@@ -580,6 +846,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 1
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -613,7 +900,7 @@
     "fuerza": "fuerte",
     "puntuacion": 4,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 4
+    "cot_estadisticas_validas": 6
    },
    "solo_P4_bajista": {
     "sesgo": "ALCISTA",
@@ -622,12 +909,33 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 3
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "fuerte",
+    "puntuacion": 4,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 6
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "fuerte",
+    "puntuacion": 4,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "fuerte",
+    "puntuacion": 4,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 6
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "fuerte",
     "puntuacion": 4,
     "motivo_neutral": null,
-    "cot_estadisticas_validas": 4
+    "cot_estadisticas_validas": 6
    }
   },
   {
@@ -663,6 +971,27 @@
     "puntuacion": 3,
     "motivo_neutral": null,
     "cot_estadisticas_validas": 3
+   },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 6
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 6
    },
    "v10": {
     "sesgo": "ALCISTA",
@@ -702,6 +1031,27 @@
     "cot_estadisticas_validas": 3
    },
    "solo_P4_bajista": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -2,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 3
+   },
+   "P2+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
+   "P3+P4": {
     "sesgo": "BAJISTA",
     "fuerza": "debil",
     "puntuacion": -2,
@@ -750,6 +1100,27 @@
     "motivo_neutral": "sin_evidencia_cot",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "sin_evidencia_cot",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "sin_evidencia_cot",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "sin_evidencia_cot",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -786,6 +1157,27 @@
     "cot_estadisticas_validas": 4
    },
    "solo_P4_bajista": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P3+P4": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
     "puntuacion": 3,
@@ -834,6 +1226,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 2
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
@@ -876,6 +1289,27 @@
     "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -912,6 +1346,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
@@ -962,6 +1417,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 7
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 7
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 7
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "fuerte",
+    "puntuacion": 4,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 7
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -1006,6 +1482,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 4
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 4
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -1042,6 +1539,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "indices_sin_valoracion_a_favor",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 1,
@@ -1092,6 +1610,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 1
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -3,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 1
+   },
+   "P2+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "moderado",
+    "puntuacion": -3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P3+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "moderado",
+    "puntuacion": -3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
    "v10": {
     "sesgo": "BAJISTA",
     "fuerza": "moderado",
@@ -1136,6 +1675,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 6
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -3,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 9
+   },
+   "P2+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "moderado",
+    "puntuacion": -3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 6
+   },
+   "P3+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "moderado",
+    "puntuacion": -3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 9
+   },
    "v10": {
     "sesgo": "BAJISTA",
     "fuerza": "moderado",
@@ -1178,6 +1738,27 @@
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -1214,6 +1795,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
@@ -1264,6 +1866,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 1
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -2,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 3
+   },
+   "P2+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P3+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
    "v10": {
     "sesgo": "BAJISTA",
     "fuerza": "debil",
@@ -1300,6 +1923,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
@@ -1350,6 +1994,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 1
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -2,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 2
+   },
+   "P2+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P3+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
    "v10": {
     "sesgo": "BAJISTA",
     "fuerza": "debil",
@@ -1363,7 +2028,9 @@
    "grupo": "agricolas",
    "cambia_sesgo": false,
    "cambia_fuerza": true,
-   "causa": [],
+   "causa": [
+    "P3"
+   ],
    "v9": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
@@ -1391,6 +2058,27 @@
     "puntuacion": 3,
     "motivo_neutral": null,
     "cot_estadisticas_validas": 6
+   },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 6
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
    },
    "v10": {
     "sesgo": "ALCISTA",
@@ -1436,6 +2124,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 4
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -1478,6 +2187,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 5
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 5
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 4
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
@@ -1492,7 +2222,7 @@
    "cambia_sesgo": true,
    "cambia_fuerza": false,
    "causa": [
-    "combinacion"
+    "P3+P4"
    ],
    "v9": {
     "sesgo": "NEUTRAL",
@@ -1521,6 +2251,27 @@
     "puntuacion": 0,
     "motivo_neutral": "sin_evidencia",
     "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -2,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 1
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
    },
    "v10": {
     "sesgo": "BAJISTA",
@@ -1558,6 +2309,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia_cot",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia_cot",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia_cot",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
@@ -1606,6 +2378,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 2
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "debil",
+    "puntuacion": 2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 3
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "debil",
@@ -1642,6 +2435,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 1,
@@ -1690,6 +2504,27 @@
     "motivo_neutral": "puntuacion_insuficiente",
     "cot_estadisticas_validas": 1
    },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -1,
+    "motivo_neutral": "puntuacion_insuficiente",
+    "cot_estadisticas_validas": 1
+   },
+   "P3+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 1,
+    "motivo_neutral": "la_estacionalidad_nunca_decide_sola",
+    "cot_estadisticas_validas": 0
+   },
    "v10": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
@@ -1728,6 +2563,27 @@
     "cot_estadisticas_validas": 1
    },
    "solo_P4_bajista": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": -2,
+    "motivo_neutral": "sesgo_bajista_desactivado",
+    "cot_estadisticas_validas": 1
+   },
+   "P2+P4": {
+    "sesgo": "BAJISTA",
+    "fuerza": "debil",
+    "puntuacion": -2,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 1
+   },
+   "P3+P4": {
     "sesgo": "BAJISTA",
     "fuerza": "debil",
     "puntuacion": -2,
@@ -1776,6 +2632,27 @@
     "motivo_neutral": null,
     "cot_estadisticas_validas": 2
    },
+   "P2+P3": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P2+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
+   "P3+P4": {
+    "sesgo": "ALCISTA",
+    "fuerza": "moderado",
+    "puntuacion": 3,
+    "motivo_neutral": null,
+    "cot_estadisticas_validas": 2
+   },
    "v10": {
     "sesgo": "ALCISTA",
     "fuerza": "moderado",
@@ -1812,6 +2689,27 @@
     "cot_estadisticas_validas": 0
    },
    "solo_P4_bajista": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P3": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P2+P4": {
+    "sesgo": "NEUTRAL",
+    "fuerza": null,
+    "puntuacion": 0,
+    "motivo_neutral": "sin_evidencia",
+    "cot_estadisticas_validas": 0
+   },
+   "P3+P4": {
     "sesgo": "NEUTRAL",
     "fuerza": null,
     "puntuacion": 0,
