@@ -27,8 +27,11 @@ Cómo leer cada celda
 
 Desgloses: por dirección (`resultado`), por fuerza, por grupo, por activo, por factores que
 votaron (`por_composicion`), por número de estadísticas COT válidas (`por_estadisticas_cot`) y
-tres cruces con la dirección: puntuación acumulada (`por_direccion_y_puntos`: «BAJISTA_3+» son
-los bajistas con 3 puntos o más), grupo y composición.
+cruces con la dirección: puntuación acumulada (`por_direccion_y_puntos`: «BAJISTA_3+» son
+los bajistas con 3 puntos o más), grupo, composición, activo, año del corte, tipo de serie de
+precios con que se mide (`por_direccion_y_serie`) y qué grupos del COT sostienen la señal
+(`por_direccion_y_grupo_cot`: commercials, minoristas o ambos). Los cuatro últimos sirven para
+diagnosticar de dónde viene el resultado de una dirección (ronda 4, sesgo bajista).
 
 Los horizontes de evaluación son los de `backtest.horizontes_evaluacion`, fijos e independientes
 de `casos.horizontes`, para poder comparar variantes de reglas con la misma vara de medir.
@@ -43,7 +46,8 @@ from .config import cargar_catalogo, cargar_reglas, referencia_reglas
 from .sesgo import NUEVA_YORK, calcular, cargar_datos
 
 DESGLOSES = ("resultado", "por_fuerza", "por_grupo", "por_activo", "por_composicion", "por_estadisticas_cot",
-             "por_direccion_y_puntos", "por_direccion_y_grupo", "por_direccion_y_composicion")
+             "por_direccion_y_puntos", "por_direccion_y_grupo", "por_direccion_y_composicion",
+             "por_direccion_y_activo", "por_direccion_y_anio", "por_direccion_y_serie", "por_direccion_y_grupo_cot")
 
 
 def retorno_posterior(fechas: np.ndarray, px: np.ndarray, corte: date, dias: int,
@@ -74,6 +78,13 @@ def composicion(r: dict) -> str:
         if f and f["puntos"] * signo > 0:
             partes.append("cot_reforzado" if nombre == "cot" and r["cot"].get("reforzado") else nombre)
     return "+".join(partes) or "ninguno"
+
+
+def grupos_cot(r: dict) -> str:
+    """Qué grupos del COT tienen estadística válida a favor: commercials, minoristas, ambos o ninguno."""
+    casos = r["cot"].get("casos", []) if isinstance(r.get("cot"), dict) else []
+    grupos = sorted({c.get("grupo", "?") for c in casos if c.get("cuenta")})
+    return "ambos" if len(grupos) > 1 else grupos[0] if grupos else "ninguno"
 
 
 def tramo_estadisticas(n: int) -> str:
@@ -107,7 +118,11 @@ class Acumulador:
                   # puntuación ACUMULADA: «BAJISTA_3+» = bajistas con 3 puntos o más
                   "por_direccion_y_puntos": tuple(f"{d}_{k}+" for k in range(2, abs(int(r["puntuacion"])) + 1)),
                   "por_direccion_y_grupo": (f"{d}_{grupo}",),
-                  "por_direccion_y_composicion": (f"{d}_{composicion(r)}",)}
+                  "por_direccion_y_composicion": (f"{d}_{composicion(r)}",),
+                  "por_direccion_y_activo": (f"{d}_{activo}",),
+                  "por_direccion_y_anio": (f"{d}_{fecha.year}",),
+                  "por_direccion_y_serie": (f"{d}_{(r.get('datos') or {}).get('calidad_cierres')}",),
+                  "por_direccion_y_grupo_cot": (f"{d}_{grupos_cot(r)}",)}
         for h, ret in retornos.items():
             if ret is None:
                 continue
