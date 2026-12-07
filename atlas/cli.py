@@ -176,6 +176,8 @@ def cmd_escanear(args) -> int:
             continue
         if e.estado != "confirmado":
             filas.append({"activo": e.simbolo, "nombre": e.nombre, "grupo": e.grupo, "modo": "sin_cot",
+                          "clasificacion": {"modo": "sin_cot", "referencia": None, "serie": None,
+                                            "estado": "pendiente_de_confirmar"},
                           "cot_estadisticas_validas": 0, "cot": "no_aplica", "evidencias": [],
                           "estacionalidad": "-", "valoracion": "-", "sesgo": "NEUTRAL", "puntuacion": 0,
                           "fuerza": None, "motivo_neutral": "pendiente_de_confirmar", "avisos": 1,

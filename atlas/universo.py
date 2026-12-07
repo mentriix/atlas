@@ -88,6 +88,13 @@ def validar_universo(datos: dict, catalogo: Catalogo) -> Universo:
     if not isinstance(datos, dict) or not isinstance(datos.get("activos"), list):
         raise UniversoNoValido("universo.yaml: falta la lista `activos`")
     entradas, vistos = [], {}
+    # series de los futuros del catálogo (precio y referencia): un activo sin COT no puede usarlas,
+    # porque entonces es ese futuro con otro nombre (p. ej. `xyz:SILVER` con la serie de SI)
+    series_cot = {}
+    for a in catalogo.activos:
+        for s in (a.precio, a.referencia):
+            if s is not None:
+                series_cot.setdefault(f"{s.proveedor}:{s.simbolo}".upper(), a.id)
     for i, d in enumerate(datos["activos"]):
         donde = f"universo.yaml, entrada {i + 1}"
         if not isinstance(d, dict):
@@ -141,6 +148,10 @@ def validar_universo(datos: dict, catalogo: Catalogo) -> Universo:
                 if not isinstance(s, dict) or not s.get("proveedor") or not s.get("simbolo") or set(s) - {"proveedor", "simbolo"}:
                     raise UniversoNoValido(f"{donde}: `serie` debe ser {{proveedor, simbolo}}")
                 serie = Serie(str(s["proveedor"]), str(s["simbolo"]))
+                futuro = series_cot.get(f"{serie.proveedor}:{serie.simbolo}".upper())
+                if futuro:
+                    raise UniversoNoValido(f"{donde}: su serie {serie.clave} es la del futuro {futuro} del catálogo: "
+                                           f"tiene COT y debe ir en modo futuros con referencia {futuro}")
         e = EntradaUniverso(simbolo=simbolo, nombre=d["nombre"], grupo=d["grupo"], alias=tuple(alias),
                             modo=d["modo"], referencia=d.get("referencia") if d["modo"] == "futuros" else None,
                             serie=serie, ejecucion=tuple(ejecucion), estado=d["estado"], nota=d.get("nota") or "")

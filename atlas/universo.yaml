@@ -10,8 +10,9 @@
 #     (estacionalidad + valoración frente a DXY, oro, bonos y tipos; reglas: `sesgo_sin_cot`)
 # Hyperliquid es solo lugar de ejecución: se analiza con la referencia de más historia.
 #
-# Un símbolo que ya está en el catálogo (id o alias) NO puede ir aquí en modo `sin_cot`: ATLAS lo
-# rechaza al cargar. Así un activo con futuro COT nunca se analiza sin COT.
+# Un activo con futuro COT NO puede ir aquí en modo `sin_cot`: ATLAS rechaza el archivo al cargarlo
+# si el símbolo o un alias está en el catálogo, o si su `serie` es la de un futuro del catálogo
+# (por ejemplo `xyz:SILVER` con la serie SI=F). Así un activo con futuro COT nunca se analiza sin COT.
 #
 # Campos de cada entrada:
 #   simbolo     el del bróker o el de Hyperliquid (tal como lo escribe Hyperliquid: `xyz:GOLD`)

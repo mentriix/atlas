@@ -159,11 +159,22 @@ def estadistica(casos: pd.DataFrame, grupo: str, ventana: str, extremo: str, hor
     rk = reglas["casos"]
     if casos.empty:
         sel = casos
-    else:
+    elif desde is None:
         sel = casos[(casos["grupo"] == grupo) & (casos["ventana"] == ventana) & (casos["extremo"] == extremo)
                     & (casos["horizonte"] == horizonte) & ~casos["solapado"] & (casos["fecha_confirmacion"] < corte)]
-        if desde is not None:
-            sel = sel[sel["publicado"] >= desde]
+    else:
+        # Ventana de N años: los solapes se vuelven a decidir DENTRO de la ventana. Un caso nacido
+        # dentro no se pierde por solaparse con otro nacido antes de la ventana (ese ya no cuenta).
+        # Misma regla que construir_casos: un caso se solapa si entra antes del objetivo del anterior.
+        todos = casos[(casos["grupo"] == grupo) & (casos["ventana"] == ventana) & (casos["extremo"] == extremo)
+                      & (casos["horizonte"] == horizonte) & (casos["publicado"] >= desde)
+                      & (casos["fecha_confirmacion"] < corte)].sort_values("fecha_entrada")
+        quedan, fin = [], None
+        for pos, (entrada, objetivo) in enumerate(zip(todos["fecha_entrada"].tolist(), todos["fecha_objetivo"].tolist())):
+            if fin is None or entrada > fin:
+                quedan.append(pos)
+                fin = objetivo
+        sel = todos.iloc[quedan]
     n = int(len(sel))
     if n == 0:
         return {"casos": 0, "acierto": None, "mov_medio": None, "valida": False, "motivo": "sin_casos"}

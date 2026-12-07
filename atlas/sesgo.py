@@ -339,7 +339,7 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
         factores["ciclo_electoral"] = (SIGNO[ciclo["direccion"]], pesos["ciclo_electoral"])
     peso_div = reglas["divergencias"].get("peso", 0)
     vigentes = [t for t in ("alcista", "bajista") if (div.get(t) or {}).get("estado") == "vigente"]
-    if peso_div and len(vigentes) == 1:           # con las dos a la vez se anulan: no puntúa ninguna
+    if peso_div and len(vigentes) == 1 and not perfil:   # dos a la vez se anulan; en índices el COT no vota
         factores["divergencia"] = (SIGNO[vigentes[0]], peso_div)
 
     anclas = {n: factores[n][0] for n in rs["anclas"] if n in factores}
@@ -355,7 +355,8 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
     if not anclas:
         # ningún factor que pueda sostener un sesgo ha votado
         if perfil:
-            signo, motivo = 0, "indices_sin_valoracion_a_favor"
+            signo, motivo = 0, ("indices_sin_dato_de_valoracion" if val.get("estado") == "sin_datos"
+                                else "indices_sin_valoracion_a_favor")
         elif not factores:
             signo, motivo = 0, "sin_evidencia"
         elif set(factores) == {"estacionalidad"}:
@@ -666,6 +667,9 @@ def fila_resumen(r: dict) -> dict:
     cuentan = [c for c in _casos_cot(r) if c["cuenta"]]
     return {
         "activo": r["activo"], "nombre": r["nombre"], "grupo": r["grupo"], "modo": r.get("modo", "futuros"),
+        "clasificacion": {"modo": r.get("modo", "futuros"),
+                          "referencia": r["activo"] if r.get("modo", "futuros") == "futuros" else None,
+                          "serie": (r.get("datos") or {}).get("cierres_fuente")},
         "cot_estadisticas_validas": len(cuentan),
         "cot": cot if isinstance(cot, str) else cot.get("direccion") or cot.get("estado"),
         "evidencias": evidencias_cortas(r),

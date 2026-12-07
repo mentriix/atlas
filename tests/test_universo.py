@@ -87,8 +87,8 @@ def test_un_simbolo_pendiente_de_confirmar_no_se_calcula(capsys):
 
 
 def test_todos_los_futuros_del_catalogo_se_clasifican_en_modo_futuros_con_su_propio_futuro():
-    """Mutación cubierta: si la clasificación diera prioridad al universo, o pusiera un futuro en
-    sin_cot, alguno de estos nombres saldría por el modo equivocado."""
+    """Todos los nombres de un futuro salen por el modo futuros con su propio futuro. (Dar prioridad al
+    universo sobre el catálogo hoy es equivalente: el validador impide que un nombre esté en los dos.)"""
     cat = cargar_catalogo()
     for a in cat.activos:
         for nombre in (a.id, a.precio.simbolo, *a.alias):

@@ -129,7 +129,11 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
     if orden:
         # perfil de índices: decide la PRIMERA referencia de la lista con dato (bonos; si no, tipos).
         # Las demás se calculan y se muestran, pero no votan.
-        decide = next((k for k in orden if salida["componentes"].get(k, {}).get("estado") == "ok"), None)
+        votan = [k for k in orden if (reglas_val.get("referencias") or {}).get(k, {}).get("vota", False)]
+        decide = next((k for k in votan if salida["componentes"].get(k, {}).get("estado") == "ok"), None)
+        for k, comp in salida["componentes"].items():          # solo vota la que decide
+            if comp.get("vota"):
+                comp["vota"] = k == decide
         salida["decide_por"] = list(orden)
         if decide is None:
             salida.update(estado="sin_datos", motivo="sin_dato_de_" + "_ni_".join(k.lower() for k in orden))
