@@ -125,6 +125,25 @@ def analizar(activo_id: str, activo: pd.DataFrame | None, referencias: dict[str,
     disponibles = [c for c in salida["componentes"].values() if c["estado"] == "ok"]
     if not disponibles:
         return salida
+    orden = reglas_val.get("decide_por")
+    if orden:
+        # perfil de índices: decide la PRIMERA referencia de la lista con dato (bonos; si no, tipos).
+        # Las demás se calculan y se muestran, pero no votan.
+        decide = next((k for k in orden if salida["componentes"].get(k, {}).get("estado") == "ok"), None)
+        salida["decide_por"] = list(orden)
+        if decide is None:
+            salida.update(estado="sin_datos", motivo="sin_dato_de_" + "_ni_".join(k.lower() for k in orden))
+            return salida
+        lectura = salida["componentes"][decide]["lectura"]
+        salida.update(decide=decide, infravalorado_frente_a=[decide] if lectura == "infravalorado" else [],
+                      sobrevalorado_frente_a=[decide] if lectura == "sobrevalorado" else [])
+        if lectura == "infravalorado":
+            salida.update(estado="infravalorado", direccion="alcista", vota=True)
+        elif lectura == "sobrevalorado":
+            salida.update(estado="sobrevalorado", direccion="bajista", vota=True)
+        else:
+            salida["estado"] = "en_rango"
+        return salida
     minimo = int(reglas_val.get("min_referencias", 1))
     grupos = [list(g) for g in (reglas_val.get("grupos_de_voto") or [])]
     votos_infra, votos_sobre = _votos(infra, grupos), _votos(sobre, grupos)

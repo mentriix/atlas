@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from .calculo import divergencias, estacional, valoracion
+from .calculo.ciclo import ciclo_electoral
 from .calculo.cot_casos import construir_casos, senales_actuales
 from .calculo.cot_indice import lectura_actual, tabla_indices
 from .config import Activo, Catalogo, cargar_catalogo, cargar_reglas, referencia_reglas
@@ -181,7 +182,19 @@ def factor_estacional(datos: DatosActivo, corte: date, reglas: dict,
     return r
 
 
-def _factor_valoracion(datos: DatosActivo, corte: date, reglas: dict) -> dict:
+def perfil_de(activo: Activo, reglas: dict) -> dict | None:
+    """Perfil de índices de Bernd si está activo y el activo es de sus grupos (solo futuros)."""
+    perfil = reglas.get("perfil_indices")
+    if perfil and perfil["activo"] and activo.modo == "futuros" and activo.grupo in perfil["grupos"]:
+        return perfil
+    return None
+
+
+def _factor_valoracion(datos: DatosActivo, corte: date, reglas: dict, perfil: dict | None = None) -> dict:
+    if perfil:
+        # índices: periodo propio y decide la primera referencia disponible de la lista (bonos, tipos)
+        reglas = {**reglas, "valoracion": {**reglas["valoracion"], "periodo_roc": perfil["valoracion"]["periodo_roc"],
+                                           "decide_por": list(perfil["valoracion"]["referencias"])}}
     desconocidas = set(reglas["valoracion"]["referencias"]) - set(datos.referencias)
     if desconocidas:
         from .config import ReglasNoValidas
@@ -301,35 +314,49 @@ def combinar_sin_cot(est: dict, val: dict, grupo: str, reglas: dict) -> dict:
             "evidencias_sin_clasificar": [e for s, e in todas if not referencia], "avisos": avisos}
 
 
-def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dict) -> dict:
-    """Aplica reglas_sesgo.yaml -> sesgo, fuerza, puntuación y evidencias."""
+def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dict,
+             perfil: dict | None = None, ciclo: dict | None = None) -> dict:
+    """Aplica reglas_sesgo.yaml -> sesgo, fuerza, puntuación y evidencias.
+
+    Con `perfil` (perfil de índices de Bernd): el ancla es la valoración, la estacionalidad (y el
+    ciclo electoral, si vota) suma, y el COT es solo un aviso: ni ancla ni resta.
+    """
     rs = reglas["sesgo"]
+    if perfil:
+        rs = {**rs, "pesos": {"cot": 0, "cot_refuerzo": 0, **perfil["pesos"]}, "anclas": list(perfil["anclas"]),
+              "estacionalidad_puede_restar": perfil["estacionalidad_puede_restar"],
+              "cot_contra_valoracion_neutral": False}
     pesos = rs["pesos"]
     factores = {}        # nombre -> (signo, puntos)
-    if cot.get("vota"):
+    if cot.get("vota") and not perfil:
         puntos = pesos["cot"] + (pesos.get("cot_refuerzo", 0) if cot.get("reforzado") else 0)
         factores["cot"] = (SIGNO[cot["direccion"]], puntos)
     if val.get("vota"):
         factores["valoracion"] = (SIGNO[val["direccion"]], pesos["valoracion"])
     if est.get("vota"):
         factores["estacionalidad"] = (SIGNO[est["direccion"]], pesos["estacionalidad"])
+    if perfil and ciclo and ciclo["vota"] and ciclo["direccion"] and pesos.get("ciclo_electoral"):
+        factores["ciclo_electoral"] = (SIGNO[ciclo["direccion"]], pesos["ciclo_electoral"])
     peso_div = reglas["divergencias"].get("peso", 0)
     vigentes = [t for t in ("alcista", "bajista") if (div.get(t) or {}).get("estado") == "vigente"]
     if peso_div and len(vigentes) == 1:           # con las dos a la vez se anulan: no puntúa ninguna
         factores["divergencia"] = (SIGNO[vigentes[0]], peso_div)
 
     anclas = {n: factores[n][0] for n in rs["anclas"] if n in factores}
-    # [regla] una estacionalidad contraria a las anclas puede restar o no
-    if ("estacionalidad" in factores and anclas and not rs.get("estacionalidad_puede_restar", True)
-            and factores["estacionalidad"][0] not in anclas.values()):
-        factores["estacionalidad"] = (factores["estacionalidad"][0], 0)
+    # [regla] una estacionalidad (o un ciclo electoral) contraria a las anclas puede restar o no
+    for nombre in ("estacionalidad", "ciclo_electoral"):
+        if (nombre in factores and anclas and not rs.get("estacionalidad_puede_restar", True)
+                and factores[nombre][0] not in anclas.values()):
+            factores[nombre] = (factores[nombre][0], 0)
     puntuacion = sum(s * p for s, p in factores.values())
     motivo = None
     cot_contra_valoracion = ("cot" in factores and "valoracion" in factores
                              and factores["cot"][0] != factores["valoracion"][0])
     if not anclas:
         # ningún factor que pueda sostener un sesgo ha votado
-        if not factores:
+        if perfil:
+            signo, motivo = 0, "indices_sin_valoracion_a_favor"
+        elif not factores:
             signo, motivo = 0, "sin_evidencia"
         elif set(factores) == {"estacionalidad"}:
             signo, motivo = 0, "la_estacionalidad_nunca_decide_sola"
@@ -364,7 +391,12 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
     referencia = signo or (1 if puntuacion > 0 else -1 if puntuacion < 0 else 0)
     if not referencia and len(set(anclas.values())) == 1:
         referencia = next(iter(anclas.values()))
-    todas = list(_evidencias_cot(cot.get("casos", [])))
+    todas = [] if perfil else list(_evidencias_cot(cot.get("casos", [])))
+    if "ciclo_electoral" in factores:
+        v = ciclo["ventanas_activas"]
+        todas.append((SIGNO[ciclo["direccion"]], {"factor": "ciclo_electoral", "direccion": ciclo["direccion"],
+                                                  "texto": f"Ciclo electoral ({ciclo['fase']} {ciclo['anio']}): "
+                                                           + "; ".join(x["nombre"] for x in v)}))
     if est.get("vota"):
         todas.append((SIGNO[est["direccion"]], {"factor": "estacionalidad", "direccion": est["direccion"],
                                                 "texto": _texto_estacional(est)}))
@@ -382,6 +414,14 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
 
     # Avisos: lo que conviene saber pero no puntúa
     avisos = []
+    if perfil:
+        n_cot = sum(1 for c in cot.get("casos", []) if c["cuenta"])
+        lectura_cot = cot.get("direccion") or cot.get("estado")
+        avisos.append(f"Perfil de índices: el COT es solo un aviso (COT {lectura_cot}, {n_cot} estadísticas válidas); "
+                      f"decide la valoración frente a {val.get('decide') or '/'.join(perfil['valoracion']['referencias'])}")
+        if ciclo and ciclo["ventanas_activas"] and "ciclo_electoral" not in factores:
+            avisos.append(f"Ciclo electoral ({ciclo['fase']} {ciclo['anio']}), solo informativo: "
+                          + "; ".join(f"{x['nombre']} ({x['direccion']})" for x in ciclo["ventanas_activas"]))
     for tipo in vigentes:
         d = div[tipo]
         if "divergencia" in factores:
@@ -389,14 +429,14 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
         contra = referencia and SIGNO[tipo] != referencia
         avisos.append(f"Divergencia {tipo} de los fondos entre el {d['giro_1']['fecha']} y el {d['giro_2']['fecha']}"
                       + (" (en contra del sesgo: es un aviso, no cancela)" if contra else ""))
-    if cot.get("estado") == "conflicto":
+    if cot.get("estado") == "conflicto" and not perfil:
         avisos.append("COT en conflicto: hay estadísticas válidas en las dos direcciones; el COT no vota")
     con_evidencia = {(c["grupo"], c["extremo"]) for c in cot.get("casos", []) if c["cuenta"]}
     descartes: dict[tuple, list] = {}
     for s in cot.get("casos", []):
         if not s["cuenta"] and (s["grupo"], s["extremo"]) not in con_evidencia:
             descartes.setdefault((s["grupo"], s["extremo"], s["direccion"]), []).append(s)
-    for (g, ext, direc), lista in descartes.items():
+    for (g, ext, direc), lista in ({} if perfil else descartes).items():
         caducadas = sum(1 for c in lista if c["caducada"])
         avisos.append(f"{g.capitalize()} en extremo {ext} ({direc}) en {len({c['ventana'] for c in lista})} ventana(s), "
                       f"pero ninguna estadística pasa los filtros o sigue vigente"
@@ -411,7 +451,7 @@ def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dic
                    "cot_atrasado": "falta el último informe publicado; ejecuta `atlas actualizar`",
                    "precios_atrasados": "precios atrasados respecto a la fecha de corte; ejecuta `atlas actualizar`",
                    "cierres_atrasados": "precios atrasados respecto a la fecha de corte; ejecuta `atlas actualizar`"}
-    for nombre, f in (("COT", cot), ("estacionalidad", est), ("valoración", val)):
+    for nombre, f in ((("COT", cot),) if not perfil else ()) + (("estacionalidad", est), ("valoración", val)):
         if f.get("estado") == "sin_datos":
             extra = explicacion.get(f.get("motivo"))
             if f.get("detalle") == "informe_corregido_despues_por_la_cftc":
@@ -491,9 +531,11 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     corte_dt, corte = instante_de_corte(fecha)
     a = datos.activo
     sin_cot = a.modo == "sin_cot"
+    perfil = perfil_de(a, reglas)
     cot = dict(COT_NO_APLICA) if sin_cot else _factor_cot(datos, corte_dt, corte, reglas)
     est = factor_estacional(datos, corte, reglas, desde, hasta)
-    val = _factor_valoracion(datos, corte, reglas)
+    val = _factor_valoracion(datos, corte, reglas, perfil)
+    ciclo = ciclo_electoral(corte, perfil["ciclo_electoral"]) if perfil else None
     visible = datos_cot.a_fecha(datos.cot, corte_dt) if datos.cot is not None else None
     if sin_cot:
         div = {"estado": "no_aplica", "alcista": None, "bajista": None}
@@ -504,7 +546,8 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
         if datos.calidad_precio and datos.calidad_precio.startswith("futuro") and datos.calidad_precio != SIN_AJUSTE:
             # los precios de los giros están en términos del contrato actual, no son los de un gráfico sin ajustar
             div["precios_retroajustados_por_roll"] = True
-    comb = combinar_sin_cot(est, val, a.grupo, reglas) if sin_cot else combinar(cot, est, val, div, a.grupo, reglas)
+    comb = (combinar_sin_cot(est, val, a.grupo, reglas) if sin_cot
+            else combinar(cot, est, val, div, a.grupo, reglas, perfil=perfil, ciclo=ciclo))
 
     ohlc = datos.ohlc[datos.ohlc["fecha"] < corte] if datos.ohlc is not None else None
     # si el proveedor de los cierres publica con retraso, solo cuentan los que ya se conocían
@@ -550,6 +593,12 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     if sin_cot:
         salida["cot"] = "no_aplica"
         salida["divergencia_fondos"] = "no_aplica"
+    if perfil:
+        salida["perfil"] = {"nombre": "indices", "ancla": "valoracion", "cot": "aviso",
+                            "valoracion_decide_por": list(perfil["valoracion"]["referencias"]),
+                            "valoracion_decide": val.get("decide"),
+                            "periodo_roc": perfil["valoracion"]["periodo_roc"]}
+        salida["ciclo_electoral"] = ciclo
     if a.nota:
         salida["nota_activo"] = a.nota
     if invertido:
