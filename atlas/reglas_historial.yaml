@@ -37,3 +37,8 @@ versiones:
   sha256: 94772a82428dcc57
   fecha: '2026-11-27'
   cambio: 'Interpretaciones 2 y 4 comprobadas con el periodo de ajuste 2012-2019: se mantienen. Nuevas claves casos.nace (entrada) y casos.unidad_horizonte (dias), con el valor que ya se aplicaba'
+- version: 2026-12-07-v10
+  sha256: 28f26ed6e815e470
+  fecha: '2026-12-07'
+  cambio: 'Ronda 4 (decisiones de Dan): modo sin_cot (sesgo_sin_cot), perfil de indices activo (valoracion frente a bonos con periodo 13; COT como aviso; ciclo electoral informativo), casos de los ultimos
+    15 anos (casos.anios_historia) y sesgo bajista reactivado con la misma barra que el alcista'

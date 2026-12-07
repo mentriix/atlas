@@ -482,7 +482,7 @@ def test_fila_del_escaneo_muestra_primero_el_cot_y_las_evidencias(oro):
     campos = list(fila)
     assert campos.index("cot_estadisticas_validas") < campos.index("evidencias") < campos.index("sesgo") < campos.index("fuerza")
     assert fila["cot_estadisticas_validas"] > 0 and fila["sesgo"] == "ALCISTA"
-    assert any(e.startswith("COT alcista: commercials 6M en extremo largo") and "% de" in e for e in fila["evidencias"])
+    assert any(e.startswith("COT alcista: ") and "en extremo" in e and "% de" in e for e in fila["evidencias"])
     assert any(e.startswith("Valoración alcista: infravalorado frente a") for e in fila["evidencias"])
     assert not any("Estacionalidad" in e for e in fila["evidencias"])      # la del oro es frágil: no cuenta
 
@@ -510,12 +510,13 @@ def test_backtest_da_acierto_esperado_y_exceso(cache, capsys):
     assert r["reglas"]["version"] == REGLAS["version"]
     base = r["tasa_base_por_activo"]["GC"]
     assert set(base) == {"4s", "8s", "3m"} and all(0 <= b["sube"] <= 1 and 0 <= b["baja"] <= 1 for b in base.values())
-    assert "ALCISTA" in r["resultado"] and "BAJISTA" not in r["resultado"]      # el oro de 2024-26 solo dio alcistas
-    for h, fila in r["resultado"]["ALCISTA"].items():
-        # con un solo activo, lo esperado sin señal es su propia tasa base de subidas
-        assert fila["acierto_esperado"] == pytest.approx(base[h]["sube"], abs=1e-4)
-        assert 0 < fila["senales"] <= 32 and fila["error_tipico"] > 0
-        assert fila["exceso"] == pytest.approx(fila["acierto"] - base[h]["sube"], abs=2e-4)
+    assert "ALCISTA" in r["resultado"]
+    for direccion, tasa in (("ALCISTA", "sube"), ("BAJISTA", "baja")):
+        for h, fila in r["resultado"].get(direccion, {}).items():
+            # con un solo activo, lo esperado sin señal es su propia tasa base de subidas (o de bajadas)
+            assert fila["acierto_esperado"] == pytest.approx(base[h][tasa], abs=1e-4)
+            assert 0 < fila["senales"] <= 32 and fila["error_tipico"] >= 0
+            assert fila["exceso"] == pytest.approx(fila["acierto"] - base[h][tasa], abs=2e-4)
     assert any("NO son independientes" in a for a in r["advertencias"])
 
 

@@ -1,0 +1,44 @@
+{
+  "ahora_utc": "2026-12-07T09:13:08+00:00",
+  "fecha_nueva_york": "2026-12-07",
+  "al_dia": true,
+  "accion": "ninguna",
+  "cot": {
+    "al_dia": true,
+    "informe_esperado": "2026-12-01",
+    "informe_esperado_publicado": "2026-12-04",
+    "ultimo_disponible": "2026-12-01",
+    "mas_atrasado": "2026-12-01",
+    "activos_al_dia": 42,
+    "activos": 42,
+    "faltan": [],
+    "sin_descargar": [],
+    "proximo_informe": {
+      "informe": "2026-12-08",
+      "se_publica": "2026-12-11",
+      "se_publica_utc": "2026-12-11T20:30+00:00",
+      "origen": "regla_viernes"
+    }
+  },
+  "precios": {
+    "al_dia": true,
+    "ultima_barra": "2026-12-06",
+    "mas_atrasada": "2026-11-23",
+    "series": 58,
+    "atrasadas": [],
+    "sin_descargar": []
+  },
+  "universo": {
+    "al_dia": true,
+    "series": 7,
+    "atrasadas": [],
+    "sin_descargar": [],
+    "nota": "informativo: no cambia `al_dia` ni el c\u00f3digo de salida"
+  },
+  "reglas": {
+    "version": "2026-12-07-v10",
+    "sha256": "28f26ed6e815e470",
+    "estado": "registrada",
+    "catalogo_sha256": "3e8637e09a7a8f66"
+  }
+}

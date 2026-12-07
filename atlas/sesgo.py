@@ -301,9 +301,9 @@ def combinar_sin_cot(est: dict, val: dict, grupo: str, reglas: dict) -> dict:
         avisos.append("Valoración en conflicto entre referencias: no vota")
     for nombre, f in (("estacionalidad", est), ("valoración", val)):
         if f.get("estado") == "sin_datos":
-            motivo = f.get("motivo") or ("menos años de historia de los que pide `estacionalidad.min_anios`"
-                                         if f is est else None)
-            avisos.append(f"Sin datos de {nombre}: no vota" + (f" ({motivo})" if motivo else ""))
+            razon = f.get("motivo") or ("menos años de historia de los que pide `estacionalidad.min_anios`"
+                                        if f is est else None)
+            avisos.append(f"Sin datos de {nombre}: no vota" + (f" ({razon})" if razon else ""))
     return {"sesgo": NOMBRE[signo], "fuerza": fuerza, "puntuacion": puntuacion, "motivo_neutral": motivo,
             "sesgo_sin_restriccion": sin_restriccion,
             "evidencias_respecto_a": {1: "alcista", -1: "bajista", 0: None}[referencia],

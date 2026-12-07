@@ -17,10 +17,15 @@ from atlas.sesgo import DatosActivo, _invertir_salida, calcular, combinar
 from .conftest import FIXTURES, precios_fixture
 
 REGLAS = cargar_reglas()
-# Las reglas registradas desactivan el sesgo bajista; para probar la mecánica de la combinación
-# en los dos sentidos se usa esta copia que lo permite sin exigirle más que al alcista.
+# Copia que permite el sesgo bajista sin exigirle más que al alcista (desde la v10, igual que las
+# reglas registradas) y copia con el bajista desactivado (como en la v9), para probar el interruptor.
 CON_BAJISTA = copy.deepcopy(REGLAS)
 CON_BAJISTA["sesgo"]["bajista"] = {"permitido": True, "minimo_para_sesgo": CON_BAJISTA["sesgo"]["minimo_para_sesgo"]}
+SIN_BAJISTA = copy.deepcopy(REGLAS)
+SIN_BAJISTA["sesgo"]["bajista"] = {"permitido": False, "minimo_para_sesgo": 4}
+# Sin el perfil de índices (v9): los índices se calculan como cualquier futuro
+SIN_PERFIL = copy.deepcopy(REGLAS)
+SIN_PERFIL.get("perfil_indices", {})["activo"] = False
 CAT = cargar_catalogo()
 SIN_DIV = {"estado": "ok", "alcista": None, "bajista": None}
 
@@ -89,26 +94,36 @@ def test_tabla_de_combinaciones(cot, est, val, sesgo, fuerza, puntos):
         assert (r["sesgo"], r["fuerza"], r["puntuacion"]) == (sesgo, fuerza, puntos)
 
 
-def test_con_las_reglas_registradas_no_hay_sesgo_bajista():
-    """Punto 1 de la tercera ronda: el bajista no superó la tasa base en 2012-2019 y está desactivado."""
-    assert REGLAS["sesgo"]["bajista"]["permitido"] is False
+def test_con_las_reglas_registradas_el_bajista_tiene_la_misma_barra_que_el_alcista():
+    """Ronda 4, punto 4 (decisión de Dan): el bajista vuelve, con el mismo mínimo que el alcista."""
+    assert REGLAS["sesgo"]["bajista"] == {"permitido": True, "minimo_para_sesgo": REGLAS["sesgo"]["minimo_para_sesgo"]}
+    assert (_comb(_cot("bajista"), _est(), _val())["sesgo"], _comb(_cot("alcista"), _est(), _val())["sesgo"]) == \
+        ("BAJISTA", "ALCISTA")
+
+
+def test_con_el_bajista_desactivado_queda_neutral_con_sus_evidencias():
+    """El interruptor de la tercera ronda sigue funcionando (`permitido: false`)."""
     for factores in ((_cot("bajista"), _est(), _val()),
                      (_cot("bajista", reforzado=True), _est("bajista"), _val("bajista"))):
-        r = _comb(*factores)
+        r = _comb(*factores, reglas=SIN_BAJISTA)
         assert (r["sesgo"], r["fuerza"], r["motivo_neutral"]) == ("NEUTRAL", None, "sesgo_bajista_desactivado")
         assert r["sesgo_sin_restriccion"] == "BAJISTA" and r["puntuacion"] < 0
         assert r["evidencias_respecto_a"] == "bajista" and r["evidencias_a_favor"]
-    assert _comb(_cot("alcista"), _est(), _val())["sesgo"] == "ALCISTA"
+    assert _comb(_cot("alcista"), _est(), _val(), reglas=SIN_BAJISTA)["sesgo"] == "ALCISTA"
 
 
 def test_bajista_desactivado_en_un_par_que_va_al_reves_que_su_futuro():
     """USDJPY alcista = futuro del yen bajista: también queda NEUTRAL, y lo que habría salido se da ya invertido."""
-    salida = dict(_comb(_cot("bajista"), _est(), _val()))
+    salida = dict(_comb(_cot("bajista"), _est(), _val(), reglas=SIN_BAJISTA))
     _invertir_salida(salida, "USDJPY", "6J")
     assert (salida["sesgo"], salida["sesgo_del_futuro"], salida["sesgo_sin_restriccion"]) == ("NEUTRAL", "NEUTRAL", "ALCISTA")
     assert salida["puntuacion"] == 2 and salida["evidencias_respecto_a"] == "alcista"
+    # con las reglas registradas (bajista permitido), el par sale ALCISTA
+    salida = dict(_comb(_cot("bajista"), _est(), _val()))
+    _invertir_salida(salida, "USDJPY", "6J")
+    assert (salida["sesgo"], salida["sesgo_del_futuro"]) == ("ALCISTA", "BAJISTA")
     # el sentido contrario (futuro alcista = par bajista) sigue permitido
-    salida = dict(_comb(_cot("alcista"), _est(), _val()))
+    salida = dict(_comb(_cot("alcista"), _est(), _val(), reglas=SIN_BAJISTA))
     _invertir_salida(salida, "USDJPY", "6J")
     assert (salida["sesgo"], salida["sesgo_del_futuro"]) == ("BAJISTA", "ALCISTA")
 
@@ -216,6 +231,7 @@ def test_las_reglas_se_ajustan_sin_tocar_codigo():
     reglas["sesgo"]["pesos"]["cot"] = 3
     assert _comb(_cot("alcista"), _est(), _val(), reglas=reglas)["sesgo"] == "ALCISTA"
     reglas["sesgo"]["solo_alcista"] = []
+    reglas["sesgo"]["bajista"] = {"permitido": False, "minimo_para_sesgo": 2}
     assert _comb(_cot("bajista"), _est("bajista"), _val(), grupo="indices", reglas=reglas)["motivo_neutral"] == "sesgo_bajista_desactivado"
     reglas["sesgo"]["bajista"] = {"permitido": True, "minimo_para_sesgo": 5}          # la puntuación es -4
     assert _comb(_cot("bajista"), _est("bajista"), _val(), grupo="indices", reglas=reglas)["motivo_neutral"] == "bajista_exige_mas_evidencia"
@@ -287,10 +303,13 @@ def test_sp500_real_sin_cot_queda_neutral(series):
     """ES el 26-nov-2026: valoración infravalorada y estacionalidad alcista válida, pero ninguna
     estadística COT válida -> NEUTRAL (antes salía ALCISTA débil)."""
     es = _datos("ES", _cot_real("ES"), series["ES_FUT"], series["GSPC"], series)
-    r = calcular(es, "2026-11-26", REGLAS)
+    r = calcular(es, "2026-11-26", SIN_PERFIL)
     assert r["cot"]["estado"] in ("sin_evidencia_valida", "sin_extremo") and "cot" not in r["factores"]
     assert r["estacionalidad"]["vota"] is True and r["estacionalidad"]["direccion"] == "alcista"
     assert r["sesgo"] == "NEUTRAL" and r["fuerza"] is None and r["motivo_neutral"] == "sin_evidencia_cot"
+    # con el perfil de índices (v10) decide la valoración frente a bonos, que ese día no está en extremo
+    r = calcular(es, "2026-11-26", REGLAS)
+    assert r["sesgo"] == "NEUTRAL" and r["motivo_neutral"] == "indices_sin_valoracion_a_favor"
 
 
 def test_sin_datos_no_se_inventa_nada(series):

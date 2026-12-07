@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-11-27-v9"
+version: "2026-12-07-v10"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -73,6 +73,12 @@ casos:
   # Probado en el periodo de ajuste 2012-2019 (misma medida): con caducidad +3,6; sin caducidad
   # (`false`: la señal vale mientras dure el extremo) +2,3. No mejora: se mantiene.
   caducidad: true
+  # Ventana de casos (ronda 4, decisión de Dan): solo cuentan para la barra los casos nacidos en
+  # los últimos `anios_historia` años respecto a la fecha de corte. Bernd habla de «los últimos 15
+  # años» (vídeos aDzvl4BXsCI 12:46 y C9X-W0oDVls 12:08, citados en el encargo). Vacío = todo el
+  # histórico (lo de la v9). El histórico completo se sigue usando para los índices COT y el backtest.
+  # [INTERPRETACIÓN] «Nacido» = fecha de publicación del informe que abrió el caso.
+  anios_historia: 15
 
 # ---------------------------------------------------------------------------
 # 3. Fondos (Non-Commercials): divergencias en giros
@@ -209,20 +215,18 @@ sesgo:
     debil: 2
   # Grupos en los que el método no vende en corto: un sesgo BAJISTA se convierte en NEUTRAL.
   solo_alcista: [indices]
-  # Sesgo BAJISTA en el resto de grupos. Se refiere a la dirección del FUTURO: en un par que va
-  # al revés que su futuro (USDJPY, USDCAD, USDCHF...) es el sesgo ALCISTA del par.
-  # DESACTIVADO (`permitido: false`): queda NEUTRAL con motivo `sesgo_bajista_desactivado`; el
-  # campo `sesgo_sin_restriccion` dice lo que habría salido y las evidencias siguen a la vista.
-  # Decidido SOLO con el periodo de ajuste 2012-2019 (exceso de acierto sobre la tasa base,
-  # media de 4s, 8s y 3m ± error típico): con 2 puntos o más, -0,8 ± 2,4 (450 señales); con 3
-  # o más, +1,8 ± 4,6 (116); con 4 o más, +6,0 ± 12,1 (16). Ningún umbral supera su error
-  # típico: exigirle más puntos no tiene respaldo, así que se quita.
-  # `minimo_para_sesgo` solo actúa si se vuelve a permitir: es la puntuación mínima que se le
-  # exige (la del alcista es `minimo_para_sesgo`, arriba). [INTERPRETACIÓN] El 4 no está
-  # validado: son 16 señales en el periodo de ajuste.
+  # Sesgo BAJISTA en el resto de grupos (ronda 4, decisión de Dan: Bernd opera cortos, p59 [B16]).
+  # Se refiere a la dirección del FUTURO: en un par que va al revés que su futuro (USDJPY,
+  # USDCAD, USDCHF...) es el sesgo ALCISTA del par. Con `permitido: false` queda NEUTRAL con motivo
+  # `sesgo_bajista_desactivado` (era lo de la v9).
+  # `minimo_para_sesgo` es el mismo que el del alcista: misma barra en los dos sentidos.
+  # Diagnóstico (docs/resultados/ronda4_diagnostico_bajista.json): el código es simétrico (prueba
+  # espejo) y el periodo de ajuste no respalda ninguna corrección; los bajistas sostenidos solo
+  # por minoristas son los que peor rinden, pero cambiar eso tocaría también al alcista y es una
+  # decisión pendiente de Dan.
   bajista:
-    permitido: false
-    minimo_para_sesgo: 4
+    permitido: true
+    minimo_para_sesgo: 2
 
 # ---------------------------------------------------------------------------
 # 8. Backtest del propio sesgo (`atlas probar`)
@@ -243,3 +247,71 @@ backtest:
   periodos:
     ajuste: ["2012-01-01", "2019-12-31"]
     validacion: ["2020-01-01", null]
+
+# ---------------------------------------------------------------------------
+# 9. Activos SIN COT (modo `sin_cot` de universo.yaml: acciones, cripto...)
+# ---------------------------------------------------------------------------
+# Decisión de Dan (ronda 4). Acciones y ETF no tienen COT: el Paso 1 usa estacionalidad y
+# valoración (manual de NEO, 2.1.2 y 2.1.4; confirmación de Dan del 2-nov-2026).
+# Hay sesgo SOLO si las dos votan y coinciden: la estacionalidad nunca decide sola [Bernd B5, B13].
+# Usa las mismas reglas de estacionalidad (15 años, robustez) y de valoración (referencias y
+# `min_referencias`) que los futuros, y el mismo `sesgo.bajista` y `sesgo.solo_alcista`.
+sesgo_sin_cot:
+  # [INTERPRETACIÓN] Un punto cada uno: con dos que coinciden salen 2 puntos, que en la escala de
+  # `sesgo.fuerza` es «debil». El tope `fuerza_maxima` solo actúa si se suben los pesos.
+  pesos:
+    valoracion: 1
+    estacionalidad: 1
+  fuerza_maxima: moderado
+  aviso: "sin_cot: sesgo de menor convicción (sin COT: solo estacionalidad y valoración)"
+
+# ---------------------------------------------------------------------------
+# 10. Perfil de índices de Bernd (decisión de Dan, ronda 4)
+# ---------------------------------------------------------------------------
+# En índices el Paso 1 no es el COT sino la valoración frente a tipos de interés (y bonos), más
+# el ciclo electoral; solo largos (p13 y [B9]; vídeo CRbZl9gGfLk 3:47-8:20; manual de NEO 2.1.3).
+# Con `activo: false` los índices se calculan como cualquier futuro (lo de la v9).
+perfil_indices:
+  activo: true
+  grupos: [indices]
+  valoracion:
+    # Valuation Tool con length 13 frente a los tipos (p14; CRbZl9gGfLk 4:32-5:18).
+    periodo_roc: 13
+    # [INTERPRETACIÓN] «Frente a bonos primero, luego tipos» (p49): decide la PRIMERA referencia de
+    # la lista con dato; las demás (DXY, oro) se calculan y se muestran, pero no votan.
+    referencias: [BONOS, TIPOS]
+  # El ancla es la valoración; el COT pasa a ser un aviso (ni ancla ni resta).
+  anclas: [valoracion]
+  # [INTERPRETACIÓN] La valoración pesa 2 (como el COT en los futuros: sola da un sesgo débil) y
+  # la estacionalidad 1. «Suma»: una estacionalidad en contra no resta.
+  pesos:
+    valoracion: 2
+    estacionalidad: 1
+    ciclo_electoral: 1
+  estacionalidad_puede_restar: false
+  # Ciclo electoral de EE. UU.: solo informativo por defecto (decisión de Dan). Las cifras son las
+  # del encargo, con su fuente; ATLAS no las ha verificado.
+  ciclo_electoral:
+    vota: false
+    ventanas:
+      - nombre: "ventana de compra de midterm"
+        fase: midterm
+        desde: "10-08"
+        hasta: "12-31"
+        direccion: alcista
+        dato: "+16,8 % de media en 7 midterms"
+        fuente: "p15 y p81; vídeo CRbZl9gGfLk 5:18-7:35 y short ZrxIAyKzhcE"
+      - nombre: "noviembre de midterm"
+        fase: midterm
+        desde: "11-01"
+        hasta: "11-30"
+        direccion: alcista
+        dato: "+4,6 % de media"
+        fuente: "p15 y p81; vídeo CRbZl9gGfLk 5:18-7:35"
+      - nombre: "mini-ventana de venta de midterm"
+        fase: midterm
+        desde: "12-10"
+        hasta: "12-17"
+        direccion: bajista
+        dato: null
+        fuente: "p15 y p81; vídeo CRbZl9gGfLk 5:18-7:35"

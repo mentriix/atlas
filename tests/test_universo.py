@@ -224,6 +224,8 @@ def test_apple_con_datos_congelados(congelada, reglas_con_sin_cot, capsys, fecha
 def test_la_cripto_con_menos_de_15_anos_no_tiene_estacionalidad(congelada, reglas_con_sin_cot, capsys):
     _, r = _ejecutar(capsys, "sesgo", "SOL", "--fecha", "2026-11-20")
     assert r["modo"] == "sin_cot" and r["estacionalidad"]["estado"] == "sin_datos" and r["sesgo"] == "NEUTRAL"
+    assert r["motivo_neutral"] in ("sin_cot_sin_evidencia", "sin_cot_solo_valoracion")
+    assert any("menos años de historia" in a for a in r["avisos"])
 
 
 # ================================================================ regresión: los 42 futuros no cambian

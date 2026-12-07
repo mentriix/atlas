@@ -40,15 +40,17 @@ def oro(series):
 def test_la_salida_completa_dice_lo_que_habria_salido_sin_la_restriccion(oro, monkeypatch):
     """`sesgo_sin_restriccion` es el campo con el que NEO ve que el COT apuntaba a la baja. Solo se
     probaba dentro de `combinar`; se podía dejar de emitir en `calcular` sin que fallara nada."""
-    normal = calcular(oro, "2026-11-26", REGLAS)
+    reglas = copy.deepcopy(REGLAS)
+    reglas["sesgo"]["bajista"] = {"permitido": False, "minimo_para_sesgo": 4}   # el interruptor de la v9
+    normal = calcular(oro, "2026-11-26", reglas)
     assert normal["sesgo"] == "ALCISTA" and "sesgo_sin_restriccion" not in normal
     monkeypatch.setattr(sesgo, "_factor_cot", lambda *a, **k: _cot("bajista"))
     monkeypatch.setattr(sesgo, "_factor_valoracion",
                         lambda *a, **k: {"estado": "en_rango", "direccion": None, "vota": False, "componentes": {}})
-    r = calcular(oro, "2026-11-26", REGLAS)
+    r = calcular(oro, "2026-11-26", reglas)
     assert (r["sesgo"], r["motivo_neutral"], r["sesgo_sin_restriccion"]) == ("NEUTRAL", "sesgo_bajista_desactivado", "BAJISTA")
     assert r["factores"]["cot"]["direccion"] == "bajista" and r["evidencias_a_favor"]
-    par = calcular(oro, "2026-11-26", REGLAS, solicitado="USDXAU", invertido=True)
+    par = calcular(oro, "2026-11-26", reglas, solicitado="USDXAU", invertido=True)
     assert (par["sesgo"], par["sesgo_del_futuro"], par["sesgo_sin_restriccion"]) == ("NEUTRAL", "NEUTRAL", "ALCISTA")
 
 
