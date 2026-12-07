@@ -72,11 +72,11 @@ def test_todo_lo_marcado_interpretacion_en_las_reglas_esta_en_el_readme():
         assert f"`{clave}" in SECCION or f".{clave}`" in SECCION, f"`{clave}` está marcado [INTERPRETACIÓN] en las reglas y falta en el README"
 
 
-@pytest.mark.parametrize("orden", ["actualizar", "estado", "sesgo", "escanear", "estacional", "probar", "reglas", "activos"])
+@pytest.mark.parametrize("orden", ["actualizar", "estado", "sesgo", "escanear", "estacional", "probar", "reglas", "activos", "clasificar"])
 def test_todos_los_comandos_estan_documentados(orden):
     comandos = cli.construir_parser()._subparsers._group_actions[0].choices
     assert orden in comandos and f"`atlas {orden}" in README
-    assert set(comandos) == {"actualizar", "estado", "sesgo", "escanear", "estacional", "probar", "reglas", "activos"}
+    assert set(comandos) == {"actualizar", "estado", "sesgo", "escanear", "estacional", "probar", "reglas", "activos", "clasificar"}
 
 
 def test_opciones_nuevas_documentadas():

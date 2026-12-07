@@ -73,11 +73,12 @@ Todos escriben JSON por la salida estándar, y **todas las salidas llevan `regla
 | `atlas sesgo GC` | Sesgo de un activo. Acepta el id, un alias o el símbolo de precio: `atlas sesgo XAUUSD`, `atlas sesgo US500`, `atlas sesgo GC=F`, `atlas sesgo USDJPY`. |
 | `atlas sesgo GC --fecha 2024-03-01` | El sesgo tal como se habría visto ese día (solo con lo publicado antes). |
 | `atlas sesgo GC --resumen` | Una sola línea de menos de 1 KB: sesgo, fuerza, factores que votan, avisos y fechas de los datos. |
-| `atlas escanear` | Todos los activos en una tabla. Opciones: `--fecha`, `--grupo metales`, `--solo-con-cot`, `--minimo-fuerza debil\|moderado\|fuerte`. |
+| `atlas escanear` | Todos los activos en una tabla: los 42 futuros y los activos sin COT de `universo.yaml`. Opciones: `--fecha`, `--grupo metales`, `--solo-con-cot`, `--minimo-fuerza debil\|moderado\|fuerte`, `--modo futuros\|sin_cot`. |
 | `atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23` | Estacionalidad de una ventana concreta, con el retorno de cada año. |
 | `atlas probar` | Backtest del propio sesgo con cortes de fecha, separado en periodo de ajuste y de validación. Opciones: activos, `--desde`, `--hasta`, `--paso`. Con todo el catálogo tarda unos 20 minutos. |
 | `atlas reglas` | Versión y huella de las reglas y su historial. `--registrar "qué ha cambiado"` añade la versión actual. |
-| `atlas activos` | Lista el catálogo con sus códigos CFTC y alias. |
+| `atlas activos` | Lista el catálogo con sus códigos CFTC y alias, y el universo ampliado (`universo`). |
+| `atlas clasificar xyz:GOLD` | Dice con qué se analiza un símbolo: `modo` (`futuros` o `sin_cot`), `referencia` (el futuro del catálogo), `serie`, `motivo` y `estado`. Un símbolo desconocido da error (código 2), nunca un sesgo. |
 
 **Códigos de salida:** `0` correcto; `1` hay algo que atender (una descarga falló, algún activo dio error al escanear, `atlas estado` encuentra datos que faltan, o las reglas no están registradas); `2` petición no válida (activo desconocido, fecha mal escrita, opción inexistente, reglas mal escritas). En el caso `2` el JSON lleva un campo `error`, también cuando el fallo es de los argumentos.
 
@@ -132,6 +133,30 @@ En `atlas estacional USDJPY`, todo describe el futuro y se añade `direccion_del
 El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 
 ---
+
+## Universo ampliado: acciones, cripto y Hyperliquid
+
+`atlas/universo.yaml` añade lo que no es uno de los 42 futuros. `catalogo.yaml` sigue siendo solo de futuros con informe COT.
+
+**Regla de clasificación** (decisión de Dan; Bernd analiza en el futuro y ejecuta en el CFD):
+
+- Si el activo tiene un futuro con informe COT en el catálogo, se analiza en **modo `futuros`** con ese futuro: oro, `XAUUSD` y `xyz:GOLD` → GC; `US500` y `xyz:SP500` → ES; `BTC` → el futuro de Bitcoin del CME. Hyperliquid es solo lugar de ejecución.
+- Si no, **modo `sin_cot`**: acciones (`AAPL`), cripto sin futuro en el CME (`SOL`, `XRP`, `BNB`, `DOGE`, `ADA`, `TRX`)…
+- Un símbolo con futuro COT **no puede** estar en `universo.yaml` en modo `sin_cot`: ATLAS rechaza el archivo al cargarlo.
+
+Cada entrada lleva `simbolo`, `nombre`, `grupo`, `alias`, `modo`, `referencia` (modo futuros), `serie` (modo sin_cot), `ejecucion` (`hyperliquid`, `cfd`; informativo) y `estado`:
+
+- `confirmado`: los símbolos de Hyperliquid se comprobaron el 2026-12-07 contra su API pública, y las series de Yahoo con una descarga completa.
+- `pendiente_de_confirmar`: no se calcula. `atlas sesgo` devuelve `sin_datos` con `motivo: pendiente_de_confirmar`. Es el caso de `HYPE`: Yahoo no tiene `HYPE-USD` y no está comprobado que `HYPE32196-USD` sea el mismo token.
+
+**Modo `sin_cot`** (bloque `sesgo_sin_cot` de las reglas): estacionalidad (15 años y robustez, igual que en futuros) y valoración (las mismas referencias y `min_referencias`).
+
+- **Hay sesgo solo si las dos votan y coinciden.** La estacionalidad nunca decide sola [Bernd B5, B13]. Respaldo: el equipo opera acciones y ETF con estacionalidad y valoración alineadas (manual de NEO, 2.1.4) y Dan lo confirmó el 2-nov-2026.
+- Si falta una, sale NEUTRAL con un `motivo_neutral` explícito: `sin_cot_solo_estacionalidad`, `sin_cot_solo_valoracion`, `sin_cot_sin_evidencia` o `sin_cot_estacionalidad_y_valoracion_se_contradicen`.
+- Fuerza con la misma escala de puntos que los futuros y tope `fuerza_maxima: moderado`. Con los pesos por defecto (1 y 1), un sesgo sin COT es siempre **débil** (2 puntos).
+- Siempre lleva el aviso «sin_cot: sesgo de menor convicción».
+- La salida dice `modo: sin_cot`, `cot: no_aplica` y `divergencia_fondos: no_aplica`, y nunca hay factor `cot`.
+- Las cripto tienen menos de 15 años de historia en Yahoo (SOL desde 2020, el resto desde 2017), así que su estacionalidad sale `sin_datos` y no pueden tener sesgo. No se rellena con menos años.
 
 ## Cómo se decide el sesgo
 

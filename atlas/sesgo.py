@@ -10,6 +10,11 @@ Flujo
      Si falta un dato o está atrasado, el factor queda en "sin_datos" y no vota. Nada se inventa.
 
 El resultado es un diccionario pequeño listo para volcar a JSON.
+
+Dos modos (ronda 4, decisión de Dan):
+  futuros  los 42 futuros del catálogo: COT + estacionalidad + valoración
+  sin_cot  acciones, cripto... de universo.yaml: estacionalidad + valoración, sin COT. Hay sesgo
+           solo si las dos coinciden (`sesgo_sin_cot`); la estacionalidad nunca decide sola.
 """
 from __future__ import annotations
 
@@ -65,7 +70,7 @@ def cargar_referencias(catalogo: Catalogo) -> dict:
 def cargar_datos(activo: Activo, catalogo: Catalogo | None = None, reglas: dict | None = None) -> DatosActivo:
     catalogo = catalogo or cargar_catalogo()
     reglas = reglas or cargar_reglas()
-    cot = datos_cot.cargar(activo)
+    cot = datos_cot.cargar(activo) if activo.modo == "futuros" else None      # sin COT: ni se busca
     ohlc = datos_precios.cargar(activo.precio, catalogo)
     cierres = datos_precios.cargar(activo.serie_cierres, catalogo) if activo.referencia else ohlc
     tabla = casos = None
@@ -218,6 +223,84 @@ def _texto_valoracion(v: dict) -> str:
 
 
 # ----------------------------------------------------------------------------- combinación
+COT_NO_APLICA = {"estado": "no_aplica", "direccion": None, "vota": False, "reforzado": False, "casos": []}
+
+
+def combinar_sin_cot(est: dict, val: dict, grupo: str, reglas: dict) -> dict:
+    """Modo sin_cot: sesgo solo si estacionalidad y valoración votan y coinciden (`sesgo_sin_cot`).
+
+    Respaldo: el equipo opera acciones y ETF con estacionalidad y valoración alineadas (manual de
+    NEO, 2.1.4; confirmación de Dan del 2-nov-2026) y la estacionalidad nunca decide sola [Bernd B5,
+    B13]. Fuerza con la misma escala que los futuros, con tope `fuerza_maxima`. El sesgo bajista sigue
+    las mismas reglas que en futuros (`sesgo.bajista`, `sesgo.solo_alcista`).
+    """
+    if "sesgo_sin_cot" not in reglas:
+        from .config import ReglasNoValidas
+        raise ReglasNoValidas("reglas_sesgo.yaml: falta el bloque `sesgo_sin_cot`, necesario para activos sin COT")
+    rsc, rs = reglas["sesgo_sin_cot"], reglas["sesgo"]
+    factores = {}
+    if val.get("vota"):
+        factores["valoracion"] = (SIGNO[val["direccion"]], rsc["pesos"]["valoracion"])
+    if est.get("vota"):
+        factores["estacionalidad"] = (SIGNO[est["direccion"]], rsc["pesos"]["estacionalidad"])
+    puntuacion = sum(s * p for s, p in factores.values())
+    signo, motivo = 0, None
+    if not factores:
+        motivo = "sin_cot_sin_evidencia"
+    elif len(factores) == 1:
+        motivo = "sin_cot_solo_estacionalidad" if "estacionalidad" in factores else "sin_cot_solo_valoracion"
+    elif factores["valoracion"][0] != factores["estacionalidad"][0]:
+        motivo = "sin_cot_estacionalidad_y_valoracion_se_contradicen"
+    elif puntuacion == 0 or abs(puntuacion) < rs["minimo_para_sesgo"]:
+        motivo = "puntuacion_insuficiente"
+    else:
+        signo = 1 if puntuacion > 0 else -1
+    sin_restriccion = NOMBRE[signo]
+    if signo < 0 and grupo in rs.get("solo_alcista", []):
+        signo, motivo = 0, "el_metodo_no_vende_indices_en_corto"
+    elif signo < 0 and not rs["bajista"]["permitido"]:
+        signo, motivo = 0, "sesgo_bajista_desactivado"
+    elif signo < 0 and abs(puntuacion) < rs["bajista"]["minimo_para_sesgo"]:
+        signo, motivo = 0, "bajista_exige_mas_evidencia"
+    fuerza = None
+    if signo:
+        niveles = ("debil", "moderado", "fuerte")
+        fuerza = "debil"
+        for nombre in ("fuerte", "moderado", "debil"):
+            if abs(puntuacion) >= rs["fuerza"][nombre]:
+                fuerza = nombre
+                break
+        tope = rsc["fuerza_maxima"]
+        if niveles.index(fuerza) > niveles.index(tope):
+            fuerza = tope
+    referencia = signo or (1 if puntuacion > 0 else -1 if puntuacion < 0 else 0)
+    todas = []
+    if est.get("vota"):
+        todas.append((SIGNO[est["direccion"]], {"factor": "estacionalidad", "direccion": est["direccion"],
+                                                "texto": _texto_estacional(est)}))
+    if val.get("vota"):
+        todas.append((SIGNO[val["direccion"]], {"factor": "valoracion", "direccion": val["direccion"],
+                                                "texto": _texto_valoracion(val)}))
+    avisos = [rsc["aviso"]]
+    if est.get("estado") in ("fragil", "contradictoria", "anulada"):
+        avisos.append(f"Estacionalidad {est.get('direccion')} {est['estado']}: se ignora")
+    if val.get("estado") == "conflicto":
+        avisos.append("Valoración en conflicto entre referencias: no vota")
+    for nombre, f in (("estacionalidad", est), ("valoración", val)):
+        if f.get("estado") == "sin_datos":
+            motivo = f.get("motivo") or ("menos años de historia de los que pide `estacionalidad.min_anios`"
+                                         if f is est else None)
+            avisos.append(f"Sin datos de {nombre}: no vota" + (f" ({motivo})" if motivo else ""))
+    return {"sesgo": NOMBRE[signo], "fuerza": fuerza, "puntuacion": puntuacion, "motivo_neutral": motivo,
+            "sesgo_sin_restriccion": sin_restriccion,
+            "evidencias_respecto_a": {1: "alcista", -1: "bajista", 0: None}[referencia],
+            "factores": {n: {"direccion": "alcista" if s > 0 else "bajista", "puntos": s * p}
+                         for n, (s, p) in factores.items()},
+            "evidencias_a_favor": [e for s, e in todas if referencia and s == referencia],
+            "evidencias_en_contra": [e for s, e in todas if referencia and s != referencia],
+            "evidencias_sin_clasificar": [e for s, e in todas if not referencia], "avisos": avisos}
+
+
 def combinar(cot: dict, est: dict, val: dict, div: dict, grupo: str, reglas: dict) -> dict:
     """Aplica reglas_sesgo.yaml -> sesgo, fuerza, puntuación y evidencias."""
     rs = reglas["sesgo"]
@@ -407,25 +490,28 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
     reglas = reglas or cargar_reglas()
     corte_dt, corte = instante_de_corte(fecha)
     a = datos.activo
-    cot = _factor_cot(datos, corte_dt, corte, reglas)
+    sin_cot = a.modo == "sin_cot"
+    cot = dict(COT_NO_APLICA) if sin_cot else _factor_cot(datos, corte_dt, corte, reglas)
     est = factor_estacional(datos, corte, reglas, desde, hasta)
     val = _factor_valoracion(datos, corte, reglas)
     visible = datos_cot.a_fecha(datos.cot, corte_dt) if datos.cot is not None else None
-    if _atrasado(datos.ohlc, corte, reglas["frescura"]["max_dias_sin_precio"]) or cot.get("motivo") == "cot_atrasado":
+    if sin_cot:
+        div = {"estado": "no_aplica", "alcista": None, "bajista": None}
+    elif _atrasado(datos.ohlc, corte, reglas["frescura"]["max_dias_sin_precio"]) or cot.get("motivo") == "cot_atrasado":
         div = {"estado": "sin_datos", "alcista": None, "bajista": None}
     else:
         div = divergencias.analizar(datos.ohlc, visible, corte, reglas["divergencias"])
         if datos.calidad_precio and datos.calidad_precio.startswith("futuro") and datos.calidad_precio != SIN_AJUSTE:
             # los precios de los giros están en términos del contrato actual, no son los de un gráfico sin ajustar
             div["precios_retroajustados_por_roll"] = True
-    comb = combinar(cot, est, val, div, a.grupo, reglas)
+    comb = combinar_sin_cot(est, val, a.grupo, reglas) if sin_cot else combinar(cot, est, val, div, a.grupo, reglas)
 
     ohlc = datos.ohlc[datos.ohlc["fecha"] < corte] if datos.ohlc is not None else None
     # si el proveedor de los cierres publica con retraso, solo cuentan los que ya se conocían
     cierres = (datos.cierres[datos.cierres["fecha"] < a.serie_cierres.corte_de_datos(corte)]
                if datos.cierres is not None else None)
     salida = {
-        "activo": a.id, "nombre": a.nombre, "grupo": a.grupo,
+        "activo": a.id, "nombre": a.nombre, "grupo": a.grupo, "modo": a.modo,
         "solicitado": solicitado or a.id,
         "fecha_corte": str(corte), "es_historico": fecha is not None,
         "sesgo": comb["sesgo"], "fuerza": comb["fuerza"], "puntuacion": comb["puntuacion"],
@@ -461,6 +547,9 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
             "estacionalidad pueden incluir saltos de cambio de contrato (sesgo al alza en épocas de contango)")
     if comb["sesgo_sin_restriccion"] != comb["sesgo"]:
         salida["sesgo_sin_restriccion"] = comb["sesgo_sin_restriccion"]
+    if sin_cot:
+        salida["cot"] = "no_aplica"
+        salida["divergencia_fondos"] = "no_aplica"
     if a.nota:
         salida["nota_activo"] = a.nota
     if invertido:
@@ -469,18 +558,39 @@ def calcular(datos: DatosActivo, fecha: str | date | None = None, reglas: dict |
 
 
 def sesgo_de(nombre: str, fecha: str | None = None, **kw) -> dict:
-    """Atajo: resuelve el nombre o alias, carga los datos y calcula."""
+    """Atajo: clasifica el nombre (catálogo o universo.yaml), carga los datos y calcula."""
+    from .universo import cargar_universo, clasificar
     catalogo, reglas = cargar_catalogo(), cargar_reglas()
-    activo, invertido = catalogo.resolver(nombre)
-    datos = cargar_datos(activo, catalogo, reglas)
-    return calcular(datos, fecha, reglas, solicitado=nombre.upper(), invertido=invertido, **kw)
+    universo = cargar_universo()
+    clas = clasificar(nombre, catalogo, universo)
+    if clas["modo"] == "futuros":
+        activo = catalogo.por_id(clas["referencia"])
+        r = calcular(cargar_datos(activo, catalogo, reglas), fecha, reglas, solicitado=nombre.upper(),
+                     invertido=clas["invertido"], **kw)
+    elif clas["estado"] != "confirmado":
+        corte_dt, corte = instante_de_corte(fecha)
+        return {"activo": clas["simbolo"], "solicitado": nombre.upper(), "modo": "sin_cot", "clasificacion": clas,
+                "fecha_corte": str(corte), "es_historico": fecha is not None, "estado": "sin_datos",
+                "motivo": "pendiente_de_confirmar", "sesgo": "NEUTRAL", "fuerza": None, "puntuacion": 0,
+                "motivo_neutral": "pendiente_de_confirmar", "factores": {}, "cot": "no_aplica", "datos": {},
+                "avisos": [f"{clas['simbolo']} está pendiente de confirmar en universo.yaml: no se calcula. {clas.get('nota', '')}".strip()],
+                "reglas": referencia_reglas(reglas)}
+    else:
+        entrada = universo.buscar(clas["simbolo"])
+        r = calcular(cargar_datos(entrada.activo(), catalogo, reglas), fecha, reglas, solicitado=nombre.upper(), **kw)
+    r["clasificacion"] = {k: v for k, v in clas.items() if k != "solicitado"}   # `solicitado` ya va arriba
+    return r
+
+
+def _casos_cot(r: dict) -> list[dict]:
+    return r["cot"].get("casos", []) if isinstance(r.get("cot"), dict) else []
 
 
 def evidencias_cortas(r: dict) -> list[str]:
     """Las evidencias que cuentan, en una línea cada una (para la tabla de `atlas escanear`)."""
     salida = []
     grupos: dict[tuple, list] = {}
-    for c in r["cot"].get("casos", []):
+    for c in _casos_cot(r):
         if c["cuenta"]:
             grupos.setdefault((c["grupo"], c["ventana"], c["extremo"], c["direccion"]), []).append(c)
     for (grupo, ventana, extremo, direccion), lista in grupos.items():
@@ -504,11 +614,11 @@ def fila_resumen(r: dict) -> dict:
     más que «moderado» (docs/INFORME_CAMBIOS_v2.md).
     """
     cot = r["cot"]
-    cuentan = [c for c in cot.get("casos", []) if c["cuenta"]]
+    cuentan = [c for c in _casos_cot(r) if c["cuenta"]]
     return {
-        "activo": r["activo"], "nombre": r["nombre"], "grupo": r["grupo"],
+        "activo": r["activo"], "nombre": r["nombre"], "grupo": r["grupo"], "modo": r.get("modo", "futuros"),
         "cot_estadisticas_validas": len(cuentan),
-        "cot": cot.get("direccion") or cot.get("estado"),
+        "cot": cot if isinstance(cot, str) else cot.get("direccion") or cot.get("estado"),
         "evidencias": evidencias_cortas(r),
         "estacionalidad": (r["estacionalidad"].get("direccion") or "-") + " / " + r["estacionalidad"]["estado"],
         "valoracion": r["valoracion"]["estado"],
@@ -538,14 +648,16 @@ def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
     salida = {"activo": r["activo"]}
     if r.get("solicitado") and r["solicitado"] != r["activo"]:
         salida["solicitado"] = str(r["solicitado"])[:24]
+    if r.get("modo", "futuros") != "futuros":
+        salida["modo"] = r["modo"]               # en futuros no se escribe, para no cambiar su resumen
     salida.update(fecha_corte=r["fecha_corte"], sesgo=r["sesgo"], fuerza=r["fuerza"], puntuacion=r["puntuacion"])
     if r.get("motivo_neutral"):
         salida["motivo_neutral"] = r["motivo_neutral"]
     if "sesgo_del_futuro" in r:
         salida["sesgo_del_futuro"] = r["sesgo_del_futuro"]
     salida["factores"] = {n: f["direccion"] for n, f in r["factores"].items()}
-    salida["cot_estadisticas_validas"] = sum(1 for c in r["cot"].get("casos", []) if c["cuenta"])
-    salida["datos"] = {k: r["datos"][k] for k in ("cot_informe", "cot_publicado", "precio_hasta", "cierres_hasta")}
+    salida["cot_estadisticas_validas"] = sum(1 for c in _casos_cot(r) if c["cuenta"])
+    salida["datos"] = {k: (r.get("datos") or {}).get(k) for k in ("cot_informe", "cot_publicado", "precio_hasta", "cierres_hasta")}
     salida["reglas"] = str(r["reglas"]["version"])[:32]
     salida["reglas_sha"] = str(r["reglas"].get("sha256") or "")[:8]     # delata un cambio sin subir la versión
     if r["reglas"].get("estado") not in (None, "registrada", "version_antigua"):
@@ -562,7 +674,7 @@ def resumen(r: dict, max_bytes: int = RESUMEN_MAX_BYTES) -> dict:
     if _bytes_json(salida) >= max_bytes:                          # 3.º: quedarse con lo imprescindible
         # (inalcanzable con datos reales). Lo que cambia el significado del sesgo no se tira nunca:
         # el nombre pedido y el sesgo del futuro en un par invertido, y el estado de las reglas.
-        salida = {k: salida[k] for k in ("activo", "solicitado", "fecha_corte", "sesgo", "fuerza", "puntuacion",
+        salida = {k: salida[k] for k in ("activo", "solicitado", "modo", "fecha_corte", "sesgo", "fuerza", "puntuacion",
                                          "motivo_neutral", "sesgo_del_futuro", "datos", "reglas", "reglas_sha",
                                          "reglas_estado", "avisos_total") if k in salida}
         salida["recortado"] = True

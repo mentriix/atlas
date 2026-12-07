@@ -23,7 +23,8 @@ from datetime import date, timedelta
 
 from .config import ActivoDesconocido, ReglasNoValidas, cargar_catalogo, cargar_reglas, referencia_reglas
 
-GRUPOS = ("divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto")
+GRUPOS = ("divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto", "acciones")
+MODOS = ("futuros", "sin_cot")
 NIVELES_FUERZA = ("debil", "moderado", "fuerte")
 
 
@@ -77,13 +78,18 @@ def _seguro(funcion):
 
 def cmd_actualizar(args) -> int:
     from .datos import cot, precios
-    cat = cargar_catalogo()
-    activos = [cat.resolver(n)[0] for n in args.activos] if args.activos else list(cat.activos)
-    series = cat.series()
+    from .universo import cargar_universo, clasificar
+    cat, uni = cargar_catalogo(), cargar_universo()
+    series = cat.series() + [s for s in uni.series() if s.clave not in {x.clave for x in cat.series()}]
     if args.activos:
+        clases = [clasificar(n, cat, uni) for n in args.activos]
+        activos = [cat.por_id(c["referencia"]) for c in clases if c["modo"] == "futuros"]
         claves = {f"{s.proveedor}:{s.simbolo}" for a in activos for s in (a.precio, a.referencia) if s}
+        claves |= {c["serie"] for c in clases if c["modo"] == "sin_cot" and c["serie"]}
         claves |= {f"{r['serie'].proveedor}:{r['serie'].simbolo}" for r in cat.referencias_valoracion.values()}
         series = [s for s in series if f"{s.proveedor}:{s.simbolo}" in claves]
+    else:
+        activos = list(cat.activos)
     with ThreadPoolExecutor(max_workers=4) as ex:
         res_cot = dict(zip([a.id for a in activos], ex.map(_seguro(cot.actualizar), activos)))
         res_px = dict(zip([s.clave for s in series], ex.map(_seguro(precios.actualizar), series)))
@@ -93,11 +99,22 @@ def cmd_actualizar(args) -> int:
 
 
 def cmd_activos(args) -> int:
-    cat = cargar_catalogo()
+    from .universo import cargar_universo
+    cat, uni = cargar_catalogo(), cargar_universo()
     _imprimir({"total": len(cat.activos), "activos": [
         {"id": a.id, "nombre": a.nombre, "grupo": a.grupo, "mercado": a.mercado, "cftc": a.cftc,
          "precio": a.precio.clave, "referencia": a.referencia.clave if a.referencia else None,
-         "alias": list(a.alias), "alias_invertidos": list(a.alias_invertidos)} for a in cat.activos]})
+         "alias": list(a.alias), "alias_invertidos": list(a.alias_invertidos)} for a in cat.activos],
+        "universo": {"comprobado": uni.comprobado, "total": len(uni.entradas), "activos": [
+            {"simbolo": e.simbolo, "nombre": e.nombre, "grupo": e.grupo, "modo": e.modo, "referencia": e.referencia,
+             "serie": e.serie.clave if e.serie else None, "alias": list(e.alias), "ejecucion": list(e.ejecucion),
+             "estado": e.estado, "nota": e.nota} for e in uni.entradas]}})
+    return 0
+
+
+def cmd_clasificar(args) -> int:
+    from .universo import clasificar
+    _imprimir(clasificar(args.activo))
     return 0
 
 
@@ -130,25 +147,51 @@ def cmd_escanear(args) -> int:
     _fecha(args.fecha, "fecha")
     if args.grupo and args.grupo not in GRUPOS:
         raise PeticionNoValida(f"--grupo debe ser uno de: {', '.join(GRUPOS)}")
-    cat, reglas = cargar_catalogo(), cargar_reglas()
+    if args.modo and args.modo not in MODOS:
+        raise PeticionNoValida(f"--modo debe ser uno de: {', '.join(MODOS)}")
+    from .universo import cargar_universo
+    cat, reglas, uni = cargar_catalogo(), cargar_reglas(), cargar_universo()
     filas, errores = [], {}
-    for a in cat.activos:
+    ejecucion = {}                                    # futuro -> símbolos de Hyperliquid/CFD que se analizan con él
+    for e in uni.entradas:
+        if e.modo == "futuros" and e.simbolo != e.referencia:
+            ejecucion.setdefault(e.referencia, []).append(e.simbolo)
+    for a in (cat.activos if args.modo in (None, "futuros") else ()):
         if args.grupo and a.grupo != args.grupo:
             continue
         try:
             fila = fila_resumen(calcular(cargar_datos(a, cat, reglas), args.fecha, reglas))
             if a.alias_invertidos:
                 fila["pares_invertidos"] = list(a.alias_invertidos)
+            if a.id in ejecucion:
+                fila["tambien_como"] = ejecucion[a.id]
             filas.append(fila)
         except Exception as exc:                      # un activo roto no tumba el escaneo
             errores[a.id] = f"{type(exc).__name__}: {exc}"[:200]
+    # unas reglas sin bloque `sesgo_sin_cot` (anteriores a la ronda 4) no saben analizar activos sin COT:
+    # se dejan fuera y se dice, en vez de dar un error por cada uno
+    con_sin_cot = "sesgo_sin_cot" in reglas
+    for e in (uni.sin_cot(solo_confirmados=False) if args.modo in (None, "sin_cot") and con_sin_cot else ()):
+        if args.grupo and e.grupo != args.grupo:
+            continue
+        if e.estado != "confirmado":
+            filas.append({"activo": e.simbolo, "nombre": e.nombre, "grupo": e.grupo, "modo": "sin_cot",
+                          "cot_estadisticas_validas": 0, "cot": "no_aplica", "evidencias": [],
+                          "estacionalidad": "-", "valoracion": "-", "sesgo": "NEUTRAL", "puntuacion": 0,
+                          "fuerza": None, "motivo_neutral": "pendiente_de_confirmar", "avisos": 1,
+                          "cot_informe": None, "precio_hasta": None})
+            continue
+        try:
+            filas.append(fila_resumen(calcular(cargar_datos(e.activo(), cat, reglas), args.fecha, reglas)))
+        except Exception as exc:
+            errores[e.simbolo] = f"{type(exc).__name__}: {exc}"[:200]
     # Orden: con sesgo primero y, dentro, por número de estadísticas COT válidas. NO se ordena por
     # fuerza: el backtest no respalda que más fuerza acierte más (docs/INFORME_CAMBIOS_v2.md).
     filas.sort(key=lambda f: (f["sesgo"] == "NEUTRAL", -f["cot_estadisticas_validas"], f["activo"]))
     _, corte = instante_de_corte(args.fecha)
     analizados = len(filas)
     cache_vacia = bool(filas) and all(f["cot_informe"] is None and f["precio_hasta"] is None for f in filas)
-    filtros = {}
+    filtros = {"modo": args.modo} if args.modo else {}
     if args.solo_con_cot:
         filtros["solo_con_cot"] = True
         filas = [f for f in filas if f["cot_estadisticas_validas"] > 0]
@@ -165,6 +208,9 @@ def cmd_escanear(args) -> int:
               "activos": filas, "errores": errores}
     if cache_vacia:
         salida["aviso"] = "La caché de datos está vacía: ejecuta `atlas actualizar`."
+    if not con_sin_cot and args.modo in (None, "sin_cot"):
+        salida["aviso_universo"] = ("Las reglas no tienen el bloque `sesgo_sin_cot`: los activos sin COT de "
+                                    "universo.yaml no se han analizado")
     _imprimir(salida)
     return 1 if errores else 0
 
@@ -175,8 +221,17 @@ def cmd_estacional(args) -> int:
     from .calculo import estacional
     from .datos import precios
     from .sesgo import CONTRARIO, cargar_datos, factor_estacional, instante_de_corte
-    cat, reglas = cargar_catalogo(), cargar_reglas()
-    activo, invertido = cat.resolver(args.activo)
+    from .universo import cargar_universo, clasificar
+    cat, reglas, uni = cargar_catalogo(), cargar_reglas(), cargar_universo()
+    clas = clasificar(args.activo, cat, uni)
+    if clas["modo"] == "futuros":
+        activo, invertido = cat.por_id(clas["referencia"]), clas["invertido"]
+    elif clas["estado"] != "confirmado":
+        _imprimir({"activo": clas["simbolo"], "estado": "sin_datos", "motivo": "pendiente_de_confirmar",
+                   "clasificacion": clas})
+        return 1
+    else:
+        activo, invertido = uni.buscar(clas["simbolo"]).activo(), False
     _fecha(args.fecha, "fecha")
     _, corte = instante_de_corte(args.fecha)
     desde = _fecha(args.desde, "desde") or corte
@@ -242,7 +297,7 @@ def construir_parser() -> argparse.ArgumentParser:
     a.add_argument("activos", nargs="*", help="ids o alias (por defecto, todo el catálogo)")
     a.set_defaults(func=cmd_actualizar)
 
-    a = sub.add_parser("sesgo", help="sesgo de un activo (id o alias: GC, XAUUSD, US500...)")
+    a = sub.add_parser("sesgo", help="sesgo de un activo (id o alias: GC, XAUUSD, US500; o de universo.yaml: AAPL, SOL...)")
     a.add_argument("activo")
     a.add_argument("--fecha", help="AAAA-MM-DD: el sesgo tal como se habría visto ese día")
     a.add_argument("--resumen", action="store_true",
@@ -257,6 +312,7 @@ def construir_parser() -> argparse.ArgumentParser:
                    help="solo activos con alguna estadística COT válida y vigente")
     a.add_argument("--minimo-fuerza", choices=NIVELES_FUERZA, dest="minimo_fuerza",
                    help="solo activos con sesgo de esta fuerza o mayor (deja fuera los neutrales)")
+    a.add_argument("--modo", help="futuros (los 42 del catálogo) | sin_cot (acciones, cripto... de universo.yaml)")
     a.set_defaults(func=cmd_escanear)
 
     a = sub.add_parser("estacional", help="estacionalidad de una ventana concreta")
@@ -282,7 +338,11 @@ def construir_parser() -> argparse.ArgumentParser:
                    help="añade la versión actual al historial, con una frase que diga qué ha cambiado")
     a.set_defaults(func=cmd_reglas)
 
-    a = sub.add_parser("activos", help="lista el catálogo con sus alias")
+    a = sub.add_parser("clasificar", help="modo (futuros o sin_cot), referencia y serie con que se analiza un símbolo")
+    a.add_argument("activo")
+    a.set_defaults(func=cmd_clasificar)
+
+    a = sub.add_parser("activos", help="lista el catálogo con sus alias y el universo ampliado (universo.yaml)")
     a.set_defaults(func=cmd_activos)
     return p
 

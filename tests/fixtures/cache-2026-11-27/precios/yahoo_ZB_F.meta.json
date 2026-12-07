@@ -1,0 +1,20 @@
+{
+ "filas": 6581,
+ "actualizado_utc": "2026-12-07T08:43:21.390339+00:00",
+ "fuente": "yahoo:ZB=F",
+ "tipo_serie": "futuro",
+ "zona_horaria": "America/New_York",
+ "moneda": "USD",
+ "tipo": "FUTURE",
+ "bolsa": "CBT",
+ "descartadas_sin_cierre_valido": 72,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 1,
+ "barras_con_rango_anulado": 1,
+ "barras_con_rango_ampliado": 9,
+ "barras_planas": 7,
+ "filas_recibidas": 6660,
+ "desde": "2000-09-21",
+ "hasta": "2026-11-25",
+ "instantanea": "datos anteriores a 2026-11-27"
+}

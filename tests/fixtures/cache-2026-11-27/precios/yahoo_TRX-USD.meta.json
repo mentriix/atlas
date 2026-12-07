@@ -1,0 +1,20 @@
+{
+ "filas": 3305,
+ "actualizado_utc": "2026-12-07T08:43:24.996312+00:00",
+ "fuente": "yahoo:TRX-USD",
+ "tipo_serie": "contado",
+ "zona_horaria": "UTC",
+ "moneda": "USD",
+ "tipo": "CRYPTOCURRENCY",
+ "bolsa": "CCC",
+ "descartadas_sin_cierre_valido": 0,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 1,
+ "barras_con_rango_anulado": 0,
+ "barras_con_rango_ampliado": 0,
+ "barras_planas": 0,
+ "filas_recibidas": 3316,
+ "desde": "2017-11-09",
+ "hasta": "2026-11-26",
+ "instantanea": "datos anteriores a 2026-11-27"
+}

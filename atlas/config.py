@@ -68,6 +68,7 @@ class Activo:
     alias_invertidos: tuple[str, ...] = ()
     nota: str = ""
     cot_desde: date | None = None     # se ignoran los informes COT anteriores (p. ej. otro contrato)
+    modo: str = "futuros"             # futuros (catálogo, con COT) | sin_cot (universo.yaml: acciones, cripto...)
 
     @property
     def serie_cierres(self) -> Serie:
@@ -289,8 +290,19 @@ def validar_reglas(reglas: dict) -> None:
                                   f"(admitidas: {sorted(permitidas)})")
 
     claves("cot", ("ventanas", "extremo_alto", "extremo_bajo", "fraccion_minima_muestra", "lectura"))
+    # Bloques y claves de la ronda 4 (`sesgo_sin_cot`, `perfil_indices`, `casos.anios_historia`): son
+    # opcionales y, si faltan, el resultado es el de las reglas v9. Así unas reglas antiguas siguen
+    # siendo válidas y dan exactamente lo mismo que daban.
+    sobran = set(reglas) - {"version", "cot", "casos", "divergencias", "estacionalidad", "valoracion", "frescura",
+                            "sesgo", "backtest", "sesgo_sin_cot", "perfil_indices", "_sha256"}
+    if sobran:
+        raise ReglasNoValidas(f"reglas_sesgo.yaml: bloque desconocido {sorted(sobran)}")
     claves("casos", ("horizontes", "unidad_horizonte", "nace", "min_casos", "min_acierto", "media_a_favor",
-                     "hueco_max_dias", "max_espera_entrada_dias", "tolerancia_salida_dias", "caducidad"))
+                     "hueco_max_dias", "max_espera_entrada_dias", "tolerancia_salida_dias", "caducidad",
+                     "anios_historia"))
+    anios = reglas["casos"].get("anios_historia")
+    if anios is not None and (isinstance(anios, bool) or not isinstance(anios, int) or anios < 1):
+        raise ReglasNoValidas("reglas_sesgo.yaml: `casos.anios_historia` debe ser un nº entero de años >= 1 o vacío (todo el histórico)")
     if reglas["casos"].get("nace", "entrada") not in ("entrada", "cada_informe"):
         raise ReglasNoValidas("reglas_sesgo.yaml: `casos.nace` debe ser entrada o cada_informe")
     if reglas["casos"].get("unidad_horizonte", "dias") not in ("dias", "sesiones"):
@@ -413,6 +425,49 @@ def validar_reglas(reglas: dict) -> None:
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `backtest.periodos.{nombre}` debe ser [AAAA-MM-DD, AAAA-MM-DD o vacío]") from None
         if d1 is not None and d1 < d0:
             raise ReglasNoValidas(f"reglas_sesgo.yaml: `backtest.periodos.{nombre}` termina antes de empezar")
-    grupos = {"divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto"}
+    grupos = {"divisas", "metales", "energia", "indices", "bonos", "agricolas", "cripto", "acciones"}
     if set(_clave(reglas, "sesgo.solo_alcista")) - grupos:
         raise ReglasNoValidas(f"reglas_sesgo.yaml: `sesgo.solo_alcista` solo admite {sorted(grupos)}")
+    niveles = ("debil", "moderado", "fuerte")
+    if "sesgo_sin_cot" in reglas:
+        claves("sesgo_sin_cot", ("pesos", "fuerza_maxima", "aviso"))
+        claves("sesgo_sin_cot.pesos", ("valoracion", "estacionalidad"))
+        for nombre in ("valoracion", "estacionalidad"):
+            numero(f"sesgo_sin_cot.pesos.{nombre}", 0)
+        if _clave(reglas, "sesgo_sin_cot.fuerza_maxima") not in niveles:
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `sesgo_sin_cot.fuerza_maxima` debe ser una de {list(niveles)}")
+        if not isinstance(_clave(reglas, "sesgo_sin_cot.aviso"), str):
+            raise ReglasNoValidas("reglas_sesgo.yaml: `sesgo_sin_cot.aviso` debe ser un texto")
+    if "perfil_indices" in reglas:
+        claves("perfil_indices", ("activo", "grupos", "valoracion", "anclas", "pesos", "estacionalidad_puede_restar",
+                                  "ciclo_electoral"))
+        booleano("perfil_indices.activo")
+        booleano("perfil_indices.estacionalidad_puede_restar")
+        if set(lista("perfil_indices.grupos")) - grupos:
+            raise ReglasNoValidas(f"reglas_sesgo.yaml: `perfil_indices.grupos` solo admite {sorted(grupos)}")
+        claves("perfil_indices.valoracion", ("periodo_roc", "referencias"))
+        numero("perfil_indices.valoracion.periodo_roc", 1, entero=True)
+        orden = lista("perfil_indices.valoracion.referencias")
+        if not orden or set(orden) - set(referencias):
+            raise ReglasNoValidas("reglas_sesgo.yaml: `perfil_indices.valoracion.referencias` debe ser una lista "
+                                  f"ordenada de referencias de {sorted(referencias)}")
+        if lista("perfil_indices.anclas", permitidos=("valoracion",)) != ["valoracion"]:
+            raise ReglasNoValidas("reglas_sesgo.yaml: `perfil_indices.anclas` debe ser [valoracion]")
+        claves("perfil_indices.pesos", ("valoracion", "estacionalidad", "ciclo_electoral"))
+        for nombre in ("valoracion", "estacionalidad", "ciclo_electoral"):
+            numero(f"perfil_indices.pesos.{nombre}", 0)
+        claves("perfil_indices.ciclo_electoral", ("vota", "ventanas"))
+        booleano("perfil_indices.ciclo_electoral.vota")
+        for i, v in enumerate(lista("perfil_indices.ciclo_electoral.ventanas")):
+            donde = f"perfil_indices.ciclo_electoral.ventanas[{i}]"
+            if not isinstance(v, dict) or set(v) - {"nombre", "fase", "desde", "hasta", "direccion", "dato", "fuente"}:
+                raise ReglasNoValidas(f"reglas_sesgo.yaml: `{donde}` debe tener nombre, fase, desde, hasta, direccion, dato y fuente")
+            if v.get("fase") not in ("postelectoral", "midterm", "preelectoral", "presidencial") \
+                    or v.get("direccion") not in ("alcista", "bajista") or not v.get("fuente"):
+                raise ReglasNoValidas(f"reglas_sesgo.yaml: `{donde}`: fase (postelectoral|midterm|preelectoral|"
+                                      f"presidencial), direccion (alcista|bajista) y fuente son obligatorias")
+            for lado in ("desde", "hasta"):
+                try:
+                    date.fromisoformat(f"2000-{v.get(lado)}")
+                except (TypeError, ValueError):
+                    raise ReglasNoValidas(f"reglas_sesgo.yaml: `{donde}.{lado}` debe ser MM-DD") from None

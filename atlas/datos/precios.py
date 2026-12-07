@@ -295,7 +295,8 @@ def _normalizar_externo(df: pd.DataFrame, info: dict) -> tuple[pd.DataFrame, dic
 def _tipo_de_serie(prov: Proveedor, info: dict) -> str:
     if prov.tipo_serie:
         return prov.tipo_serie
-    return "contado" if info.get("tipo") in ("INDEX", "CRYPTOCURRENCY", "CURRENCY") else "futuro"
+    # acciones y ETF (universo.yaml) son contado: no tienen cambios de contrato
+    return "contado" if info.get("tipo") in ("INDEX", "CRYPTOCURRENCY", "CURRENCY", "EQUITY", "ETF") else "futuro"
 
 
 MIN_FRACCION_HISTORIA = 0.9      # una descarga con menos del 90 % de las barras de la caché se rechaza

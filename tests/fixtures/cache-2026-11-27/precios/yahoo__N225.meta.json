@@ -1,0 +1,20 @@
+{
+ "filas": 15214,
+ "actualizado_utc": "2026-12-07T08:18:54.071518+00:00",
+ "fuente": "yahoo:^N225",
+ "tipo_serie": "contado",
+ "zona_horaria": "Asia/Tokyo",
+ "moneda": "JPY",
+ "tipo": "INDEX",
+ "bolsa": "OSA",
+ "descartadas_sin_cierre_valido": 625,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 1,
+ "barras_con_rango_anulado": 0,
+ "barras_con_rango_ampliado": 0,
+ "barras_planas": 5734,
+ "filas_recibidas": 15846,
+ "desde": "1965-01-05",
+ "hasta": "2026-11-26",
+ "instantanea": "datos anteriores a 2026-11-27"
+}

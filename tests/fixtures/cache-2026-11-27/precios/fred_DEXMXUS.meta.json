@@ -1,0 +1,19 @@
+{
+ "filas": 8283,
+ "actualizado_utc": "2026-12-07T08:18:43.790066+00:00",
+ "fuente": "fred:DEXMXUS",
+ "tipo_serie": "contado",
+ "zona_horaria": "America/New_York",
+ "tipo": "FRED",
+ "nota": "solo cierre (dato oficial de la Reserva Federal)",
+ "descartadas_sin_cierre_valido": 338,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 0,
+ "barras_con_rango_anulado": 0,
+ "barras_con_rango_ampliado": 0,
+ "barras_planas": 0,
+ "filas_recibidas": 8621,
+ "desde": "1993-11-08",
+ "hasta": "2026-11-23",
+ "instantanea": "datos anteriores a 2026-11-27"
+}

@@ -1,0 +1,148 @@
+# ============================================================================
+# UNIVERSO DE ATLAS: lo que se puede pedir además de los 42 futuros del catálogo
+# ============================================================================
+# catalogo.yaml sigue siendo SOLO de futuros con informe COT. Aquí van los símbolos con los que
+# Dan ejecuta (Hyperliquid, CFD) y los activos sin futuro con COT (acciones, cripto...).
+#
+# Regla de clasificación (decisión de Dan; Bernd analiza en el futuro y ejecuta en el CFD):
+#   - si el activo tiene un futuro con informe COT en el catálogo  -> modo `futuros` con ese futuro
+#   - si no                                                          -> modo `sin_cot`
+#     (estacionalidad + valoración frente a DXY, oro, bonos y tipos; reglas: `sesgo_sin_cot`)
+# Hyperliquid es solo lugar de ejecución: se analiza con la referencia de más historia.
+#
+# Un símbolo que ya está en el catálogo (id o alias) NO puede ir aquí en modo `sin_cot`: ATLAS lo
+# rechaza al cargar. Así un activo con futuro COT nunca se analiza sin COT.
+#
+# Campos de cada entrada:
+#   simbolo     el del bróker o el de Hyperliquid (tal como lo escribe Hyperliquid: `xyz:GOLD`)
+#   nombre      descriptivo
+#   grupo       para `atlas escanear --grupo` (acciones, cripto, o el del futuro de referencia)
+#   alias       otros nombres aceptados
+#   modo        futuros | sin_cot
+#   referencia  id del futuro del catálogo (solo en modo futuros)
+#   serie       proveedor y símbolo de precios con más historia (solo en modo sin_cot)
+#   ejecucion   dónde se puede ejecutar: hyperliquid, cfd (informativo, solo lo comprobado)
+#   estado      confirmado | pendiente_de_confirmar (pendiente = no se calcula: sale sin_datos)
+#   nota        de dónde sale cada dato
+#
+# Comprobaciones del 2026-12-07:
+#   - Hyperliquid: API pública https://api.hyperliquid.xyz/info, peticiones `meta` (mercado
+#     principal) y `meta` con `dex: xyz` (perpetuos de acciones y materias primas de XYZ).
+#   - Yahoo: descarga completa de cada serie con el descargador de ATLAS.
+# Las cripto son las del encargo (SOL, XRP, BNB, DOGE...) más ADA y TRX; la lista NO está
+# contrastada con una clasificación por capitalización.
+
+comprobado: "2026-12-07"
+
+activos:
+  # ------------------------------------------------------------ con futuro COT (modo futuros)
+  - simbolo: "xyz:GOLD"
+    nombre: Oro (perpetuo XYZ en Hyperliquid)
+    grupo: metales
+    alias: []
+    modo: futuros
+    referencia: GC
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "existe en Hyperliquid (dex xyz) el 2026-12-07; se analiza con el futuro GC"
+  - simbolo: "xyz:SP500"
+    nombre: S&P 500 (perpetuo XYZ en Hyperliquid)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: ES
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "existe en Hyperliquid (dex xyz) el 2026-12-07; se analiza con el futuro ES"
+  - simbolo: BTC
+    nombre: Bitcoin (perpetuo de Hyperliquid)
+    grupo: cripto
+    alias: []
+    modo: futuros
+    referencia: BTC
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "existe en Hyperliquid (mercado principal) el 2026-12-07; se analiza con el futuro BTC del CME"
+  - simbolo: ETH
+    nombre: Ether (perpetuo de Hyperliquid)
+    grupo: cripto
+    alias: []
+    modo: futuros
+    referencia: ETH
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "existe en Hyperliquid (mercado principal) el 2026-12-07; se analiza con el futuro ETH del CME"
+
+  # ------------------------------------------------------------ sin futuro COT (modo sin_cot)
+  - simbolo: AAPL
+    nombre: Apple
+    grupo: acciones
+    alias: ["xyz:AAPL", APPLE]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: AAPL}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "xyz:AAPL existe en Hyperliquid el 2026-12-07; Yahoo AAPL desde 1980 (cierre ajustado por splits, no por dividendos)"
+  - simbolo: SOL
+    nombre: Solana
+    grupo: cripto
+    alias: [SOLUSD, SOL-USD]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: SOL-USD}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "perpetuo SOL en Hyperliquid; Yahoo SOL-USD desde 2020-04: menos de 15 años, la estacionalidad no vota"
+  - simbolo: XRP
+    nombre: XRP
+    grupo: cripto
+    alias: [XRPUSD, XRP-USD]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: XRP-USD}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "perpetuo XRP en Hyperliquid; Yahoo XRP-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+  - simbolo: BNB
+    nombre: BNB
+    grupo: cripto
+    alias: [BNBUSD, BNB-USD]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: BNB-USD}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "perpetuo BNB en Hyperliquid; Yahoo BNB-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+  - simbolo: DOGE
+    nombre: Dogecoin
+    grupo: cripto
+    alias: [DOGEUSD, DOGE-USD]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: DOGE-USD}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "perpetuo DOGE en Hyperliquid; Yahoo DOGE-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+  - simbolo: ADA
+    nombre: Cardano
+    grupo: cripto
+    alias: [ADAUSD, ADA-USD]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: ADA-USD}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "perpetuo ADA en Hyperliquid; Yahoo ADA-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+  - simbolo: TRX
+    nombre: TRON
+    grupo: cripto
+    alias: [TRXUSD, TRX-USD]
+    modo: sin_cot
+    serie: {proveedor: yahoo, simbolo: TRX-USD}
+    ejecucion: [hyperliquid]
+    estado: confirmado
+    nota: "perpetuo TRX en Hyperliquid; Yahoo TRX-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+  - simbolo: HYPE
+    nombre: Hyperliquid (token HYPE)
+    grupo: cripto
+    alias: [HYPEUSD]
+    modo: sin_cot
+    serie: null
+    ejecucion: [hyperliquid]
+    estado: pendiente_de_confirmar
+    nota: "Yahoo no tiene HYPE-USD (404 el 2026-12-07). HYPE32196-USD existe, pero no está comprobado que sea el mismo token: no se usa"

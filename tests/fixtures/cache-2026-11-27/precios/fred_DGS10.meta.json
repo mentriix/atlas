@@ -1,0 +1,19 @@
+{
+ "filas": 999,
+ "actualizado_utc": "2026-12-07T08:43:21.396769+00:00",
+ "fuente": "fred:DGS10",
+ "tipo_serie": "contado",
+ "zona_horaria": "America/New_York",
+ "tipo": "FRED",
+ "nota": "solo cierre (dato oficial de la Reserva Federal)",
+ "descartadas_sin_cierre_valido": 723,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 0,
+ "barras_con_rango_anulado": 0,
+ "barras_con_rango_ampliado": 0,
+ "barras_planas": 0,
+ "filas_recibidas": 16938,
+ "desde": "2022-11-28",
+ "hasta": "2026-11-25",
+ "instantanea": "datos anteriores a 2026-11-27; recortada a 4 años (solo valoración y divergencias)"
+}

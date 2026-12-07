@@ -92,6 +92,23 @@ def estado(ahora: datetime | None = None) -> dict:
         "series": len(cat.series()), "atrasadas": atrasadas, "sin_descargar": sin_precio,
     }
 
+    # universo.yaml (acciones, cripto sin COT): informativo, no cambia `al_dia` ni el código de salida;
+    # `atlas actualizar` las descarga siempre y `atlas sesgo` dice `precios_atrasados` si lo están
+    from .universo import cargar_universo
+    uni_atrasadas, uni_sin, uni_hasta = [], [], {}
+    for s in cargar_universo().series():
+        nombre = f"{s.proveedor}_{s.simbolo}"
+        ultima = str(almacen.metadatos("precios", nombre).get("hasta") or "")[:10]
+        if not ultima or not almacen.ruta("precios", nombre).exists():
+            uni_sin.append(s.clave)
+            continue
+        uni_hasta[s.clave] = ultima
+        if (hoy - date.fromisoformat(ultima)).days > int(fr["max_dias_sin_precio"]):
+            uni_atrasadas.append({"serie": s.clave, "hasta": ultima, "dias": (hoy - date.fromisoformat(ultima)).days})
+    universo = {"al_dia": not uni_atrasadas and not uni_sin, "series": len(uni_hasta) + len(uni_sin),
+                "atrasadas": uni_atrasadas, "sin_descargar": uni_sin,
+                "nota": "informativo: no cambia `al_dia` ni el código de salida"}
+
     al_dia = cot_al_dia and precios["al_dia"]
     if al_dia:
         accion = "ninguna"
@@ -102,5 +119,5 @@ def estado(ahora: datetime | None = None) -> dict:
     else:
         accion = "ejecuta `atlas actualizar` (hay precios atrasados)"
     return {"ahora_utc": ahora.isoformat(timespec="seconds"), "fecha_nueva_york": str(hoy),
-            "al_dia": al_dia, "accion": accion, "cot": cot, "precios": precios,
+            "al_dia": al_dia, "accion": accion, "cot": cot, "precios": precios, "universo": universo,
             "reglas": referencia_reglas(reglas)}

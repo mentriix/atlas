@@ -1,0 +1,20 @@
+{
+ "filas": 14194,
+ "actualizado_utc": "2026-12-07T08:43:21.405040+00:00",
+ "fuente": "yahoo:DX-Y.NYB",
+ "tipo_serie": "contado",
+ "zona_horaria": "America/New_York",
+ "moneda": "USD",
+ "tipo": "INDEX",
+ "bolsa": "NYB",
+ "descartadas_sin_cierre_valido": 3130,
+ "descartadas_cierre_no_positivo": 0,
+ "descartadas_en_curso": 1,
+ "barras_con_rango_anulado": 0,
+ "barras_con_rango_ampliado": 0,
+ "barras_planas": 3726,
+ "filas_recibidas": 17331,
+ "desde": "1971-01-04",
+ "hasta": "2026-11-25",
+ "instantanea": "datos anteriores a 2026-11-27"
+}
