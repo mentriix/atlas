@@ -4,8 +4,6 @@ Estado: **diseño para aprobar.** No hay código de interfaz y el backend no cam
 
 La maqueta está en Paper, archivo «ATLAS — Terminal de sesgo»: https://app.paper.design/file/01M9AXY3JPY06SPQRGKXPYQ3CR, página **«ATLAS»**. Son seis pantallas de 1440 de ancho, solo con lo que verá la aplicación, sin notas ni textos explicativos. Usan los datos reales del 8-dic-2026 y las reglas `2026-12-08-v12`.
 
-La página «Archivo · ronda 6» guarda las pantallas anteriores.
-
 Este documento es la referencia de la maqueta: de dónde sale cada cifra, cómo se traduce cada código y qué estilo se usa. Nada de esto va dentro de la aplicación.
 
 ## Principios (no cambian)
