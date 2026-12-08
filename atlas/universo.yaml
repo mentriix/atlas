@@ -120,6 +120,196 @@ activos:
     estado: confirmado
     nota: "SUPUESTO: se asume Nasdaq-100 solo por el nivel de precio y su correlación (8-dic: cierres diarios de 4 meses frente a ^NDX, razón mediana 1,0003, correlación de rendimientos diarios 0,94); Hyperliquid no publica el subyacente. Se analiza con NQ"
 
+  # ------------------------------------------------------------ CFD de las cuentas de fondeo (modo futuros)
+  # Dan opera también en cuentas de fondeo por CFD (FundedNext e IQ Capital, dicho el 8-dic).
+  # Símbolos tal como los escribe FundedNext en su lista pública (https://fundednext.com/symbols,
+  # leída el 8-dic). Solo entran los que tienen un futuro con COT en el catálogo; se analizan con
+  # ese futuro. IQ Capital no publica su lista de CFD: falta que Dan pase sus símbolos.
+  - simbolo: EURUSD
+    nombre: Euro / dólar (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: EUR
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; mismo sentido que el futuro EUR"
+  - simbolo: GBPUSD
+    nombre: Libra / dólar (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: GBP
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; mismo sentido que el futuro GBP"
+  - simbolo: AUDUSD
+    nombre: Dólar australiano / dólar (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: AUD
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; mismo sentido que el futuro AUD"
+  - simbolo: NZDUSD
+    nombre: Dólar neozelandés / dólar (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: NZD
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; mismo sentido que el futuro NZD"
+  - simbolo: USDCAD
+    nombre: Dólar / dólar canadiense (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: CAD
+    invertido: true
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; va al revés que el futuro CAD"
+  - simbolo: USDCHF
+    nombre: Dólar / franco suizo (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: CHF
+    invertido: true
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; va al revés que el futuro CHF"
+  - simbolo: USDJPY
+    nombre: Dólar / yen (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: JPY
+    invertido: true
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; va al revés que el futuro JPY"
+  - simbolo: USDMXN
+    nombre: Dólar / peso mexicano (CFD)
+    grupo: divisas
+    alias: []
+    modo: futuros
+    referencia: MXN
+    invertido: true
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; va al revés que el futuro MXN"
+  - simbolo: SPX500
+    nombre: S&P 500 (CFD)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: ES
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con ES"
+  - simbolo: NDX100
+    nombre: Nasdaq 100 (CFD)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: NQ
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con NQ"
+  - simbolo: US30
+    nombre: Dow Jones (CFD)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: YM
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con YM"
+  - simbolo: US2000
+    nombre: Russell 2000 (CFD)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: RTY
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con RTY"
+  - simbolo: JPN225
+    nombre: Nikkei 225 (CFD)
+    grupo: indices
+    alias: []
+    modo: futuros
+    referencia: NIY
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con NIY (contrato en yenes)"
+  - simbolo: XAUUSD
+    nombre: Oro (CFD)
+    grupo: metales
+    alias: []
+    modo: futuros
+    referencia: GC
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con GC"
+  - simbolo: XAGUSD
+    nombre: Plata (CFD)
+    grupo: metales
+    alias: []
+    modo: futuros
+    referencia: SI
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con SI"
+  - simbolo: XPTUSD
+    nombre: Platino (CFD)
+    grupo: metales
+    alias: []
+    modo: futuros
+    referencia: PL
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con PL"
+  - simbolo: USOUSD
+    nombre: Petróleo WTI (CFD)
+    grupo: energia
+    alias: []
+    modo: futuros
+    referencia: CL
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext (US Oil); se analiza con CL"
+  - simbolo: UKOUSD
+    nombre: Petróleo Brent (CFD)
+    grupo: energia
+    alias: []
+    modo: futuros
+    referencia: BZ
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext (UK Oil); se analiza con BZ"
+  - simbolo: BTCUSD
+    nombre: Bitcoin (CFD)
+    grupo: cripto
+    alias: []
+    modo: futuros
+    referencia: BTC
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con el futuro BTC del CME"
+  - simbolo: ETHUSD
+    nombre: Ether (CFD)
+    grupo: cripto
+    alias: []
+    modo: futuros
+    referencia: ETH
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; se analiza con el futuro ETH del CME"
+
   # ------------------------------------------------------------ cruces de divisas (modo cruce)
   - simbolo: AUDJPY
     nombre: Dólar australiano / yen (cruce)
@@ -138,36 +328,208 @@ activos:
     patas: {base: EUR, cotizada: JPY}
     ejecucion: [cfd]
     estado: confirmado
-    nota: "sin futuro propio (manual de NEO 3.3: cruces como AUDJPY o EURJPY); ejecución en CFD no comprobada en la lista de FundedNext"
-
+    nota: "sin futuro propio (manual de NEO 3.3: cruces como AUDJPY o EURJPY); 8-dic: en la lista de FundedNext"
+  # Resto de cruces de la lista de FundedNext (8-dic) con las dos divisas en el catálogo. Fuera, por
+  # no tener futuro con COT: los que llevan SGD o NOK.
+  - simbolo: AUDCAD
+    nombre: Dólar australiano / dólar canadiense (cruce)
+    grupo: divisas
+    alias: [AUD/CAD]
+    modo: cruce
+    patas: {base: AUD, cotizada: CAD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de AUD y CAD"
+  - simbolo: AUDCHF
+    nombre: Dólar australiano / franco suizo (cruce)
+    grupo: divisas
+    alias: [AUD/CHF]
+    modo: cruce
+    patas: {base: AUD, cotizada: CHF}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de AUD y CHF"
+  - simbolo: AUDNZD
+    nombre: Dólar australiano / dólar neozelandés (cruce)
+    grupo: divisas
+    alias: [AUD/NZD]
+    modo: cruce
+    patas: {base: AUD, cotizada: NZD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de AUD y NZD"
+  - simbolo: CADCHF
+    nombre: Dólar canadiense / franco suizo (cruce)
+    grupo: divisas
+    alias: [CAD/CHF]
+    modo: cruce
+    patas: {base: CAD, cotizada: CHF}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de CAD y CHF"
+  - simbolo: CADJPY
+    nombre: Dólar canadiense / yen (cruce)
+    grupo: divisas
+    alias: [CAD/JPY]
+    modo: cruce
+    patas: {base: CAD, cotizada: JPY}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de CAD y JPY"
+  - simbolo: CHFJPY
+    nombre: Franco suizo / yen (cruce)
+    grupo: divisas
+    alias: [CHF/JPY]
+    modo: cruce
+    patas: {base: CHF, cotizada: JPY}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de CHF y JPY"
+  - simbolo: EURAUD
+    nombre: Euro / dólar australiano (cruce)
+    grupo: divisas
+    alias: [EUR/AUD]
+    modo: cruce
+    patas: {base: EUR, cotizada: AUD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de EUR y AUD"
+  - simbolo: EURCAD
+    nombre: Euro / dólar canadiense (cruce)
+    grupo: divisas
+    alias: [EUR/CAD]
+    modo: cruce
+    patas: {base: EUR, cotizada: CAD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de EUR y CAD"
+  - simbolo: EURCHF
+    nombre: Euro / franco suizo (cruce)
+    grupo: divisas
+    alias: [EUR/CHF]
+    modo: cruce
+    patas: {base: EUR, cotizada: CHF}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de EUR y CHF"
+  - simbolo: EURGBP
+    nombre: Euro / libra (cruce)
+    grupo: divisas
+    alias: [EUR/GBP]
+    modo: cruce
+    patas: {base: EUR, cotizada: GBP}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de EUR y GBP"
+  - simbolo: EURNZD
+    nombre: Euro / dólar neozelandés (cruce)
+    grupo: divisas
+    alias: [EUR/NZD]
+    modo: cruce
+    patas: {base: EUR, cotizada: NZD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de EUR y NZD"
+  - simbolo: GBPAUD
+    nombre: Libra / dólar australiano (cruce)
+    grupo: divisas
+    alias: [GBP/AUD]
+    modo: cruce
+    patas: {base: GBP, cotizada: AUD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de GBP y AUD"
+  - simbolo: GBPCAD
+    nombre: Libra / dólar canadiense (cruce)
+    grupo: divisas
+    alias: [GBP/CAD]
+    modo: cruce
+    patas: {base: GBP, cotizada: CAD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de GBP y CAD"
+  - simbolo: GBPCHF
+    nombre: Libra / franco suizo (cruce)
+    grupo: divisas
+    alias: [GBP/CHF]
+    modo: cruce
+    patas: {base: GBP, cotizada: CHF}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de GBP y CHF"
+  - simbolo: GBPJPY
+    nombre: Libra / yen (cruce)
+    grupo: divisas
+    alias: [GBP/JPY]
+    modo: cruce
+    patas: {base: GBP, cotizada: JPY}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de GBP y JPY"
+  - simbolo: GBPNZD
+    nombre: Libra / dólar neozelandés (cruce)
+    grupo: divisas
+    alias: [GBP/NZD]
+    modo: cruce
+    patas: {base: GBP, cotizada: NZD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de GBP y NZD"
+  - simbolo: NZDCAD
+    nombre: Dólar neozelandés / dólar canadiense (cruce)
+    grupo: divisas
+    alias: [NZD/CAD]
+    modo: cruce
+    patas: {base: NZD, cotizada: CAD}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de NZD y CAD"
+  - simbolo: NZDCHF
+    nombre: Dólar neozelandés / franco suizo (cruce)
+    grupo: divisas
+    alias: [NZD/CHF]
+    modo: cruce
+    patas: {base: NZD, cotizada: CHF}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de NZD y CHF"
+  - simbolo: NZDJPY
+    nombre: Dólar neozelandés / yen (cruce)
+    grupo: divisas
+    alias: [NZD/JPY]
+    modo: cruce
+    patas: {base: NZD, cotizada: JPY}
+    ejecucion: [cfd]
+    estado: confirmado
+    nota: "8-dic: en la lista de FundedNext; sin futuro propio: se leen los COT de NZD y JPY"
   # ------------------------------------------------------------ sin futuro COT (modo sin_cot)
   - simbolo: GER40
     nombre: DAX (índice alemán, sin futuro con COT en el catálogo)
     grupo: indices
-    alias: [DAX, DE40]
+    alias: [GER30, DAX, DE40]
     modo: sin_cot
     serie: {proveedor: yahoo, simbolo: "^GDAXI"}
     ejecucion: [cfd]
     estado: confirmado
-    nota: "8-dic: Yahoo ^GDAXI desde 1987. Índice sin COT: estacionalidad + valoración y solo largos (`sesgo.solo_alcista`). GER40 es el CFD de FundedNext (manual de NEO 3.3)"
+    nota: "8-dic: Yahoo ^GDAXI desde 1987. Índice sin COT: estacionalidad + valoración y solo largos (`sesgo.solo_alcista`). GER40 es el CFD de FundedNext según el manual de NEO 3.3; en su lista pública del 8-dic se llama GER30"
   - simbolo: "xyz:TSLA"
     nombre: Tesla (perpetuo XYZ en Hyperliquid)
     grupo: acciones
     alias: [TSLA, TESLA]
     modo: sin_cot
     serie: {proveedor: yahoo, simbolo: TSLA}
-    ejecucion: [hyperliquid]
+    ejecucion: [hyperliquid, cfd]
     estado: confirmado
-    nota: "8-dic: existe en Hyperliquid y va con Yahoo TSLA (razón mediana 0,9996 en 4 meses); Yahoo desde 2010-06"
+    nota: "8-dic: existe en Hyperliquid (y TSLA es CFD en FundedNext) y va con Yahoo TSLA (razón mediana 0,9996 en 4 meses); Yahoo desde 2010-06"
   - simbolo: AAPL
     nombre: Apple
     grupo: acciones
     alias: ["xyz:AAPL", APPLE]
     modo: sin_cot
     serie: {proveedor: yahoo, simbolo: AAPL}
-    ejecucion: [hyperliquid]
+    ejecucion: [hyperliquid, cfd]
     estado: confirmado
-    nota: "xyz:AAPL existe en Hyperliquid el 2026-12-07; Yahoo AAPL desde 1980 (cierre ajustado por splits, no por dividendos)"
+    nota: "xyz:AAPL existe en Hyperliquid el 2026-12-07 y AAPL es CFD en FundedNext (8-dic); Yahoo AAPL desde 1980 (cierre ajustado por splits, no por dividendos)"
   - simbolo: SOL
     nombre: Solana
     grupo: cripto
@@ -183,9 +545,9 @@ activos:
     alias: [XRPUSD, XRP-USD]
     modo: sin_cot
     serie: {proveedor: yahoo, simbolo: XRP-USD}
-    ejecucion: [hyperliquid]
+    ejecucion: [hyperliquid, cfd]
     estado: confirmado
-    nota: "perpetuo XRP en Hyperliquid; Yahoo XRP-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+    nota: "perpetuo XRP en Hyperliquid y CFD XRPUSD en FundedNext (8-dic); Yahoo XRP-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
   - simbolo: BNB
     nombre: BNB
     grupo: cripto
@@ -198,21 +560,21 @@ activos:
   - simbolo: DOGE
     nombre: Dogecoin
     grupo: cripto
-    alias: [DOGEUSD, DOGE-USD]
+    alias: [DOGEUSD, DOGUSD, DOGE-USD]
     modo: sin_cot
     serie: {proveedor: yahoo, simbolo: DOGE-USD}
-    ejecucion: [hyperliquid]
+    ejecucion: [hyperliquid, cfd]
     estado: confirmado
-    nota: "perpetuo DOGE en Hyperliquid; Yahoo DOGE-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+    nota: "perpetuo DOGE en Hyperliquid y CFD DOGUSD en FundedNext (8-dic); Yahoo DOGE-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
   - simbolo: ADA
     nombre: Cardano
     grupo: cripto
     alias: [ADAUSD, ADA-USD]
     modo: sin_cot
     serie: {proveedor: yahoo, simbolo: ADA-USD}
-    ejecucion: [hyperliquid]
+    ejecucion: [hyperliquid, cfd]
     estado: confirmado
-    nota: "perpetuo ADA en Hyperliquid; Yahoo ADA-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
+    nota: "perpetuo ADA en Hyperliquid y CFD ADAUSD en FundedNext (8-dic); Yahoo ADA-USD desde 2017-11: menos de 15 años, la estacionalidad no vota"
   - simbolo: TRX
     nombre: TRON
     grupo: cripto

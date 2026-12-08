@@ -12,7 +12,7 @@ from atlas.config import ReglasNoValidas, cargar_catalogo, cargar_reglas, valida
 from atlas.sesgo import calcular, calcular_cruce, cargar_datos
 from atlas.universo import UniversoNoValido, cargar_universo, clasificar, validar_universo
 
-from .test_universo import _ejecutar, congelada  # noqa: F401  (datos congelados)
+from .test_universo import CRUCES_FUNDEDNEXT, _ejecutar, congelada  # noqa: F401  (datos congelados)
 
 
 # ================================================================ 1. símbolos nuevos
@@ -118,7 +118,7 @@ def test_sin_bloque_sesgo_cruce_no_se_calcula_ni_se_escanea(congelada, monkeypat
 
 def test_escanear_con_los_cruces(congelada, capsys):  # noqa: F811
     _, esc = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--modo", "cruce")
-    assert {f["activo"] for f in esc["activos"]} == {"AUDJPY", "EURJPY"} and not esc["errores"]
+    assert {f["activo"] for f in esc["activos"]} == {"AUDJPY", "EURJPY", *CRUCES_FUNDEDNEXT} and not esc["errores"]
     assert all(f["modo"] == "cruce" and f["clasificacion"]["patas"] for f in esc["activos"])
 
 
@@ -278,8 +278,8 @@ def test_en_el_escaneo_un_simbolo_invertido_va_aparte(congelada, capsys):  # noq
     _, esc = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--grupo", "divisas", "--modo", "futuros")
     jpy = next(f for f in esc["activos"] if f["activo"] == "JPY")
     eur = next(f for f in esc["activos"] if f["activo"] == "EUR")
-    assert "tambien_como" not in jpy and jpy["tambien_como_invertido"] == ["xyz:JPY"]
-    assert eur["tambien_como"] == ["xyz:EUR"]
+    assert "tambien_como" not in jpy and jpy["tambien_como_invertido"] == ["xyz:JPY", "USDJPY"]
+    assert eur["tambien_como"] == ["xyz:EUR", "EURUSD"]
 
 
 def test_estacional_de_un_activo_sin_cot_usa_la_variante_si_esta_encendida(congelada, capsys, tmp_path, monkeypatch):  # noqa: F811

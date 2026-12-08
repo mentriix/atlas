@@ -40,6 +40,8 @@ def test_sesgo_por_id_y_por_alias(cache, capsys):
     _, por_alias = _ejecutar(capsys, "sesgo", "xauusd", "--fecha", "2026-11-26")
     assert codigo == 0 and por_id["sesgo"] == "ALCISTA" and por_id["fuerza"] == "fuerte"
     assert por_alias["activo"] == "GC" and por_alias["solicitado"] == "XAUUSD"
+    # XAUUSD es además el CFD de FundedNext (universo.yaml): la clasificación lo dice; el resto es idéntico
+    assert por_alias["clasificacion"].pop("ejecucion") == ["cfd"] and "ejecucion" not in por_id["clasificacion"]
     assert {k: v for k, v in por_alias.items() if k != "solicitado"} == {k: v for k, v in por_id.items() if k != "solicitado"}
     for campo in ("fecha_corte", "sesgo", "fuerza", "puntuacion", "evidencias_a_favor", "evidencias_en_contra",
                   "avisos", "datos", "cot", "divergencia_fondos", "estacionalidad", "valoracion", "reglas"):

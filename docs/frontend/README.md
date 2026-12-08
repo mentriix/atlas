@@ -2,7 +2,7 @@
 
 Estado: **diseño para aprobar.** No hay código de interfaz y el backend no cambia.
 
-La maqueta está en Paper, archivo «ATLAS — Terminal de sesgo»: https://app.paper.design/file/01M9AXY3JPY06SPQRGKXPYQ3CR, página **«ATLAS»**. Son seis pantallas de 1440 de ancho, solo con lo que verá la aplicación, sin notas ni textos explicativos. Usan los datos reales del 8-dic-2026 y las reglas `2026-12-08-v12`.
+La maqueta está en Paper, archivo «ATLAS — Terminal de sesgo»: https://app.paper.design/file/01M9AXY3JPY06SPQRGKXPYQ3CR, página **«ATLAS»**. Son siete pantallas de 1920 de ancho, en tamaño grande para usarlas en primer plano, solo con lo que verá la aplicación, sin notas ni textos explicativos. Usan los datos reales del 8-dic-2026 y las reglas `2026-12-08-v12`.
 
 Este documento es la referencia de la maqueta: de dónde sale cada cifra, cómo se traduce cada código y qué estilo se usa. Nada de esto va dentro de la aplicación.
 
@@ -10,76 +10,104 @@ Este documento es la referencia de la maqueta: de dónde sale cada cifra, cómo 
 
 1. **Cada cifra sale de un campo real del JSON** de un comando `atlas`. Si un dato no sale de un campo, no está en la pantalla. La interfaz solo traduce y da formato: textos, fechas y colores.
 2. **Paso 1, nada más.** Ni zonas, ni entradas, ni stop, ni objetivos.
-3. **Separado por dónde se opera, sin comparar.** Futuros, Hyperliquid y CFD van en pantallas distintas porque así lo pide Dan. No hay selector ni comparación de brókeres.
+3. **Separado por dónde se opera, sin comparar.** Futuros, Hyperliquid y CFD van en pantallas distintas porque así lo pide Dan. No hay selector ni comparación de brókeres. Dentro de cada pantalla, las secciones van una debajo de otra, en una sola columna.
 4. **La fuerza no es un ranking.** Se escribe en texto («Débil», «Moderado», «Fuerte»), nunca como barras, estrellas ni orden.
 5. **El orden es el del backend** (`escanear.orden`): dentro de cada grupo, primero los que tienen sesgo y después los neutrales. No hay orden por fuerza ni por puntos.
 6. **«Sin datos» se ve,** en ámbar y con su motivo. Nunca se oculta ni se pone a cero.
 7. **Sin relleno.** Ni subtítulos que expliquen la pantalla, ni notas al pie, ni textos de ayuda. El detalle de cada activo está en su ficha.
+8. **La ficha enseña todo lo que respalda el sesgo.** Cada cifra que el backend calcula para un activo (COT por grupo, las 15 estadísticas, estacionalidad, valoración, backtest del activo, procedencia de los datos) tiene su sitio en la ficha.
 
 ## Pantallas
 
 Barra superior, igual en todas:
 - a la izquierda, el logo y «ATLAS»;
-- las pestañas **Futuros · Hyperliquid · CFD · Historial**, con la activa en violeta;
+- las pestañas **Setups · Futuros · Hyperliquid · CFD · Historial**, con la activa en violeta;
 - a la derecha:
   - el punto de estado «Al día» (`estado.al_dia`); en ámbar, con el texto de `accion`, si no lo está;
   - el último COT (`estado.cot.ultimo_disponible`);
   - el botón ⚙ de Avanzado.
 
-### 1 · Futuros (inicio)
+Las tablas de activos de Setups, Futuros e Hyperliquid comparten columnas:
 
-Los 40 futuros del catálogo que no tienen otra ejecución (`atlas escanear`).
-
-1. Título y, a la derecha, «COT 1 dic · precios 7 dic» (`cot_informe`, `precio_hasta`).
-2. Tres tarjetas de recuento: alcistas 14, bajistas 7 y neutrales 19 (`activos[].sesgo`).
-3. Filtro de dirección (Todos 40 · Alcistas 14 · Bajistas 7 · Neutrales 19) y buscador.
-4. Seis secciones por grupo (`activos[].grupo`) en dos columnas:
-   - izquierda: Divisas (9), Energía (5) y Metales (5);
-   - derecha: Agrícolas (13), Índices (5) y Bonos (3).
-
-   Cada sección lleva su recuento a la derecha (▲ alcistas, ▼ bajistas, — neutrales) y una tabla de cuatro columnas:
-
-   | Columna | Campo |
-   |---|---|
-   | Activo | `activo` en negrita y `nombre` en gris |
-   | Sesgo | `sesgo`, en pastilla: ▲ Alcista, ▼ Bajista o Neutral |
-   | Fuerza | `fuerza` («—» si es neutral) |
-   | Puntos | `puntuacion`, con signo |
+| Columna | Campo (`atlas escanear → activos[]`) |
+|---|---|
+| Activo | `activo` en negrita y `nombre` en gris |
+| Sesgo | `sesgo`, en pastilla: ▲ Alcista, ▼ Bajista o Neutral |
+| Fuerza | `fuerza` («—» si es neutral) |
+| Puntos | `puntuacion`, con signo |
+| COT | `cot`, traducido (▲ Alcista, Sin evidencia, Sin COT…) |
+| Estacionalidad | `estacionalidad`, «dirección · estado» traducido |
+| Valoración | `valoracion`, traducida |
 
 Al pulsar una fila se abre su ficha.
 
-### 2 · Hyperliquid
+### 1 · Setups
+
+Los análisis con sesgo, de todos los mercados: 18 alcistas y 7 bajistas. Es solo el Paso 1: dirección, sin zonas ni entradas.
+
+1. Título y, a la derecha, «COT 1 dic · precios 7 dic» (`cot_informe`, `precio_hasta`).
+2. Dos tarjetas de recuento: alcistas 18 y bajistas 7.
+3. Dos secciones, **▲ Alcistas** y **▼ Bajistas**, una debajo de otra. Una fila por análisis, sin repetir el mismo sesgo por cada símbolo donde se opera: las 25 filas de `escanear` con sesgo (22 de antes y los cruces NZDCHF, AUDCHF y GBPCHF).
+4. Columnas: las de arriba sin Sesgo, más **Dónde**, que dice en qué pestañas se opera (`tambien_como`, `tambien_como_invertido` y `ejecucion` del universo): «Futuros · Hyperliquid · CFD» en GC, «Futuros · CFD» en CL. Si el símbolo de ejecución va al revés, lo dice: CHF bajista lleva «Futuros · CFD (USDCHF al revés)». En los cruces, la columna COT enseña las patas («NZD ▲ · CHF ▼») y Estacionalidad y Valoración, «—».
+
+### 2 · Futuros
+
+Los 40 futuros del catálogo que no tienen otra ejecución (`atlas escanear`).
+
+1. Título y fecha del corte, igual que en Setups.
+2. Tres tarjetas de recuento: alcistas 14, bajistas 7 y neutrales 19 (`activos[].sesgo`).
+3. Filtro de dirección (Todos 40 · Alcistas 14 · Bajistas 7 · Neutrales 19) y buscador.
+4. Seis secciones por grupo (`activos[].grupo`), en una sola columna y en este orden: **Divisas** (9), **Índices** (5), **Metales** (5), **Energía** (5), **Agrícolas** (13) y **Bonos** (3). Cada una lleva su recuento a la derecha (▲ alcistas, ▼ bajistas, — neutrales).
+
+### 3 · Hyperliquid
 
 Lo que se opera en Hyperliquid: 11 filas de `escanear` con `ejecucion` en Hyperliquid y los 6 perpetuos que se analizan con un futuro (`tambien_como`, `tambien_como_invertido`). Total 17: 3 alcistas, 0 bajistas y 14 neutrales.
 
-Mismas tarjetas, filtro y tabla que Futuros, en tres secciones:
-- **Cripto (9):** BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX y HYPE. En BTC y ETH el nombre lleva «· CME» porque se analizan con el futuro del CME y su COT.
-- **Materias primas, índices y divisas (6):** xyz:GOLD, xyz:SILVER, xyz:SP500, xyz:EUR, xyz:JPY y xyz:XYZ100. El nombre lleva el futuro con el que se analiza («Oro · GC»; «Yen · JPY inverso», porque cotiza USDJPY). Comparten el sesgo de ese futuro.
-- **Acciones (2):** AAPL y xyz:TSLA.
+Mismas tarjetas, filtro y tabla que Futuros, en cinco secciones, una debajo de otra:
+1. **Divisas (2):** xyz:EUR y xyz:JPY («Yen · JPY inverso», porque cotiza USDJPY).
+2. **Índices (2):** xyz:SP500 y xyz:XYZ100.
+3. **Materias primas (2):** xyz:GOLD y xyz:SILVER.
+4. **Acciones (2):** AAPL y xyz:TSLA.
+5. **Cripto (9):** BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX y HYPE. En BTC y ETH el nombre lleva «· CME» porque se analizan con el futuro del CME y su COT.
 
-### 3 · CFD
+Los perpetuos `xyz:*` llevan en el nombre el futuro con el que se analizan («Oro · GC») y comparten su sesgo.
 
-Lo que se opera por CFD: 3 filas, las tres neutrales.
-- **Cruces:** AUDJPY y EURJPY, con dos columnas para las patas (base y cotizada), cada una con su sesgo. AUDJPY: AUD alcista y JPY neutral. EURJPY: las dos neutrales.
-- **Índices:** GER40 (DAX), sin COT.
+### 4 · CFD
 
-### 4 · Ficha de activo (ejemplo: ZB)
+Lo que Dan opera en las cuentas de fondeo (FundedNext e IQ Capital): todo lo que el universo marca con `ejecucion` en `cfd`. Son 47 filas: 12 alcistas, 2 bajistas y 33 neutrales. Los símbolos son los de la lista pública de FundedNext; IQ Capital no publica la suya.
 
-`atlas sesgo ZB`.
-- **Cabecera:** mercado y grupo, sigla y nombre; a la derecha, sesgo, fuerza y puntos.
-- **Por qué:** una fila por factor con su detalle y sus puntos (`factores`, `evidencias_a_favor`):
-  - COT −2: commercials en extremo corto en 1A, 2A, 3A y MAX · 9 estadísticas válidas;
-  - Estacionalidad −1: bajista 11 de 15 años · del 8 dic al 5 ene;
-  - Valoración 0: en rango.
-- **COT por grupo:** neto, cambio, índice 1A y lectura (traducida).
-- **Casos COT:** matriz de ventana (6M, 1A, 2A, 3A, MAX) por horizonte (4 semanas, 8 semanas, 3 meses). Cada celda lleva el acierto y el número de casos. Las que cuentan van resaltadas; las que no, atenuadas. Arriba, «9 de 15 cuentan».
-- **Estacionalidad:** 5, 10 y 15 años en barras partidas (verde, años que suben; rojo, años que bajan), con «N de M bajan» al lado.
-- **Valoración:** un riel de −100 a +100 por referencia, con su valor.
-- **Últimas 13 semanas** (`atlas sesgo ZB --fecha`): una celda por semana con la puntuación; la de hoy con borde blanco.
+Mismas tarjetas, filtro y tabla que Futuros, en seis secciones, una debajo de otra:
+1. **Divisas (8):** EURUSD, GBPUSD, AUDUSD y NZDUSD, con el sesgo de su futuro; USDCAD, USDCHF, USDJPY y USDMXN, con el sesgo contrario («Franco suizo · CHF inverso»).
+2. **Cruces (21):** AUDJPY, EURJPY y los 19 de FundedNext con las dos divisas en el catálogo. No tienen COT propio: el sesgo sale de los futuros de las dos patas. Columnas: Activo, Sesgo, Fuerza, Puntos, Pata base y Pata cotizada, cada pata con su sesgo. Alcistas el 8 dic: NZDCHF, AUDCHF y GBPCHF (pata base alcista y franco bajista).
+3. **Índices (6):** SPX500, NDX100, US30, US2000 y JPN225 (ES, NQ, YM, RTY, NIY) y GER30, el DAX sin COT (entrada GER40 del universo).
+4. **Materias primas (5):** XAUUSD, XAGUSD, XPTUSD, USOUSD y UKOUSD (GC, SI, PL, CL, BZ).
+5. **Acciones (2):** AAPL y TSLA (entrada xyz:TSLA).
+6. **Cripto (5):** BTCUSD y ETHUSD (futuros del CME), XRPUSD, ADAUSD y DOGUSD (sin COT; entradas XRP, ADA y DOGE).
 
-El gráfico del índice COT sale de la ficha hasta que ATLAS exporte esa serie (`atlas cot ZB --semanas 52`, propuesto y sin hacer).
+En los pares que van al revés, la interfaz da la vuelta al sesgo, a los puntos y a la dirección de COT, estacionalidad y valoración, igual que `atlas sesgo USDCHF` hace con `factores`. USDCHF sale alcista +2 con «▲ Alcista» en COT y «Bajista · frágil» en estacionalidad, porque CHF es bajista −2 con COT bajista y estacionalidad alcista frágil.
 
-### 5 · Historial
+### 5 · Ficha de activo (ejemplo: ZB)
+
+Todo sale de `atlas sesgo ZB`, salvo el backtest del activo (`docs/resultados/backtest_v12_periodos.json`) y las 13 semanas (`atlas sesgo ZB --fecha`).
+
+1. **Cabecera:** mercado y grupo, sigla y nombre; a la derecha, sesgo, fuerza y puntos. Debajo, cuatro datos de procedencia: corte (8 dic 2026), COT (1 dic, publicado 4 dic), precio (hasta 7 dic, Yahoo `ZB=F`) y reglas (v12, huella `cf5e4581`).
+2. **Cuatro tarjetas:**
+   - COT −2: commercials en extremo corto, 5 de 5 ventanas, 9 estadísticas válidas;
+   - Estacionalidad −1: 11 de 15 años bajan, del 8 dic al 5 ene, media −0,93 %;
+   - Valoración 0: en rango, 0 de 2 votos necesarios;
+   - Backtest de ZB en bajista: +5,0 ± 8,3 de exceso a 8 semanas; acierto 61,8 % frente a 56,8 % sin señal; 34 señales.
+3. **COT por grupo** (commercials, fondos, minoristas): neto, cambio semanal, índices 6M, 1A, 2A, 3A y MAX (los extremos resaltados), extremo y lectura.
+4. **Estadísticas COT de commercials:** las 15 combinaciones de ventana y horizonte. Por fila: señal desde, semanas, vence, casos, acierto, movimiento medio y estado («Cuenta», «Caducada» o los motivos traducidos).
+5. **Estacionalidad:** históricos de 5, 10 y 15 años (suben, bajan, media, mediana y barra partida); robustez a ±3 y ±6 días; subventana hasta el 22 dic (10 de 15, −0,66 %).
+6. **Valoración:** DXY, oro y DGS10 (invertido), con valor, diferencia de ROC, rango, lectura y riel de −100 a +100. Bonos frente a sí mismo: «No aplica».
+7. **Backtest de ZB:** todas (73), bajistas (34), alcistas (39), ajuste (39) y validación (34). Columnas: exceso a 4 semanas, 8 semanas y 3 meses con su error, acierto a 8 semanas y acierto sin señal. Sale de `por_activo`, `por_direccion_y_activo`, `tasa_base_por_activo` y `periodos.*.por_activo`.
+8. **Evidencias:** 5 a favor y 0 en contra (`evidencias_a_favor`, `evidencias_en_contra`), cada una con su factor y su texto traducido (ventana, índice, casos, acierto y media por horizonte).
+9. **Últimas 13 semanas:** del 15 sep al 8 dic, una celda por semana con la puntuación; la de hoy con borde blanco.
+10. **Datos y calidad:** precio y cierres (fuente, fecha, ajuste de roll), COT (informe y publicación), divergencia de fondos, clasificación del activo y avisos («Ninguno» en ZB).
+
+Las cifras se redondean igual que el backend (`f'{x*100:+.2f}'`), con coma decimal. El gráfico del índice COT queda fuera hasta que ATLAS exporte esa serie (`atlas cot ZB --semanas 52`, propuesto y sin hacer).
+
+### 6 · Historial
 
 Solo los cambios de sesgo entre un corte semanal y el anterior (`atlas escanear --fecha`), del más reciente al más antiguo.
 - Cada semana es una tarjeta con su fecha y el número de cambios.
@@ -99,22 +127,23 @@ Recuento de cambios por semana:
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Cambios | 6 | 10 | 9 | 4 | 7 | 8 | 6 | 9 | 8 | 9 | 11 | 10 |
 
-### 6 · Avanzado
+### 7 · Avanzado
 
 Se abre con ⚙. Cuatro apartados: **Backtest**, Variantes, Reglas y Datos. La maqueta enseña Backtest:
-- dos tarjetas: exceso a 8 semanas en ajuste (+2,2; 2012–2019, 1418 señales) y en validación (+1,9; 2020–2026, 1246 señales);
+- tres tarjetas: exceso a 8 semanas en ajuste (+2,2; 2012–2019, 1418 señales), en validación (+1,9; 2020–2026, 1246 señales) y señales del periodo completo (2664);
+- tabla por periodo y dirección (todas, alcistas, bajistas);
 - tabla por fuerza: débil +0,2 ± 1,2 (1742), moderado +6,3 ± 1,7 (813), fuerte +1,0 ± 4,8 (109);
-- tabla por grupo, con el número de señales en ámbar si son menos de 100 (Índices 30, Cripto 29).
+- tabla por grupo, en el orden Divisas, Índices, Metales, Energía, Agrícolas, Bonos y Cripto, con el número de señales en ámbar si son menos de 100 (Índices 30, Cripto 29).
 
 Sale de `docs/resultados/backtest_v12_periodos.json` (`por_fuerza`, `por_grupo`, `periodos`). Variantes, Reglas y Datos tienen el contenido de la ronda 6 sin cambios.
 
 ## Mercado de cada activo
 
-Cada fila va a una sola pantalla, por este orden:
+Cada pestaña enseña los símbolos que se operan en ese sitio (`atlas activos → universo.activos[].ejecucion`). Un mismo análisis sale en varias pestañas con el símbolo de cada sitio: GC en Futuros, xyz:GOLD en Hyperliquid y XAUUSD en CFD.
 
-1. **Hyperliquid:** símbolo `xyz:*`, o `ejecucion` incluye `hyperliquid` (`atlas activos → universo.activos[].ejecucion`). Entran BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX, HYPE, AAPL y xyz:TSLA, más los 6 perpetuos de `tambien_como`.
-2. **CFD:** `modo = cruce` (AUDJPY, EURJPY) o `ejecucion = ["cfd"]` sin COT (GER40).
-3. **Futuros:** el resto (40).
+1. **Hyperliquid:** `ejecucion` incluye `hyperliquid`. Entran BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX, HYPE, AAPL y xyz:TSLA, más los 6 perpetuos `xyz:*` de `tambien_como`.
+2. **CFD:** `ejecucion` incluye `cfd`: 20 símbolos en modo futuros (`tambien_como` y `tambien_como_invertido`), 21 cruces y 6 sin COT (GER40/GER30, AAPL, xyz:TSLA/TSLA, XRP, ADA y DOGE). En los sin COT que también son de Hyperliquid, la pestaña CFD enseña el alias de FundedNext (XRPUSD, ADAUSD, DOGUSD, TSLA, GER30).
+3. **Futuros:** los 40 futuros del catálogo salvo BTC y ETH.
 
 Nombres en pantalla: se quita lo que ya dice la sección. «Bitcoin (CME)» pasa a «Bitcoin · CME»; «Oro (perpetuo XYZ en Hyperliquid)» a «Oro · GC»; «DAX (índice alemán, sin futuro con COT en el catálogo)» a «DAX»; «Hyperliquid (token HYPE)» a «Hyperliquid»; los cruces pierden «(cruce)».
 
@@ -122,7 +151,8 @@ Nombres en pantalla: se quita lo que ya dice la sección. «Bitcoin (CME)» pasa
 - **BTC y ETH** son futuros del CME con COT y, con el mismo símbolo, perpetuos de Hyperliquid. Con la regla van a Hyperliquid. ¿Se quedan ahí?
 - **GC, SI, ES, EUR, JPY y NQ** están en Futuros, y sus perpetuos en Hyperliquid, con el sesgo del futuro. ¿Es lo que quiere?
 - **Si `escanear` debe traer `ejecucion`.** Hoy no la trae: el mercado se calcula cruzando con `atlas activos` (`atlas sesgo` sí la trae, en `clasificacion.ejecucion`).
-  - El cambio mínimo propuesto es un campo por fila de `escanear`: `"ejecucion": ["hyperliquid"] | ["cfd"] | null`. Sería `null` en los 40 futuros y `["hyperliquid"]` en BTC y ETH.
+  - El cambio mínimo propuesto es un campo por fila de `escanear` con `ejecucion` y, en `tambien_como`, el sitio de cada símbolo (hoy `tambien_como` de GC es `["xyz:GOLD", "XAUUSD"]`, sin decir cuál es Hyperliquid y cuál CFD).
+- **IQ Capital:** faltan sus símbolos de CFD (no los publica). Con la lista se añaden al universo igual que los de FundedNext.
   - No toca `reglas_sesgo.yaml` ni ningún sesgo.
   - No se ha hecho.
 
@@ -254,30 +284,31 @@ Reglas:
 
 | Uso | Tamaño / peso |
 |---|---|
-| Cifra de recuento | 32 / 700 |
-| Título de pantalla | 28 / 700 |
-| Sigla en la ficha | 32 / 700 |
-| Título de sección | 18 / 600 |
-| Texto, filas y cifras | 14 / 400–600 |
-| Cabeceras de columna, recuentos de filtro | 13 / 500 |
+| Cifra de recuento | 44 / 700 |
+| Título de pantalla | 34 / 700 |
+| Título de sección | 22 / 600 |
+| Pestañas de la barra | 16 / 500 |
+| Texto, filas y cifras | 16–17 / 400–600 |
+| Cabeceras de columna, pastillas | 14–15 / 500 |
 
-- Nada por debajo de 13 px.
-- Ventana de 1440, contenido en 1200 con márgenes de 120. Barra superior de 64.
-- Espacios: 32 entre bloques, 16 entre tarjetas, 24 de relleno lateral.
-- Tarjetas con radio de 16 y filete de 1 px. Tablas: cabecera de 40–44 px sobre la elevada, filas de 52–56 px con filete suave.
-- Secciones de lista en dos columnas iguales.
+- Nada por debajo de 14 px.
+- Ventana de 1920, contenido en 1680 con márgenes de 120. Barra superior de 80.
+- Tarjetas con radio de 18 y filete de 1 px; relleno lateral de 32.
+- Tablas: cabecera de 48 px sobre la elevada, filas de 64 px con filete suave, 24 entre columnas. Anchos: Activo flexible, Sesgo 160, Fuerza 130, Puntos 90, COT 190, Estacionalidad 250, Valoración 190.
+- Secciones en una sola columna, una debajo de otra.
 
 ## Componentes
 
 | Componente | Datos | Forma |
 |---|---|---|
-| Barra superior | `estado.al_dia`, `estado.cot.ultimo_disponible` | 64 px. Logo, cuatro pestañas (activa en violeta), estado, COT y ⚙ |
-| Tarjeta de recuento | `activos[].sesgo` | Etiqueta 14 y cifra 32 en el color de la dirección |
-| Filtro de dirección | recuentos | Segmentos con el número al lado; el activo, más claro |
-| Sección de grupo | `activos[].grupo` | Título 18, recuento ▲ ▼ — a la derecha, tabla de cuatro columnas |
-| Pastilla de sesgo | `sesgo` | 26 px, redonda; 32 px en la ficha |
-| Fila de factor | `factores.*` | Nombre, detalle y puntos |
-| Matriz de casos COT | `cot.casos[]` | 5 × 3 celdas; acierto y casos; atenuada si `cuenta` es falso |
+| Barra superior | `estado.al_dia`, `estado.cot.ultimo_disponible` | 80 px. Logo, cinco pestañas (activa en violeta), estado, COT y ⚙ |
+| Tarjeta de recuento | `activos[].sesgo` | Etiqueta y cifra 44 en el color de la dirección |
+| Filtro de dirección | recuentos | Segmentos con el número al lado; el activo, más claro. Buscador de 360 |
+| Sección de grupo | `activos[].grupo` | Cabecera de 76 px con título 22 y recuento ▲ ▼ — a la derecha; tabla de siete columnas |
+| Pastilla de sesgo | `sesgo` | 32 px, redonda; 40 px en la ficha |
+| Tarjeta de factor | `factores.*` | Factor, pastilla, puntos, lectura y detalle |
+| Tabla de estadísticas COT | `cot.casos[]` | 15 filas; las que no cuentan, atenuadas y con su motivo |
+| Tabla de backtest del activo | `backtest_v12_periodos.json` | Exceso ± error por horizonte y acierto frente a sin señal |
 | Barra partida | `historicos.N` | Verde y rojo proporcionales |
 | Riel de valoración | `componentes.X.valor` | −100…+100 y punto del valor |
 | Línea de 13 semanas | `sesgo --fecha` | Celda con la puntuación; la de hoy con borde blanco |
@@ -354,7 +385,7 @@ Versiones comprobadas el 8-dic-2026 en crates.io, npm y `static.rust-lang.org`:
 
 **Comandos largos** (`actualizar`, `probar`): se lanzan en segundo plano, con un indicador sin porcentaje (el CLI no da progreso) y la opción de cancelar.
 
-**Caché:** la interfaz guarda la última salida de cada comando en su carpeta de datos, para abrir al instante y refrescar después. De esa misma caché saldría el historial (pantalla 5), que es una propuesta.
+**Caché:** la interfaz guarda la última salida de cada comando en su carpeta de datos, para abrir al instante y refrescar después. De esa misma caché saldría el historial (pantalla 6), que es una propuesta.
 
 **Alternativas descartadas por ahora:**
 - **Una API HTTP local (FastAPI):** añade un servidor que arrancar y vigilar, y no aporta nada mientras los comandos tarden segundos.

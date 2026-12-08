@@ -17,6 +17,9 @@ from atlas.universo import UniversoNoValido, cargar_universo, clasificar, valida
 from .conftest import FIXTURES
 
 INSTANTANEA = FIXTURES / "cache-2026-11-27"
+# cruces de la lista pública de FundedNext (8-dic) con las dos divisas en el catálogo, sin AUDJPY ni EURJPY
+CRUCES_FUNDEDNEXT = {"AUDCAD", "AUDCHF", "AUDNZD", "CADCHF", "CADJPY", "CHFJPY", "EURAUD", "EURCAD", "EURCHF",
+                     "EURGBP", "EURNZD", "GBPAUD", "GBPCAD", "GBPCHF", "GBPJPY", "GBPNZD", "NZDCAD", "NZDCHF", "NZDJPY"}
 REGLAS_V9 = FIXTURES / "reglas_v9.yaml"
 ESCANEO_V9 = FIXTURES.parent.parent / "docs" / "resultados" / "escaneo_v9_2026-11-27.json"
 BLOQUE_SIN_COT = """
@@ -142,7 +145,7 @@ def test_el_universo_real_es_valido():
     assert {e.simbolo for e in u.sin_cot()} == {"AAPL", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "HYPE",
                                                  "GER40", "xyz:TSLA"}
     assert all(e.serie is not None for e in u.sin_cot())
-    assert {e.simbolo for e in u.cruces()} == {"AUDJPY", "EURJPY"}
+    assert {e.simbolo for e in u.cruces()} == {"AUDJPY", "EURJPY", *CRUCES_FUNDEDNEXT}
     assert [e.simbolo for e in u.entradas if e.estado == "pendiente_de_confirmar"] == []
     assert all(e.ejecucion for e in u.entradas) and u.comprobado == "2026-12-08"
 
@@ -271,14 +274,14 @@ def test_los_42_futuros_dan_lo_mismo_que_el_escaneo_v9(congelada):
 def test_escanear_con_el_universo_no_rompe_el_orden_ni_los_filtros(congelada, reglas_con_sin_cot, capsys):
     _, todo = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27")
     filas = todo["activos"]
-    assert len(filas) == 42 + 10 + 2 and todo["analizados"] == 54 and not todo["errores"]
+    assert len(filas) == 42 + 10 + 21 and todo["analizados"] == 73 and not todo["errores"]
     clave = [(f["sesgo"] == "NEUTRAL", -f["cot_estadisticas_validas"], f["activo"]) for f in filas]
     assert clave == sorted(clave)
     sin_cot = [f for f in filas if f["modo"] == "sin_cot"]
     assert {f["activo"] for f in sin_cot} == {"AAPL", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "HYPE", "GER40", "xyz:TSLA"}
     assert all(f["cot"] == "no_aplica" and f["cot_estadisticas_validas"] == 0 for f in sin_cot)
-    assert {f["activo"] for f in filas if f["modo"] == "cruce"} == {"AUDJPY", "EURJPY"}
-    assert next(f for f in filas if f["activo"] == "GC")["tambien_como"] == ["xyz:GOLD"]
+    assert {f["activo"] for f in filas if f["modo"] == "cruce"} == {"AUDJPY", "EURJPY", *CRUCES_FUNDEDNEXT}
+    assert next(f for f in filas if f["activo"] == "GC")["tambien_como"] == ["xyz:GOLD", "XAUUSD"]
     _, solo_cot = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--solo-con-cot", "--grupo", "cripto")
     assert solo_cot["activos"] and all(f["modo"] == "futuros" and f["cot_estadisticas_validas"] > 0
                                        for f in solo_cot["activos"])
@@ -312,6 +315,27 @@ def test_las_acciones_de_yahoo_se_guardan_como_contado():
 
 def test_activos_y_clasificar_por_el_cli(capsys):
     _, r = _ejecutar(capsys, "activos")
-    assert r["total"] == 42 and r["universo"]["total"] == 20
+    assert r["total"] == 42 and r["universo"]["total"] == 59
     _, c = _ejecutar(capsys, "clasificar", "xyz:GOLD")
     assert (c["modo"], c["referencia"], c["ejecucion"]) == ("futuros", "GC", ["hyperliquid"])
+
+
+@pytest.mark.parametrize("simbolo,modo,referencia,invertido", [
+    ("EURUSD", "futuros", "EUR", False), ("USDJPY", "futuros", "JPY", True), ("USDCAD", "futuros", "CAD", True),
+    ("SPX500", "futuros", "ES", False), ("NDX100", "futuros", "NQ", False), ("JPN225", "futuros", "NIY", False),
+    ("XAUUSD", "futuros", "GC", False), ("USOUSD", "futuros", "CL", False), ("UKOUSD", "futuros", "BZ", False),
+    ("BTCUSD", "futuros", "BTC", False), ("GER30", "sin_cot", None, False), ("DOGUSD", "sin_cot", None, False),
+    ("GBPJPY", "cruce", None, False),
+])
+def test_los_cfd_de_fundednext_se_analizan_con_su_futuro(simbolo, modo, referencia, invertido):
+    c = clasificar(simbolo)
+    assert (c["modo"], c["referencia"], c["invertido"]) == (modo, referencia, invertido)
+    assert "cfd" in c["ejecucion"]
+
+
+def test_cada_cruce_cfd_tiene_dos_patas_de_divisas_distintas():
+    u, cat = cargar_universo(), cargar_catalogo()
+    for e in u.cruces():
+        base, cotizada = e.patas
+        assert e.simbolo == base + cotizada and "cfd" in e.ejecucion
+        assert cat.por_id(base).grupo == cat.por_id(cotizada).grupo == "divisas"

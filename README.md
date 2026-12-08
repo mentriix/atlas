@@ -142,7 +142,7 @@ El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 
 ---
 
-## Universo ampliado: acciones, cripto y Hyperliquid
+## Universo ampliado: acciones, cripto, Hyperliquid y CFD
 
 `atlas/universo.yaml` añade lo que no es uno de los 42 futuros. `catalogo.yaml` sigue siendo solo de futuros con informe COT.
 
@@ -152,6 +152,12 @@ El catálogo está en [atlas/catalogo.yaml](atlas/catalogo.yaml).
 - Si no, **modo `sin_cot`**: acciones (`AAPL`, `xyz:TSLA`), índices sin futuro COT en el catálogo (`GER40`, con la serie `^GDAXI` y solo largos) y cripto sin futuro en el CME (`SOL`, `XRP`, `BNB`, `DOGE`, `ADA`, `TRX`, `HYPE`).
 - Un perpetuo que va al revés que su futuro lleva `invertido: true`: `xyz:JPY` cotiza USDJPY y se da invertido respecto al futuro JPY, igual que el alias `USDJPY`.
 - **Modo `cruce`** (cruces de divisas sin futuro: `AUDJPY`, `EURJPY`). Se calcula el sesgo de los futuros de las dos patas, y el cruce tiene sesgo **solo si las dos lo tienen y en direcciones contrarias**: base alcista y cotizada bajista dan cruce ALCISTA; al revés, BAJISTA. Si una pata es neutral o las dos van en la misma dirección, NEUTRAL con `cruce_una_pata_neutral`, `cruce_las_dos_patas_neutrales` o `cruce_las_dos_patas_en_la_misma_direccion`. La fuerza es la de la pata más débil (`sesgo_cruce`). Respaldo: manual de NEO 2.1.4 («se leen los COT de las dos divisas») y su ejemplo de AUDJPY del 25-nov.
+- **CFD de las cuentas de fondeo** (FundedNext e IQ Capital). Están los símbolos de la lista pública de FundedNext (fundednext.com/symbols, leída el 8-dic) que tienen un futuro con COT detrás, con `ejecucion: [cfd]`:
+  - en modo `futuros`, 20 símbolos: 8 pares con el dólar (`EURUSD`… y, invertidos, `USDCAD`, `USDCHF`, `USDJPY`, `USDMXN`), 5 índices (`SPX500`, `NDX100`, `US30`, `US2000`, `JPN225`), 5 materias primas (`XAUUSD`, `XAGUSD`, `XPTUSD`, `USOUSD`, `UKOUSD`), `BTCUSD` y `ETHUSD`. En `atlas escanear` salen en `tambien_como` / `tambien_como_invertido` de su futuro;
+  - en modo `cruce`, 21 cruces: `AUDJPY`, `EURJPY` y 19 más (`EURGBP`, `GBPJPY`, `NZDJPY`…);
+  - en modo `sin_cot`, los que ya estaban, con `cfd` añadido: `GER40` (alias `GER30`, el nombre en FundedNext), `XRP`, `ADA`, `DOGE` (alias `DOGUSD`), `AAPL` y `xyz:TSLA`.
+
+  Quedan fuera los CFD sin futuro con COT: pares con SGD, NOK, CNH, DKK, HUF o ZAR; UK100, FRA40, EUSTX50, ESP35, AUS200, HK50 y NIFTY50; LTC, LNK, XLM y XMR, y el resto de acciones. IQ Capital no publica su lista de CFD.
 - Un activo con futuro COT **no puede** estar en `universo.yaml` en modo `sin_cot`: ATLAS rechaza el archivo al cargarlo si el símbolo o un alias está en el catálogo, o si su `serie` es la de un futuro del catálogo.
 
 Cada entrada lleva `simbolo`, `nombre`, `grupo`, `alias`, `modo`, `referencia` (modo futuros), `serie` (modo sin_cot), `ejecucion` (`hyperliquid`, `cfd`; informativo) y `estado`:
