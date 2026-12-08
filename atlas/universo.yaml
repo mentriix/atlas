@@ -104,6 +104,12 @@ activos:
     ejecucion: [hyperliquid]
     estado: confirmado
     nota: "8-dic: cotiza USDJPY (160,3; razón mediana 1,0003 frente a Yahoo JPY=X en 4 meses): va al revés que el futuro JPY"
+  # SUPUESTO (ronda 5): que XYZ100 sea el Nasdaq-100 se deduce SOLO del nivel de precio y de la
+  # correlación de 4 meses de velas diarias. La API de Hyperliquid (`meta` del dex xyz) da el nombre
+  # y el apalancamiento, pero no dice qué subyacente replica, y no hay documento del emisor
+  # comprobado. Si resulta ser otro índice, hay que cambiar `referencia` (o quitar la entrada).
+  # `estado: confirmado` se refiere a que el símbolo existe en Hyperliquid; con `pendiente_de_confirmar`
+  # ATLAS dejaría de calcularlo. El supuesto es solo qué índice replica.
   - simbolo: "xyz:XYZ100"
     nombre: Nasdaq 100 (perpetuo XYZ100 en Hyperliquid)
     grupo: indices
@@ -112,7 +118,7 @@ activos:
     referencia: NQ
     ejecucion: [hyperliquid]
     estado: confirmado
-    nota: "8-dic: sus cierres diarios de 4 meses van con el Nasdaq-100 (^NDX; razón mediana 1,0003, correlación 0,94): se analiza con NQ"
+    nota: "SUPUESTO: se asume Nasdaq-100 solo por el nivel de precio y su correlación (8-dic: cierres diarios de 4 meses frente a ^NDX, razón mediana 1,0003, correlación de rendimientos diarios 0,94); Hyperliquid no publica el subyacente. Se analiza con NQ"
 
   # ------------------------------------------------------------ cruces de divisas (modo cruce)
   - simbolo: AUDJPY

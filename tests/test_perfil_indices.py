@@ -30,7 +30,7 @@ ciclo_electoral:
   ventanas:
     - {nombre: compra, fase: midterm, desde: "10-08", hasta: "12-31", direccion: alcista, dato: "+16,8 %", fuente: "CRbZl9gGfLk"}
     - {nombre: noviembre, fase: midterm, desde: "11-01", hasta: "11-30", direccion: alcista, dato: "+4,6 %", fuente: "CRbZl9gGfLk"}
-    - {nombre: venta, fase: midterm, desde: "12-10", hasta: "12-17", direccion: bajista, dato: null, fuente: "CRbZl9gGfLk"}
+    - {nombre: venta, fase: midterm, desde: "12-10", hasta: "12-17", direccion: bajista, dato: "-1,4 %", fuente: "CRbZl9gGfLk"}
 """)
 
 
@@ -114,6 +114,27 @@ def test_nasdaq_el_20_de_noviembre_infravalorado_frente_a_los_bonos(datos):
     assert (s["sesgo"], s["perfil"]["valoracion_decide"], s["valoracion"]["estado"]) == ("ALCISTA", "BONOS", "infravalorado")
     assert s["factores"]["valoracion"]["puntos"] == 2
     assert calcular(datos["NQ"], "2026-11-22", _reglas(activo=False))["sesgo"] == "NEUTRAL"
+
+
+def test_nasdaq_el_20_de_noviembre_lo_retrasa_la_valoracion_frente_a_los_bonos(datos):
+    """Ronda 5, punto 4 (diagnóstico). Con corte del 20-nov, ATLAS solo ve cierres hasta el 19-nov
+    (sin mirar al futuro): BONOS en rango y NEUTRAL. La caída del propio 20-nov lleva la valoración
+    frente a los bonos a infravalorado, y desde el corte del 21-nov sale ALCISTA. La estacionalidad
+    (alcista) y el COT (sin evidencia) son los mismos los dos días: lo que cambia es la valoración."""
+    antes, despues = (calcular(datos["NQ"], c, _reglas()) for c in ("2026-11-20", "2026-11-21"))
+    assert antes["datos"]["precio_hasta"] == "2026-11-19" and despues["datos"]["precio_hasta"] == "2026-11-20"
+    assert (antes["sesgo"], antes["motivo_neutral"]) == ("NEUTRAL", "indices_sin_valoracion_a_favor")
+    assert antes["valoracion"]["componentes"]["BONOS"]["estado"] == "ok"
+    assert -75 < antes["valoracion"]["componentes"]["BONOS"]["valor"]
+    assert (despues["sesgo"], despues["valoracion"]["estado"]) == ("ALCISTA", "infravalorado")
+    assert despues["valoracion"]["componentes"]["BONOS"]["valor"] <= -75
+    for s in (antes, despues):
+        assert s["perfil"]["valoracion_decide"] == "BONOS"
+        assert s["estacionalidad"]["direccion"] == "alcista" and s["factores"]["estacionalidad"]["puntos"] == 1
+        assert s["cot"]["estado"] == "sin_evidencia_valida"          # informes distintos (10 y 17-nov), los dos sin evidencia
+    assert (antes["datos"]["cot_informe"], despues["datos"]["cot_informe"]) == ("2026-11-10", "2026-11-17")
+    # Con TIPOS primero (propuesta P4) el NQ no habría salido ALCISTA: frente al tipo no está infravalorado.
+    assert despues["valoracion"]["componentes"]["TIPOS"]["valor"] > -75
 
 
 def test_el_periodo_de_valoracion_del_perfil_es_13(datos):

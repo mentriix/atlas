@@ -1,6 +1,6 @@
 # ATLAS
 
-Motor de datos **sin interfaz** que calcula el **sesgo** (Paso 1 del método *Two Mechanical Steps* de Supply & Demand) de 42 futuros reales con informe COT y de los activos sin COT de `universo.yaml` (acciones, cripto). Se usa desde la línea de comandos y devuelve JSON. Reglas vigentes: `2026-12-08-v11`.
+Motor de datos **sin interfaz** que calcula el **sesgo** (Paso 1 del método *Two Mechanical Steps* de Supply & Demand) de 42 futuros reales con informe COT y de los activos sin COT de `universo.yaml` (acciones, cripto). Se usa desde la línea de comandos y devuelve JSON. Reglas vigentes: `2026-12-08-v12`.
 
 Combina tres cosas:
 
@@ -20,7 +20,8 @@ ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa da
 
 Documentos:
 
-- [docs/INFORME_CAMBIOS_v5.md](docs/INFORME_CAMBIOS_v5.md): corrección de la cuarta ronda (vigente). Símbolos nuevos, cruces de divisas y dos variantes propuestas y apagadas.
+- [docs/INFORME_CAMBIOS_v6.md](docs/INFORME_CAMBIOS_v6.md): quinta ronda (vigente). Contraste de todas las citas con los ficheros del método ([tabla](docs/resultados/ronda5_contraste_referencias.md)), diagnóstico de NQ del 20-nov y tres propuestas con su antes/después, sin aplicar.
+- [docs/INFORME_CAMBIOS_v5.md](docs/INFORME_CAMBIOS_v5.md): corrección de la cuarta ronda. Símbolos nuevos, cruces de divisas y dos variantes propuestas y apagadas.
 - [docs/INFORME_CAMBIOS_v4.md](docs/INFORME_CAMBIOS_v4.md): cuarta ronda. Universo ampliado y modo sin COT, perfil de índices, casos de 15 años, sesgo bajista reactivado y su diagnóstico, y escaneos y backtest con las reglas v10.
 - [docs/INFORME_CAMBIOS_v3.md](docs/INFORME_CAMBIOS_v3.md): tercera ronda. Sesgo bajista desactivado, valoración, interpretaciones probadas, revisión independiente y el backtest con las reglas actuales.
 - [docs/INFORME_CAMBIOS_v2.md](docs/INFORME_CAMBIOS_v2.md): qué cambió en la segunda versión y su backtest por periodos.
@@ -186,13 +187,13 @@ Las reglas están en un único archivo legible: [atlas/reglas_sesgo.yaml](atlas/
 - Una divergencia de fondos es un aviso y no cambia la puntuación.
 - Sesgo bajista: las mismas reglas y la misma puntuación mínima que el alcista (`sesgo.bajista`).
 
-**Perfil de índices** (`perfil_indices`, activo): en ES, NQ, YM, RTY y NIY el Paso 1 no es el COT sino la valoración frente a los tipos de interés y los bonos [Bernd B9; p13, p14, p49 del encargo].
+**Perfil de índices** (`perfil_indices`, activo): en ES, NQ, YM, RTY y NIY el Paso 1 no es el COT sino la valoración frente a los tipos de interés y los bonos [Bernd B9; p13, p14, p49 y p64 de `bernd-youtube-aprendizajes.md`]. El orden «bonos primero» es interpretación: p49 (2023) llama a los bonos «usually the primary asset» y p14 (2026) habla de los tipos.
 
 - Decide la valoración frente a **BONOS** con periodo **13**. Si no hay dato de bonos, decide la de **TIPOS**. DXY y oro se calculan y se muestran, pero no votan.
 - Infravalorado (−75 o menos): 2 puntos, ALCISTA débil. Con estacionalidad válida a favor: moderado. La estacionalidad en contra no resta.
 - Sin infravaloración: NEUTRAL (`indices_sin_valoracion_a_favor`). Sobrevalorado: NEUTRAL (`el_metodo_no_vende_indices_en_corto`).
 - El COT no ancla ni resta: aparece en `avisos`.
-- El **ciclo electoral** de EE. UU. (fase del año y ventanas del YAML con su fuente) sale en `ciclo_electoral`. Es solo informativo (`vota: false`); las cifras de sus ventanas son las del encargo y ATLAS no las ha verificado. Entre el 10 y el 17 de diciembre de un año de midterm se solapan la ventana de compra y la de venta: sale `conflicto` y no votaría aunque se activara.
+- El **ciclo electoral** de EE. UU. (fase del año y ventanas del YAML con su fuente) sale en `ciclo_electoral`. Es solo informativo (`vota: false`); las cifras de sus ventanas coinciden con p15 y p81 de `bernd-youtube-aprendizajes.md` y ATLAS no las ha recalculado. Entre el 10 y el 17 de diciembre de un año de midterm se solapan la ventana de compra y la de venta: sale `conflicto` y no votaría aunque se activara.
 - Sin dato de bonos ni de tipos: NEUTRAL con `indices_sin_dato_de_valoracion`. Con el perfil, las divergencias de fondos (que salen del COT) tampoco votan.
 - Con `activo: false` los índices se calculan como cualquier futuro (v9).
 
@@ -235,7 +236,7 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 | 6 | Ventanas del índice (`cot.ventanas`) | 26, 52, 104 y 156 semanas y todo el histórico. Una ventana necesita el 80 % de sus informes (`fraccion_minima_muestra`) | Ventanas por número de informes; otro mínimo de muestra |
 | 7 | Tras un hueco de informes (`casos.hueco_max_dias`) | Más de 21 días sin informe: no se sabe si el extremo ya existía, así que no nace caso ni cuenta la señal | Tratarlo como entrada nueva |
 | 8 | Huecos de precios (`max_espera_entrada_dias`, `tolerancia_salida_dias`) | El caso se descarta si el primer cierre tarda más de 10 días o si no hay cierre a menos de 7 días del final del horizonte | Otros márgenes |
-| 9b | Ventana de casos (`casos.anios_historia`) | Solo cuentan los casos nacidos en los **15 años** anteriores a la fecha de corte (decisión de Dan, citando a Bernd). «Nacido» = fecha de publicación del informe que abrió el caso | Todo el histórico (vacío; era lo de la v9); la fecha del informe en vez de la de publicación |
+| 9b | Ventana de casos (`casos.anios_historia`) | Solo cuentan los casos nacidos en los **15 años** anteriores a la fecha de corte (decisión de Dan, citando a Bernd; los vídeos citados no están en los ficheros del método: sin contrastar). «Nacido» = fecha de publicación del informe que abrió el caso | Todo el histórico (vacío; era lo de la v9); la fecha del informe en vez de la de publicación |
 | 9 | Conflicto dentro del COT | Si hay estadísticas válidas en las dos direcciones, el COT no vota | Que mande Commercials; que gane el lado con más estadísticas |
 
 **Filas 1, 2 y 4, comprobadas con el backtest.** Cada alternativa se probó cambiando una sola clave de las reglas, en el periodo de ajuste 2012-2019 (ojo: `casos.nace` = «cada_informe» cambia a la vez las filas 1 y 2; la prueba limpia de la fila 2 es la de la caducidad). La cifra es el exceso de acierto del sesgo alcista sobre la tasa base, en puntos porcentuales, media de los horizontes de 4 semanas, 8 semanas y 3 meses (error típico: 1,5). La regla actual da +3,6 y ninguna alternativa la mejora, así que no se cambia nada. Las diferencias son del tamaño del error típico: el backtest no demuestra que la regla actual sea mejor, solo que no hay motivo para cambiarla. Tampoco dice cuál es la regla «auténtica» del método. La comprobación única con 2020-2026 está en el [informe de la tercera ronda](docs/INFORME_CAMBIOS_v3.md); los números de cada variante, en `docs/resultados/ronda3_ajuste_2012_2019_variantes_cot.json`, y sus reglas exactas, en `docs/resultados/ronda3_variantes/`.
@@ -269,7 +270,7 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 | 22 | Referencias que votan y cuántos votos hacen falta (`referencias`, `min_referencias`) | DXY, oro, bono (ZB) y tipo a 10 años; hacen falta 2 votos | Exigir 3; que baste 1 |
 | 23 | Tipo a 10 años invertido (`referencias.TIPOS.invertir`) | Se compara con el inverso exacto del tipo (1/tipo), para que vaya en el mismo sentido que el bono | No usarlo. **Ojo:** el ROC de un tipo es mucho más volátil que el de un precio, así que este componente refleja sobre todo el movimiento del tipo |
 | 23b | Un solo voto entre BONOS y TIPOS (`grupos_de_voto`) | El bono a 30 años y el tipo a 10 años invertido llevan casi la misma información: cuentan como un voto entre los dos. Para decidir hace falta además DXY u oro | Sin grupos (cada referencia, un voto); agrupar otras referencias |
-| 24b | Valoración de los índices con el perfil (`perfil_indices.valoracion.referencias`, `perfil_indices.pesos`) | Decide la primera referencia con dato de la lista [BONOS, TIPOS], con periodo 13; pesa 2 (sola da un sesgo débil) y la estacionalidad 1, sin restar | Que cuenten también DXY y oro (p49 los cita como secundarios); exigir bonos y tipos a la vez; otros pesos |
+| 24b | Valoración de los índices con el perfil (`perfil_indices.valoracion.referencias`, `perfil_indices.pesos`) | Decide la primera referencia con dato de la lista [BONOS, TIPOS], con periodo 13; pesa 2 (sola da un sesgo débil) y la estacionalidad 1, sin restar. Choca en parte con p13, p14 y p64 (tipos): propuesta P4 del informe v6 | Que cuenten también DXY y oro (p49 los cita como secundarios); exigir bonos y tipos a la vez; otros pesos |
 | 24 | Conflicto entre referencias | Si hay referencias en los dos lados, no vota | Que gane la mayoría |
 
 ### Sesgo final
@@ -278,10 +279,10 @@ Lo siguiente lo he decidido yo porque el encargo no lo fijaba. Cada punto está 
 |---|---|---|---|
 | 25 | Pesos de la puntuación (`sesgo.pesos`) | COT 2, refuerzo +1, valoración 1, estacionalidad 1 | Cualquier otro reparto |
 | 26 | Quién puede sostener un sesgo (`sesgo.anclas`) | Solo el COT | `[cot, valoracion]`: valoración + estacionalidad darían sesgo débil sin COT |
-| 27 | Estacionalidad en contra (`estacionalidad_puede_restar`) | Resta 1 y puede dejar el sesgo en NEUTRAL | `false`: solo suma cuando va a favor |
-| 28 | COT contra valoración (`cot_contra_valoracion_neutral`) | NEUTRAL aunque el COT sume más | `false`: la valoración contraria solo resta |
+| 27 | Estacionalidad en contra (`estacionalidad_puede_restar`) | Resta 1 y puede dejar el sesgo en NEUTRAL. Choca en parte con p5 y p6 («tempers it. It does not reverse»): propuesta P1 del informe v6 | `false`: solo suma cuando va a favor |
+| 28 | COT contra valoración (`cot_contra_valoracion_neutral`) | NEUTRAL aunque el COT sume más. Fuera de índices Bernd ya no usa la valoración como motor (p1, p46): propuesta P2 del informe v6 | `false`: la valoración contraria solo resta |
 | 29 | Mínimo para dar sesgo y niveles (`minimo_para_sesgo`, `fuerza`) | 2 puntos; débil 2, moderado 3, fuerte 4 | Otros umbrales (el backtest no respalda la escala actual) |
-| 29d | El retail solo no sostiene un sesgo (`sesgo.cot_exige_commercials`) | **Apagado** (variante propuesta, pendiente de Dan): hoy los minoristas solos pueden sostener un sesgo | Encenderla («true»): sin ninguna estadística de Commercials que cuente, las de minoristas no cuentan (ni alcista ni bajista) [Bernd B1] |
+| 29d | El retail solo no sostiene un sesgo (`sesgo.cot_exige_commercials`) | **Apagado** (variante propuesta, pendiente de Dan): hoy los minoristas solos pueden sostener un sesgo | Encenderla («true»): sin ninguna estadística de Commercials que cuente, las de minoristas no cuentan (ni alcista ni bajista). El método **no** la respalda: «One voice is not two» (p4): con un solo grupo en extremo el sesgo existe, con convicción moderada |
 | 29e | Fuerza de un cruce (`sesgo_cruce.fuerza`) | La de la pata más débil | Otra combinación |
 | 29c | Activos sin COT (`sesgo_sin_cot.pesos`, `fuerza_maxima`) | Valoración 1 y estacionalidad 1: con las dos a favor, 2 puntos (débil); tope moderado | Pesos más altos (moderado con las dos); techo de clase por activo |
 | 29b | Sesgo bajista (`sesgo.bajista`) | **Permitido**, con el mismo mínimo que el alcista (2), por decisión de Dan (ronda 4). La prueba espejo demuestra que la parte COT del código (índices, casos y señales) es simétrica; no cubre estacionalidad, valoración ni divergencias. Los bajistas sostenidos solo por minoristas son los que peor rinden en la validación (−9,7 ± 4,0), pero en el ajuste no se distinguen del ruido (−2,3 ± 3,5). Cambiarlo es una decisión pendiente de Dan | Desactivarlo (`permitido: false`, como en la v9); que los minoristas solos no sostengan un sesgo (cambiaría también los alcistas) |

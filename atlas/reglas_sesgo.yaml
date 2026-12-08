@@ -3,7 +3,7 @@
 # ============================================================================
 # Cada bloque explica qué hace. Lo marcado con [INTERPRETACIÓN] es una decisión
 # propia donde el método no es explícito: está aquí para poder cambiarla.
-version: "2026-12-08-v11"
+version: "2026-12-08-v12"
 
 # ---------------------------------------------------------------------------
 # 1. COT: índice 0-100 (min-max de la posición neta) por ventana
@@ -45,7 +45,8 @@ casos:
   # base, media de 4s, 8s y 3m; error típico 1,5): 28/56/91 días +3,6; 20/40/65 sesiones +2,5;
   # 30/60/90 días +2,3. Ninguna alternativa mejora: se mantiene.
   unidad_horizonte: dias
-  # Filtros: la estadística SOLO es evidencia si cumple los tres.
+  # Filtros: la estadística SOLO es evidencia si cumple los tres [B11; p2: ≥6 casos, ≥60 % y media
+  # positiva, «las tres a la vez»].
   min_casos: 6
   min_acierto: 0.60          # fracción de casos con movimiento a favor
   media_a_favor: true        # el movimiento medio (con signo) debe ser > 0
@@ -65,7 +66,8 @@ casos:
   # La salida es el último cierre anterior al final del horizonte. Si ese cierre queda a más
   # de estos días del final (hueco de precios), el caso se descarta: no mide el horizonte.
   tolerancia_salida_dias: 7
-  # Caducidad: la señal nace con la publicación del primer informe del extremo actual.
+  # Caducidad: la señal nace con la publicación del primer informe del extremo actual [p3: la tasa
+  # de acierto se mide desde la semana en que apareció el extremo; pasado el horizonte, «past»].
   # Si desde entonces ya ha pasado el horizonte, esa estadística está caducada.
   # [INTERPRETACIÓN] La señal NO se renueva mientras el extremo persiste. Y, igual que en la
   # muestra histórica (sin solapes), si el índice sale del extremo y vuelve a entrar antes de
@@ -75,7 +77,9 @@ casos:
   caducidad: true
   # Ventana de casos (ronda 4, decisión de Dan): solo cuentan para la barra los casos nacidos en
   # los últimos `anios_historia` años respecto a la fecha de corte. Bernd habla de «los últimos 15
-  # años» (vídeos aDzvl4BXsCI 12:46 y C9X-W0oDVls 12:08, citados en el encargo). Vacío = todo el
+  # años» (vídeos aDzvl4BXsCI 12:46 y C9X-W0oDVls 12:08, citados en el encargo). Esos dos vídeos NO
+  # están en bernd-youtube-aprendizajes.md ni en metodo-bernd-two-step.md: la cifra queda como
+  # decisión de Dan, sin contrastar (tabla de la ronda 5, docs/resultados). Vacío = todo el
   # histórico (lo de la v9). El histórico completo se sigue usando para los índices COT y el backtest.
   # [INTERPRETACIÓN] «Nacido» = fecha de publicación del informe que abrió el caso.
   anios_historia: 15
@@ -146,6 +150,9 @@ valoracion:
   sobrevalorado: 75                # >= este valor -> sobrevalorado (bajista)
   # La referencia no puede estar más de estos días por detrás del activo.
   desfase_max_dias: 5
+  # Contraste (ronda 5): fuera de índices Bernd ya no usa la valoración como motor en 2026 (p1, p46;
+  # viene de su método de 2024), y en plata la mide solo frente al oro (p59). El ±75 en todos los
+  # mercados es regla del equipo (metodo-bernd-two-step.md). Propuestas en docs/INFORME_CAMBIOS_v6.md.
   # Qué referencias votan. El tipo a 10 años (DGS10) se usa INVERTIDO (se compara con 1/tipo,
   # inverso exacto): el tipo sube cuando el bono baja, así que sin invertirlo se anularía
   # siempre con ZB. Invertido se lee igual que un bono a 10 años.
@@ -197,6 +204,9 @@ sesgo:
   # [INTERPRETACIÓN] Una estacionalidad válida EN CONTRA resta su peso: COT (2) con
   # estacionalidad contraria (-1) queda en 1 y sale NEUTRAL. Con `false`, la estacionalidad
   # solo puede sumar a favor y nunca resta.
+  # Contraste (ronda 5): choca en parte con p5 y p6 («tempers it. It does not reverse»; el COT con
+  # track record vivo manda sobre la estacionalidad). El manual de NEO (2.1.4) sí admite descartar.
+  # Propuesta y antes/después en docs/INFORME_CAMBIOS_v6.md; no se cambia sin Dan.
   estacionalidad_puede_restar: true
   # Si las estadísticas COT válidas apuntan en direcciones opuestas -> COT "en conflicto" (no vota).
   # Si el COT y la valoración votan en direcciones opuestas -> NEUTRAL, aunque el COT sume más
@@ -215,7 +225,8 @@ sesgo:
     debil: 2
   # Grupos en los que el método no vende en corto: un sesgo BAJISTA se convierte en NEUTRAL.
   solo_alcista: [indices]
-  # Sesgo BAJISTA en el resto de grupos (ronda 4, decisión de Dan: Bernd opera cortos, p59 [B16]).
+  # Sesgo BAJISTA en el resto de grupos (ronda 4, decisión de Dan: Bernd opera cortos; p6, p43 y
+  # p59 de bernd-youtube-aprendizajes.md. La cita [B16] del encargo no se ha podido contrastar).
   # Se refiere a la dirección del FUTURO: en un par que va al revés que su futuro (USDJPY,
   # USDCAD, USDCHF...) es el sesgo ALCISTA del par. Con `permitido: false` queda NEUTRAL con motivo
   # `sesgo_bajista_desactivado` (era lo de la v9).
@@ -230,6 +241,9 @@ sesgo:
   # VARIANTE PROPUESTA, APAGADA (pendiente de que Dan decida): con `true`, el retail solo no sostiene
   # un sesgo, ni alcista ni bajista; hace falta al menos una estadística de Commercials (o las dos)
   # [Bernd B1: «se sigue a los Commercials y se va contra el retail»; clase A+ del manual de NEO].
+  # OJO: el método NO la respalda. «One voice is not two» (p4, [R9]): si solo un grupo, Commercials
+  # O retail, está en extremo, el sesgo existe con convicción moderada. B1 dice cómo leer cada grupo,
+  # no que el retail solo no baste. Su mejora en 2020-2026 no es prueba fuera de muestra.
   # Si Commercials cuenta, todo sigue igual (refuerzo y conflicto). Escaneo y backtest con ella
   # encendida y apagada: docs/INFORME_CAMBIOS_v5.md.
   cot_exige_commercials: false
@@ -259,7 +273,9 @@ backtest:
 # ---------------------------------------------------------------------------
 # Decisión de Dan (ronda 4). Acciones y ETF no tienen COT: el Paso 1 usa estacionalidad y
 # valoración (manual de NEO, 2.1.2 y 2.1.4; confirmación de Dan del 2-nov-2026).
-# Hay sesgo SOLO si las dos votan y coinciden: la estacionalidad nunca decide sola [Bernd B5, B13].
+# Hay sesgo SOLO si las dos votan y coinciden: la estacionalidad nunca decide sola [Bernd B5, B13;
+# p10: «The calendar, it gets a vote. It does not get to decide»]. metodo-bernd-two-step.md: «Las
+# acciones no tienen COT: en ellas el Step 1 usa solo estacionalidad, valoración».
 # Usa las mismas reglas de estacionalidad (15 años, robustez) y de valoración (referencias y
 # `min_referencias`) que los futuros, y el mismo `sesgo.bajista` y `sesgo.solo_alcista`.
 sesgo_sin_cot:
@@ -288,10 +304,16 @@ perfil_indices:
   activo: true
   grupos: [indices]
   valoracion:
-    # Valuation Tool con length 13 frente a los tipos (p14; CRbZl9gGfLk 4:32-5:18).
+    # Valuation Tool con length 13 frente a los tipos (p14; CRbZl9gGfLk 4:32-5:18). Qué referencia
+    # decide: ver la línea `referencias` (hoy BONOS primero).
     periodo_roc: 13
-    # [INTERPRETACIÓN] «Frente a bonos primero, luego tipos» (p49): decide la PRIMERA referencia de
-    # la lista con dato; las demás (DXY, oro) se calculan y se muestran, pero no votan.
+    # [INTERPRETACIÓN] Bonos primero y luego tipos: p49 (Dow, 2023) dice que los bonos del Tesoro
+    # son «usually the primary asset», y p14 y p64 (2026) hablan de los tipos de interés. El orden
+    # es nuestro. Decide la PRIMERA referencia de la lista con dato; las demás (DXY, oro) se
+    # calculan y se muestran, pero no votan (p49 las cita como secundarias).
+    # Contraste (ronda 5): CHOCA en parte. p13, p14 y p64 (2026) y el manual de NEO 2.1.3 hablan de
+    # los tipos de interés; solo p49 (2023, Dow) pone los bonos delante. Propuesta P4 (TIPOS primero),
+    # sin aplicar, en docs/INFORME_CAMBIOS_v6.md.
     referencias: [BONOS, TIPOS]
   # El ancla es la valoración; el COT pasa a ser un aviso (ni ancla ni resta).
   anclas: [valoracion]
@@ -302,8 +324,10 @@ perfil_indices:
     estacionalidad: 1
     ciclo_electoral: 1
   estacionalidad_puede_restar: false
-  # Ciclo electoral de EE. UU.: solo informativo por defecto (decisión de Dan). Las cifras son las
-  # del encargo, con su fuente; ATLAS no las ha verificado.
+  # Ciclo electoral de EE. UU.: solo informativo por defecto (decisión de Dan). Las cifras coinciden
+  # con p15 de bernd-youtube-aprendizajes.md (p81 repite la de compra); ATLAS no las ha recalculado. p15 avisa de una
+  # tensión: en otro short Bernd dice que en 2026 encaja mejor el ciclo de «años de presidencia de
+  # Trump» que el de midterm (los dos apuntan al alza en noviembre y diciembre).
   ciclo_electoral:
     vota: false
     ventanas:
@@ -320,18 +344,20 @@ perfil_indices:
         hasta: "11-30"
         direccion: alcista
         dato: "+4,6 % de media"
-        fuente: "p15 y p81; vídeo CRbZl9gGfLk 5:18-7:35"
+        fuente: "p15; vídeo CRbZl9gGfLk 5:18-7:35"
       - nombre: "mini-ventana de venta de midterm"
         fase: midterm
         desde: "12-10"
         hasta: "12-17"
         direccion: bajista
-        dato: null
-        fuente: "p15 y p81; vídeo CRbZl9gGfLk 5:18-7:35"
+        dato: "-1,4 %"
+        fuente: "p15; vídeo CRbZl9gGfLk 5:18-7:35"
 
 # ---------------------------------------------------------------------------
 # 11. Cruces de divisas sin futuro (modo `cruce` de universo.yaml: AUDJPY, EURJPY)
 # ---------------------------------------------------------------------------
+# Respaldo: solo el manual de NEO (2.1.4, marcado «POR CONFIRMAR CON DAN»); los dos ficheros del
+# método no hablan de cruces.
 # Se leen los COT de las dos divisas (manual de NEO 2.1.4; ejemplo AUDJPY del 25-nov: 6A largo y
 # 6J corto, «coherentes con un largo de AUDJPY»). Regla: se calcula el sesgo de los futuros de las
 # dos patas con estas mismas reglas, y el cruce tiene sesgo SOLO si las dos lo tienen y en

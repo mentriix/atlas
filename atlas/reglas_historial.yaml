@@ -47,3 +47,8 @@ versiones:
   fecha: '2026-12-08'
   cambio: 'Correccion de la ronda 4: cruces de divisas (sesgo_cruce) y dos variantes propuestas y APAGADAS, pendientes de Dan: cot_exige_commercials (el retail solo no sostiene un sesgo) y sesgo_sin_cot.estacionalidad_con_menos_anios.
     Ningun sesgo de los 42 futuros cambia.'
+- version: 2026-12-08-v12
+  sha256: cf5e4581593b4c18
+  fecha: '2026-12-08'
+  cambio: 'Ronda 5: contraste de citas con bernd-youtube-aprendizajes.md y metodo-bernd-two-step.md. Solo cambian comentarios, fuentes y el dato informativo de la mini-ventana de venta del ciclo electoral
+    (-1,4 %, p15). Ningun sesgo cambia.'
