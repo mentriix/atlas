@@ -20,7 +20,8 @@ ATLAS **no envía órdenes** ni se conecta a ningún bróker. Tampoco inventa da
 
 Documentos:
 
-- [docs/INFORME_CAMBIOS_v6.md](docs/INFORME_CAMBIOS_v6.md): quinta ronda (vigente). Contraste de todas las citas con los ficheros del método ([tabla](docs/resultados/ronda5_contraste_referencias.md)), diagnóstico de NQ del 20-nov y tres propuestas con su antes/después, sin aplicar.
+- [docs/INFORME_CAMBIOS_v7.md](docs/INFORME_CAMBIOS_v7.md): sexta ronda (vigente). Las divisas de FRED se quedaban en el 23-nov: causa real y corrección con las publicaciones H.10 de la Fed. Ningún sesgo cambia. Propuesta de interfaz en [docs/frontend/](docs/frontend/README.md).
+- [docs/INFORME_CAMBIOS_v6.md](docs/INFORME_CAMBIOS_v6.md): quinta ronda. Contraste de todas las citas con los ficheros del método ([tabla](docs/resultados/ronda5_contraste_referencias.md)), diagnóstico de NQ del 20-nov y tres propuestas con su antes/después, sin aplicar.
 - [docs/INFORME_CAMBIOS_v5.md](docs/INFORME_CAMBIOS_v5.md): corrección de la cuarta ronda. Símbolos nuevos, cruces de divisas y dos variantes propuestas y apagadas.
 - [docs/INFORME_CAMBIOS_v4.md](docs/INFORME_CAMBIOS_v4.md): cuarta ronda. Universo ampliado y modo sin COT, perfil de índices, casos de 15 años, sesgo bajista reactivado y su diagnóstico, y escaneos y backtest con las reglas v10.
 - [docs/INFORME_CAMBIOS_v3.md](docs/INFORME_CAMBIOS_v3.md): tercera ronda. Sesgo bajista desactivado, valoración, interpretaciones probadas, revisión independiente y el backtest con las reglas actuales.
@@ -463,7 +464,7 @@ Lo que entregue cualquier proveedor pasa por la misma limpieza que los incluidos
 | COT | API pública de la CFTC (Socrata `6dca-aqww`, Legacy Futures Only). Respaldo: ficheros anuales `deacot{año}.zip` | Oficial |
 | Fecha de publicación del COT | Tabla de anuncios de la CFTC (cierres del gobierno, correcciones) + regla de festivos federales | Ver [atlas/datos/publicaciones.py](atlas/datos/publicaciones.py) |
 | Precios de futuros | Yahoo Finance (`GC=F`, `ES=F`…) | Continuo del proveedor; los saltos de roll se retroajustan al leer ([atlas/datos/rolls.py](atlas/datos/rolls.py)) |
-| Divisas al contado | FRED (Reserva Federal, tipos de cambio H.10) | Para estacionalidad y casos. Se publican los lunes con la semana anterior: con una fecha de corte no se usan hasta 7 días después |
+| Divisas al contado | FRED (Reserva Federal, tipos de cambio H.10) | Para estacionalidad y casos. Se publican los lunes con la semana anterior: con una fecha de corte no se usan hasta 7 días después. Si FRED se queda atrás, se completa con las publicaciones semanales H.10 de la Fed, solo después de comprobar que coinciden con FRED en los días comunes ([informe v7](docs/INFORME_CAMBIOS_v7.md)) |
 | Índices de contado | Yahoo (`^GSPC`, `^NDX`, `^DJI`, `^RUT`, `^N225`) | Para estacionalidad y casos |
 | Tipo a 10 años | FRED `DGS10` | Oficial. Se publica al día siguiente: con una fecha de corte no se usa el dato del día anterior |
 
