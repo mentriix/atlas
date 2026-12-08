@@ -1,162 +1,99 @@
-# ATLAS: diseño de la interfaz (rediseño del 8-dic-2026)
+# ATLAS: diseño de la interfaz
 
-Estado: **diseño para aprobar.** No hay código de interfaz y en esta ronda no se toca el backend.
+Estado: **diseño para aprobar.** No hay código de interfaz y el backend no cambia.
 
-La maqueta está en Paper, en el archivo «ATLAS — Terminal de sesgo» de la cuenta del equipo: https://app.paper.design/file/01M9AXY3JPY06SPQRGKXPYQ3CR. Tiene dos páginas:
-- **«Rediseño 8-dic»**: la maqueta nueva, con los datos reales del 8-dic-2026 y las reglas `2026-12-08-v12`.
-- **«Archivo · ronda 6»**: las nueve pantallas anteriores, archivadas sin borrar.
+La maqueta está en Paper, archivo «ATLAS — Terminal de sesgo»: https://app.paper.design/file/01M9AXY3JPY06SPQRGKXPYQ3CR, página **«ATLAS»**. Son seis pantallas de 1440 de ancho, solo con lo que verá la aplicación, sin notas ni textos explicativos. Usan los datos reales del 8-dic-2026 y las reglas `2026-12-08-v12`.
 
-Por qué se rehízo: a Dan la versión de la ronda 6 le parecía fea y difícil, y la revisión de NEO le daba un 4,5/10. Ninguna pantalla contestaba de un vistazo a «¿qué activos tienen sesgo, hacia dónde, cuánto y por qué?». El fichero de la revisión (`revision-ui-ux-2026-12-08.md`) no estaba en este equipo; se ha trabajado con lo que resume el encargo.
+La página «Archivo · ronda 6» guarda las pantallas anteriores.
 
-Cada pantalla de Paper mide 1840 de ancho:
-- 1440 son la pantalla;
-- 400, a la derecha, son el panel «Origen de los datos», que dice de qué comando y campo sale cada cifra. Ese panel no forma parte de la interfaz.
+Este documento es la referencia de la maqueta: de dónde sale cada cifra, cómo se traduce cada código y qué estilo se usa. Nada de esto va dentro de la aplicación.
 
 ## Principios (no cambian)
 
 1. **Cada cifra sale de un campo real del JSON** de un comando `atlas`. Si un dato no sale de un campo, no está en la pantalla. La interfaz solo traduce y da formato: textos, fechas y colores.
 2. **Paso 1, nada más.** Ni zonas, ni entradas, ni stop, ni objetivos.
-3. **Independiente del bróker.** La ejecución (`hyperliquid`, `cfd`) se enseña como el dato que es: no hay selector ni comparación de brókeres.
-4. **La fuerza no es un ranking.** Se escribe en texto («débil», «moderado», «fuerte»), nunca como barras, estrellas ni orden.
-5. **El orden es el del backend** (`escanear.orden`). No hay orden por fuerza ni por puntos: sería un ranking.
+3. **Separado por dónde se opera, sin comparar.** Futuros, Hyperliquid y CFD van en pantallas distintas porque así lo pide Dan. No hay selector ni comparación de brókeres.
+4. **La fuerza no es un ranking.** Se escribe en texto («Débil», «Moderado», «Fuerte»), nunca como barras, estrellas ni orden.
+5. **El orden es el del backend** (`escanear.orden`): dentro de cada grupo, primero los que tienen sesgo y después los neutrales. No hay orden por fuerza ni por puntos.
 6. **«Sin datos» se ve,** en ámbar y con su motivo. Nunca se oculta ni se pone a cero.
+7. **Sin relleno.** Ni subtítulos que expliquen la pantalla, ni notas al pie, ni textos de ayuda. El detalle de cada activo está en su ficha.
 
 ## Pantallas
 
-La barra superior es igual en todas:
-- a la izquierda, el logo y la palabra «ATLAS»;
-- tres entradas: **Sesgos** (inicio), **Historial** y **Activos**;
+Barra superior, igual en todas:
+- a la izquierda, el logo y «ATLAS»;
+- las pestañas **Futuros · Hyperliquid · CFD · Historial**, con la activa en violeta;
 - a la derecha:
-  - el punto de estado: blanco «Al día», o ámbar con el texto de `accion` si `estado.al_dia` es falso;
+  - el punto de estado «Al día» (`estado.al_dia`); en ámbar, con el texto de `accion`, si no lo está;
   - el último COT (`estado.cot.ultimo_disponible`);
-  - el menú **⚙ Avanzado** (Backtest, Variantes, Reglas, Estado de datos).
+  - el botón ⚙ de Avanzado.
 
-La pantalla activa se marca con fondo `#1B1B21` y un subrayado blanco de 2 px. No hay color de acento.
+### 1 · Futuros (inicio)
 
-### 01 · Sesgos (inicio)
+Los 40 futuros del catálogo que no tienen otra ejecución (`atlas escanear`).
 
-Responde a «¿qué activos tienen sesgo, hacia dónde, cuánto y por qué?».
+1. Título y, a la derecha, «COT 1 dic · precios 7 dic» (`cot_informe`, `precio_hasta`).
+2. Tres tarjetas de recuento: alcistas 14, bajistas 7 y neutrales 19 (`activos[].sesgo`).
+3. Filtro de dirección (Todos 40 · Alcistas 14 · Bajistas 7 · Neutrales 19) y buscador.
+4. Seis secciones por grupo (`activos[].grupo`) en dos columnas:
+   - izquierda: Divisas (9), Energía (5) y Metales (5);
+   - derecha: Agrícolas (13), Índices (5) y Bonos (3).
 
-1. **Cabecera:** el corte, la fecha del COT y la última barra de precio, más el buscador de activo.
-2. **Franja de resumen** (`atlas escanear → activos[].sesgo`). En una línea: «15 ▲ ALCISTA · 7 ▼ BAJISTA · 32 — NEUTRAL». Debajo, el recuento por clase:
+   Cada sección lleva su recuento a la derecha (▲ alcistas, ▼ bajistas, — neutrales) y una tabla de cuatro columnas:
 
-   | Clase | Total | Alcistas | Bajistas | Neutrales |
-   |---|---|---|---|---|
-   | FUT | 40 | 14 | 7 | 19 |
-   | HL | 11 | 1 | 0 | 10 |
-   | CRZ | 2 | 0 | 0 | 2 |
-   | S/COT | 1 | 0 | 0 | 1 |
-
-3. **Filtros, siempre visibles en una fila:** Clase, Dirección y Fuerza.
-4. **Con sesgo · 22.** Una fila por activo, con siete columnas y ninguna más:
-
-   | Columna | De dónde sale |
+   | Columna | Campo |
    |---|---|
-   | Clase | Calculada (ver «Clase») |
-   | Activo | Sigla en 14/600 y `nombre` en 14/400 secundario |
-   | Sesgo | `sesgo`, como pastilla: ▲ ALCISTA, ▼ BAJISTA |
-   | Fuerza | `fuerza` en texto |
+   | Activo | `activo` en negrita y `nombre` en gris |
+   | Sesgo | `sesgo`, en pastilla: ▲ Alcista, ▼ Bajista o Neutral |
+   | Fuerza | `fuerza` («—» si es neutral) |
    | Puntos | `puntuacion`, con signo |
-   | Por qué | Una línea construida con `evidencias` y `estacionalidad` (ver «Traducciones») |
-   | Datos | `cot_informe` y el número de `avisos`, con un punto ámbar si hay alguno |
 
-   - Al pulsar una fila se abre su ficha.
-   - Debajo de GC y SI van, con «↳», sus perpetuos de Hyperliquid (`tambien_como`): xyz:GOLD y xyz:SILVER. Dicen «Analizado con GC: comparte su sesgo» y no suman en la franja.
-   - Encima de la tabla va el `orden` del backend.
-   - Debajo, una sola línea: «La fuerza describe, no ordena. Backtest v12 (42 futuros, 2012–2026) a 8 semanas: exceso de +0,2 (débil), +6,3 (moderado) y +1,0 ± 4,8 (fuerte, 109 señales) puntos». Sale de `backtest → por_fuerza.*.8s` del periodo completo. Por periodos cambia mucho: «fuerte» da −2,1 en ajuste y +5,7 en validación, con pocas señales (59 y 50).
-5. **Neutrales · 32, plegados debajo.** Nunca se mezclan con los que tienen sesgo. Se agrupan por `motivo_neutral`, traducido, y cada motivo se despliega por separado:
+Al pulsar una fila se abre su ficha.
 
-   | Motivo | Activos |
-   |---|---|
-   | Sin evidencia | 10 |
-   | Sin COT y sin evidencia | 8 |
-   | Índice sin valoración a favor | 5 |
-   | Sin evidencia de COT | 2 |
-   | Solo estacionalidad (no decide sola) | 2 |
-   | Puntuación insuficiente | 1 |
-   | Cruce con una pata neutral | 1 |
-   | Cruce con las dos patas neutrales | 1 |
-   | Sin COT, solo estacionalidad | 1 |
-   | Sin COT, solo valoración | 1 |
+### 2 · Hyperliquid
 
-   Al pie se nombran los cuatro perpetuos que también son neutrales por su futuro: xyz:SP500 (ES), xyz:EUR (EUR), xyz:JPY (JPY, al revés) y xyz:XYZ100 (NQ).
+Lo que se opera en Hyperliquid: 11 filas de `escanear` con `ejecucion` en Hyperliquid y los 6 perpetuos que se analizan con un futuro (`tambien_como`, `tambien_como_invertido`). Total 17: 3 alcistas, 0 bajistas y 14 neutrales.
 
-Ya no está en el inicio:
-- el mapa de calor por grupo;
-- el texto de celda que cambiaba de color;
-- los KPI de backtest.
+Mismas tarjetas, filtro y tabla que Futuros, en tres secciones:
+- **Cripto (9):** BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX y HYPE. En BTC y ETH el nombre lleva «· CME» porque se analizan con el futuro del CME y su COT.
+- **Materias primas, índices y divisas (6):** xyz:GOLD, xyz:SILVER, xyz:SP500, xyz:EUR, xyz:JPY y xyz:XYZ100. El nombre lleva el futuro con el que se analiza («Oro · GC»; «Yen · JPY inverso», porque cotiza USDJPY). Comparten el sesgo de ese futuro.
+- **Acciones (2):** AAPL y xyz:TSLA.
 
-### 02 · Activos
+### 3 · CFD
 
-El universo completo: las 54 filas de `escanear` y los 6 perpetuos de `tambien_como`, que suman 60. Se filtra por clase y por dirección. En la maqueta está activo el filtro HL, con 17 filas.
+Lo que se opera por CFD: 3 filas, las tres neutrales.
+- **Cruces:** AUDJPY y EURJPY, con dos columnas para las patas (base y cotizada), cada una con su sesgo. AUDJPY: AUD alcista y JPY neutral. EURJPY: las dos neutrales.
+- **Índices:** GER40 (DAX), sin COT.
 
-Columnas:
-- Clase y Activo;
-- Grupo;
-- «Se analiza con»:
-  - el futuro del CME en BTC y ETH;
-  - el futuro en los perpetuos xyz;
-  - su propia serie en los activos sin COT;
-  - sus dos patas en los cruces (AUD y JPY; EUR y JPY);
-- Ejecución, de `atlas activos → universo.activos[].ejecucion`;
-- Sesgo de hoy.
+### 4 · Ficha de activo (ejemplo: ZB)
 
-Los 40 futuros FUT no tienen ejecución definida: se escribe «sin definir». BTC y ETH sí la tienen (`["hyperliquid"]`), porque el universo los lista con el mismo símbolo como perpetuos; por eso salen HL.
+`atlas sesgo ZB`.
+- **Cabecera:** mercado y grupo, sigla y nombre; a la derecha, sesgo, fuerza y puntos.
+- **Por qué:** una fila por factor con su detalle y sus puntos (`factores`, `evidencias_a_favor`):
+  - COT −2: commercials en extremo corto en 1A, 2A, 3A y MAX · 9 estadísticas válidas;
+  - Estacionalidad −1: bajista 11 de 15 años · del 8 dic al 5 ene;
+  - Valoración 0: en rango.
+- **COT por grupo:** neto, cambio, índice 1A y lectura (traducida).
+- **Casos COT:** matriz de ventana (6M, 1A, 2A, 3A, MAX) por horizonte (4 semanas, 8 semanas, 3 meses). Cada celda lleva el acierto y el número de casos. Las que cuentan van resaltadas; las que no, atenuadas. Arriba, «9 de 15 cuentan».
+- **Estacionalidad:** 5, 10 y 15 años en barras partidas (verde, años que suben; rojo, años que bajan), con «N de M bajan» al lado.
+- **Valoración:** un riel de −100 a +100 por referencia, con su valor.
+- **Últimas 13 semanas** (`atlas sesgo ZB --fecha`): una celda por semana con la puntuación; la de hoy con borde blanco.
 
-El motivo de un «sin datos» (por ejemplo, la estacionalidad de SOL) no viene en `escanear`: sale de `atlas sesgo X` o de la nota del universo.
+El gráfico del índice COT sale de la ficha hasta que ATLAS exporte esa serie (`atlas cot ZB --semanas 52`, propuesto y sin hacer).
 
-### 03 · Ficha de activo
+### 5 · Historial
 
-Es la mejor pantalla de la ronda 6: se ha mejorado sin rehacerla. La maqueta usa ZB.
+Solo los cambios de sesgo entre un corte semanal y el anterior (`atlas escanear --fecha`), del más reciente al más antiguo.
+- Cada semana es una tarjeta con su fecha y el número de cambios.
+- Cada fila: sigla y mercado (Futuros, Hyperliquid o CFD), el cambio en pastillas (Neutral → ▲ Alcista) y la causa.
+- Desplegadas, las dos últimas semanas (8 dic, 10 cambios; 1 dic, 11). Plegadas debajo, 24 nov (9), 17 nov (8), 10 nov (9) y 3 nov (6). Al final, «Ver más semanas».
 
-- **Cabecera:**
-  - clase, sigla y nombre;
-  - pastilla de sesgo con la fuerza y los puntos al lado y al mismo tamaño;
-  - avisos y fechas de los datos.
-- **Por qué**, en dos o tres líneas y antes de cualquier gráfico. Sale de `evidencias_a_favor` y `factores`, traducido:
-  - «COT bajista: commercials en extremo corto en 1A, 2A, 3A y MAX (9 estadísticas válidas)»;
-  - «Estacionalidad bajista: 11 de 15 años, del 8 dic al 5 ene»;
-  - «Valoración en rango: no vota».
-- **Fichas de factor:**
-  - COT, estacionalidad y valoración, con sus puntos;
-  - perfil de índices, que en ZB sale como «No aplica».
-- **Gráfico del índice COT**, con la etiqueta ámbar **«Pendiente de backend»**. ATLAS no exporta esa serie: la propuesta es `atlas cot ZB --semanas 52`, sin hacer. Los valores de la maqueta salen de la caché, así que este gráfico es la única excepción al principio 1 y lo dice. Las barras van en gris: blancas si están en extremo (≤ 20 o ≥ 80) y gris terciario si no. Nada de rojo ni verde, porque un extremo no es una dirección: depende de la lectura del grupo.
-- **COT por grupo:** neto, cambio, índice 1A y lectura (traducida, ver «Traducciones»).
-- **Casos COT:** las 15 filas de `cot.casos`. Las 6 que no cuentan van atenuadas, con su motivo traducido.
-- **Estacionalidad:**
-  - históricos de 5, 10 y 15 años como barras partidas;
-  - robustez de −6, −3, +3 y +6 días.
-- **Valoración:** rieles de −100 a +100.
-- **Últimas 13 semanas** (`atlas sesgo ZB --fecha`), con celdas del color de la dirección y la de hoy con borde blanco.
+La causa dice qué campos del resumen cambiaron (`cot`, `estacionalidad`, `valoracion`), traducidos y en ese orden:
+- si cambian varios, van todos;
+- un cambio de estado sin cambio de dirección también es causa («estacionalidad alcista válida → alcista frágil»);
+- en los cruces, qué pata cambió. La pata solo viene como texto en `evidencias` («Pata base AUD: …»).
 
-**Ficha de cruce (03b, AUDJPY):**
-- la clase CRZ;
-- el «por qué» («Cruce con una pata neutral: el futuro AUD es alcista y el futuro JPY, neutral. Un cruce solo tiene sesgo si sus dos patas van en direcciones contrarias»);
-- las dos patas, con su sesgo y sus avisos literales;
-- la ejecución (CFD), de `clasificacion.ejecucion`: `atlas sesgo` sí la trae;
-- la nota del universo.
-
-Cruces y Sin COT ya no tienen pantalla propia: son filtros de clase y su detalle va en la ficha.
-
-### 04 · Historial (solo cambios)
-
-Ya no hay cuadrícula de activo × fecha. Solo salen los **cambios de sesgo entre dos cortes**, agrupados por fecha, la más reciente arriba.
-
-Cada línea lleva:
-- la clase;
-- el activo;
-- el cambio en pastillas (`NEUTRAL → ALCISTA`);
-- la **causa en una frase**: qué campos del resumen de `escanear` cambiaron (`cot`, `estacionalidad`, `valoracion`), traducidos y en ese orden. Reglas para escribirla:
-  - si cambian varios, van todos («COT, estacionalidad y valoración cambian», como RB el 24 nov);
-  - un cambio de estado sin cambio de dirección también es causa («la estacionalidad en contra pasa de válida a frágil», como HO el 24 nov);
-  - en los cruces, qué pata cambió. La pata solo viene como texto en `evidencias` («Pata base AUD: …»), así que se lee de ahí.
-
-Por defecto ocupa una pantalla de alto:
-- el 8 dic va desplegado, con 10 cambios;
-- el 1 dic (11), el 24 nov (9) y el 17 nov (8) van plegados;
-- «Ver más» abre las 8 semanas anteriores (59 cambios).
-
-Es una **propuesta**: no hay comando de historial. Son cortes recalculados con `atlas escanear --fecha`, no escaneos guardados en su día. La pantalla lo dice en una línea.
+No hay comando de historial: son cortes recalculados con `atlas escanear --fecha`, no escaneos guardados en su día.
 
 Recuento de cambios por semana:
 
@@ -164,55 +101,34 @@ Recuento de cambios por semana:
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Cambios | 6 | 10 | 9 | 4 | 7 | 8 | 6 | 9 | 8 | 9 | 11 | 10 |
 
-### 05 · Avanzado
+### 6 · Avanzado
 
-Se abre desde el menú ⚙ de la barra. Tiene un menú lateral con cuatro apartados:
-- **Backtest:** exceso ± error típico, ajuste frente a validación, por grupo, por fuerza y las advertencias literales;
-- **Variantes:** las dos, apagadas;
-- **Reglas:** versión, huella, catálogo e historial de 11 versiones;
-- **Estado de datos:** COT, precios y universo.
+Se abre con ⚙. Cuatro apartados: **Backtest**, Variantes, Reglas y Datos. La maqueta enseña Backtest:
+- dos tarjetas: exceso a 8 semanas en ajuste (+2,2; 2012–2019, 1418 señales) y en validación (+1,9; 2020–2026, 1246 señales);
+- tabla por fuerza: débil +0,2 ± 1,2 (1742), moderado +6,3 ± 1,7 (813), fuerte +1,0 ± 4,8 (109);
+- tabla por grupo, con el número de señales en ámbar si son menos de 100 (Índices 30, Cripto 29).
 
-El contenido es el de la ronda 6, sin retoques. Lo único que cambia es el color: el verde ya no marca «al día» (el verde solo significa alcista).
+Sale de `docs/resultados/backtest_v12_periodos.json` (`por_fuerza`, `por_grupo`, `periodos`). Variantes, Reglas y Datos tienen el contenido de la ronda 6 sin cambios.
 
-### 06 · Sistema de diseño
+## Mercado de cada activo
 
-Reúne:
-- la paleta;
-- la tabla de contraste, calculada en la propia página con la fórmula WCAG;
-- las clases y las pastillas de sesgo;
-- la tipografía;
-- los cuatro estados (con datos, sin datos, cargando, error);
-- el menú Avanzado abierto;
-- las animaciones.
+Cada fila va a una sola pantalla, por este orden:
 
-## Clase
+1. **Hyperliquid:** símbolo `xyz:*`, o `ejecucion` incluye `hyperliquid` (`atlas activos → universo.activos[].ejecucion`). Entran BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX, HYPE, AAPL y xyz:TSLA, más los 6 perpetuos de `tambien_como`.
+2. **CFD:** `modo = cruce` (AUDJPY, EURJPY) o `ejecucion = ["cfd"]` sin COT (GER40).
+3. **Futuros:** el resto (40).
 
-Una sola etiqueta de clase por fila, por este orden de prioridad:
-
-1. **HL · Hyperliquid:** símbolo `xyz:*`, o `ejecucion` incluye `hyperliquid`. Entran BTC, ETH, SOL, XRP, BNB, DOGE, ADA, TRX, HYPE, AAPL y xyz:TSLA. Si se analiza con un futuro, la fila lo dice («analizado con el futuro BTC del CME», «analizado con GC»).
-2. **CRZ · Cruce:** `modo = cruce` (AUDJPY y EURJPY).
-3. **S/COT · Sin COT:** `modo = sin_cot` y no Hyperliquid. Hoy solo GER40. Significa «menos evidencia».
-4. **FUT · Futuros:** el resto de los 42 futuros del catálogo (40).
-
-Los perpetuos que se analizan con un futuro (xyz:GOLD, xyz:SILVER, xyz:SP500, xyz:EUR, xyz:JPY, xyz:XYZ100) no son filas del escaneo: salen de `tambien_como` y `tambien_como_invertido`. Se enseñan como filas HL aparte que comparten el sesgo de su futuro, al revés en xyz:JPY. Su futuro sigue siendo FUT.
-
-| Clase | Color | Pastilla | Forma |
-|---|---|---|---|
-| FUT | `#60A5FA` sobre `#1E2A3A` | «FUT» | Rectangular |
-| HL | `#E879F9` sobre `#34223A` | «◆ HL» | Esquinas cortadas y rombo. Es la más llamativa a propósito |
-| CRZ | `#22D3EE` sobre `#153139` | «× CRZ» | Redonda, con aspa |
-| S/COT | `#C9B79C` sobre `#2F2C2B` | «S/COT» | Borde discontinuo |
-
-La clase no usa verde ni rojo, que son del sesgo. Sale como pastilla pequeña en cada fila, en los filtros y en la ficha.
+Nombres en pantalla: se quita lo que ya dice la sección. «Bitcoin (CME)» pasa a «Bitcoin · CME»; «Oro (perpetuo XYZ en Hyperliquid)» a «Oro · GC»; «DAX (índice alemán, sin futuro con COT en el catálogo)» a «DAX»; «Hyperliquid (token HYPE)» a «Hyperliquid»; los cruces pierden «(cruce)».
 
 **Decisiones de Dan:**
-- **La clase de BTC y ETH.** Son futuros del CME con COT y, con el mismo símbolo, perpetuos de Hyperliquid. Con la regla salen HL.
-- **Los futuros con perpetuo HL.** GC, SI, ES, EUR, JPY y NQ se quedan FUT y sus perpetuos van en fila aparte. Falta confirmar que es lo que Dan quiere.
-- **El nombre de la clase HL.** Es un sitio de ejecución, y la clase más llamativa: roza el principio «independiente del bróker». Además mezcla dos activos con COT (BTC, ETH) con nueve sin COT. Alternativa: llamarla «Perpetuo» y dejar el bróker solo en la columna Ejecución.
-- **Si `escanear` debe traer `ejecucion`.** Hoy no la trae: la clase se calcula cruzando con `atlas activos` (`atlas sesgo` sí la trae, en `clasificacion.ejecucion`).
-  - El cambio mínimo propuesto es un campo por fila de `escanear`: `"ejecucion": ["hyperliquid"] | ["cfd"] | null`. Sería `null` en los 40 futuros FUT, que no tienen ese dato, y `["hyperliquid"]` en BTC y ETH.
+- **BTC y ETH** son futuros del CME con COT y, con el mismo símbolo, perpetuos de Hyperliquid. Con la regla van a Hyperliquid. ¿Se quedan ahí?
+- **GC, SI, ES, EUR, JPY y NQ** están en Futuros, y sus perpetuos en Hyperliquid, con el sesgo del futuro. ¿Es lo que quiere?
+- **Si `escanear` debe traer `ejecucion`.** Hoy no la trae: el mercado se calcula cruzando con `atlas activos` (`atlas sesgo` sí la trae, en `clasificacion.ejecucion`).
+  - El cambio mínimo propuesto es un campo por fila de `escanear`: `"ejecucion": ["hyperliquid"] | ["cfd"] | null`. Sería `null` en los 40 futuros y `["hyperliquid"]` en BTC y ETH.
   - No toca `reglas_sesgo.yaml` ni ningún sesgo.
   - No se ha hecho.
+
+El motivo de un «sin datos» (por ejemplo, la estacionalidad de SOL) no viene en `escanear`: sale de `atlas sesgo X` o de la nota del universo, y se ve en la ficha.
 
 ## Traducciones
 
@@ -307,114 +223,85 @@ El extremo se escribe «extremo largo» o «extremo corto»; los horizontes, «4
 
 `caducada` no es un motivo: es un campo aparte (`true` si el horizonte ya pasó desde que nació la señal). Se escribe «caducada» al lado del motivo. En ZB, el caso 6M a 4 semanas.
 
-**«Por qué» en la tabla de inicio.** Es una línea:
-- Parte de COT, construida con las `evidencias` que empiezan por «COT»:
-  - un solo grupo: «COT: commercials en extremo corto»;
-  - dos grupos: «COT: commercials y minoristas en extremo». La pastilla da la dirección del sesgo, no el extremo de cada grupo: ese detalle (largo o corto, y la lectura) va en la ficha.
-- Después, separados por «·»:
-  - «estacionalidad N/M años» si la estacionalidad vota a favor del sesgo, y «estacionalidad en contra N/M años» si vota en contra. N y M salen de la evidencia «Estacionalidad X: N de M años» (en la ficha, de `anios_a_favor` y `anios_total`). El 8 dic todas las que votan van a favor; en cortes anteriores no (SB el 15 sep, ZM el 29 sep, MXN el 27 oct, HO y RB el 10 nov, NG el 1 dic);
-  - «infravalorado» o «sobrevalorado» si vota la valoración;
-  - «estacionalidad frágil / anulada / contradictoria» si hay estacionalidad pero no vota.
+## Paleta
 
-Las líneas más largas (por ejemplo, HO) pasan a dos renglones dentro de la fila de 48 px. En los neutrales, el «por qué» es el motivo traducido.
+Negro neutro con violeta solo para la interacción (la paleta de la ronda 6, que es la que gusta a Dan). La paleta de NEO del primer rediseño del 8-dic se descartó.
 
-## Paleta (fija)
-
-Los valores son de NEO. No se cambian sin recalcular el contraste. No hay color de acento: el violeta de la ronda 6 sale.
-
-| Rol | Hex | Contraste sobre fondo / tarjeta |
+| Rol | Hex | Contraste sobre fondo / tarjeta / elevada |
 |---|---|---|
-| Fondo | `#0A0A0C` | — |
-| Tarjeta | `#121216` | — |
-| Elevada (cabeceras, campos, pestaña activa) | `#1B1B21` | — |
-| Hover / fila seleccionada | `#25252D` | — |
-| Filete | `#32323C` | 1,56 / 1,47 (separa; no es texto) |
-| Texto | `#F5F5F7` | 18,17 / 17,16 |
-| Texto secundario | `#B4B4BE` | 9,62 / 9,09 |
-| Texto terciario (solo notas, nunca cifras) | `#9494A0` | 6,60 / 6,23 |
-| ALCISTA (pastilla `#1B3327`) | `#4ADE80` | — / 10,72; sobre su pastilla 7,78 |
-| BAJISTA (pastilla `#382326`) | `#FF7A7A` | — / 7,40; sobre su pastilla 5,79 |
-| NEUTRAL (contorno y texto, sin relleno) | `#A8A8B3` | — / 7,93 |
-| FUT (pastilla `#1E2A3A`) | `#60A5FA` | — / 7,35; sobre su pastilla 5,71 |
-| HL (pastilla `#34223A`) | `#E879F9` | — / 7,59; sobre su pastilla 5,94 |
-| CRZ (pastilla `#153139`) | `#22D3EE` | — / 10,34; sobre su pastilla 7,59 |
-| S/COT (pastilla `#2F2C2B`, borde discontinuo) | `#C9B79C` | — / 9,55; sobre su pastilla 7,08 |
-| Aviso / sin datos (pastilla `#372E18`) | `#FBBF24` | 11,85 / 11,19 |
+| Fondo | `#09090B` | — |
+| Tarjeta | `#111113` | — |
+| Elevada (barra de filtros, cabeceras de tabla, buscador) | `#18181B` | — |
+| Filete | `#232329` | separa; no lleva información |
+| Filete suave (entre filas) | `#1B1B20` | — |
+| Texto | `#F4F4F5` | 18,10 / 17,16 / 16,12 |
+| Texto secundario | `#A1A1AA` | 7,76 / 7,36 / 6,91 |
+| Texto terciario (cabeceras, neutrales) | `#8A8A93` | 5,81 / 5,51 / 5,18 |
+| Violeta (pestaña activa, logo) | `#7050F5` | blanco sobre violeta 5,05 |
+| Alcista (pastilla `#13291D`) | `#4ADE80` | 11,42 / 10,82 / 10,17; sobre su pastilla 8,84 |
+| Bajista (pastilla `#2D1719`) | `#F87171` | 7,19 / 6,82 / 6,40; sobre su pastilla 6,08 |
+| Neutral (pastilla `#1E1E23`) | texto `#A1A1AA` | 6,48 |
+| Aviso, sin datos | `#FBBF24` | 11,92 / 11,30 / 10,61 |
 
-El contraste está calculado con la fórmula WCAG 2.x, (L1 + 0,05) / (L2 + 0,05). Se ha hecho dos veces: en la página 06 de la maqueta y en un script aparte. Coincide con los valores de NEO. Todas las cifras de la tabla pasan, menos el filete:
-- texto: 4,5:1 o más;
-- contornos, barras y puntos que llevan información: 3:1 o más.
-
-El filete (1,56 y 1,47) no llega a 3:1 y se acepta: solo separa capas, no lleva información. Nada se distingue únicamente por él.
-
-Las pastillas son el color al 16 % sobre la tarjeta. La de aviso (`#372E18`) no venía en la tabla de NEO: se ha calculado igual, y el ámbar sobre ella da 8,03:1.
+Contraste calculado con la fórmula WCAG 2.x, (L1 + 0,05) / (L2 + 0,05). Todo el texto pasa de 4,5:1.
 
 Reglas:
-- **Un color = un significado:**
-  - verde y rojo, dirección;
-  - azul, magenta, cian y arena, clase;
-  - ámbar, aviso o sin datos.
-  
-  Ningún otro uso. Por eso el estado «Al día» va con punto blanco y no verde.
-- **Rojo y verde nunca van solos:** las pastillas llevan palabra y signo (▲ ALCISTA, ▼ BAJISTA, — NEUTRAL). Donde no hay pastilla, el color va con su texto al lado: la barra partida con «N de M años bajan», cada celda de las 13 semanas con la puntuación con signo, y la barra de fila con la pastilla de la misma fila.
-- **El color de la fila solo expresa dirección,** con una barra de 3 px a la izquierda. El fondo de la fila no cambia, salvo en hover.
-- **Las capas se separan por filete, no por tono:** entre capas contiguas el contraste es de 1,06 a 1,13:1 (fondo y elevada, 1,15; fondo y hover, 1,30).
+- **El violeta nunca es un dato.** Solo marca la pestaña activa y el logo.
+- **Verde y rojo solo son dirección,** y nunca van solos: las pastillas llevan ▲ o ▼ y la palabra; las barras partidas, «N de M bajan»; las celdas de 13 semanas, la puntuación con signo. El punto verde de «Al día» es la única excepción y lleva su texto.
+- **Ámbar:** sin datos, desactualizado y pocas señales.
 
 ## Tipografía y espaciado
 
-- **Inter**, con números tabulares en las cifras, que van alineadas a la derecha.
+**Inter**, con números tabulares en las cifras, que van alineadas a la derecha.
 
 | Uso | Tamaño / peso |
 |---|---|
-| Título de pantalla | 24 / 700 |
-| Título de apartado (Avanzado) | 20 / 700 |
-| Sección | 18 / 600 |
-| Título de tarjeta | 16 / 600 |
-| Sigla de activo | 14 / 600 |
-| Filas, cifras, nombres y texto | 14 / 400–600 |
-| Cabeceras de columna y etiquetas | 12 / 600, en mayúsculas con +0,05 em |
+| Cifra de recuento | 32 / 700 |
+| Título de pantalla | 28 / 700 |
+| Sigla en la ficha | 32 / 700 |
+| Título de sección | 18 / 600 |
+| Texto, filas y cifras | 14 / 400–600 |
+| Cabeceras de columna, recuentos de filtro | 13 / 500 |
 
-- Nada por debajo de 12 px. Cifras y filas a 14 px.
-- Filas de tabla de 48 px. Base de 4 px; espacios de 4, 8, 12, 16, 24 y 32.
-- Ventana de 1440 con el contenido en 1200 y márgenes de 120. Tarjetas y tablas con radio de 12 y filete de 1 px.
+- Nada por debajo de 13 px.
+- Ventana de 1440, contenido en 1200 con márgenes de 120. Barra superior de 64.
+- Espacios: 32 entre bloques, 16 entre tarjetas, 24 de relleno lateral.
+- Tarjetas con radio de 16 y filete de 1 px. Tablas: cabecera de 40–44 px sobre la elevada, filas de 52–56 px con filete suave.
+- Secciones de lista en dos columnas iguales.
 
 ## Componentes
 
-| Componente | Datos | Notas |
+| Componente | Datos | Forma |
 |---|---|---|
-| Barra superior | `estado.al_dia`, `estado.cot.ultimo_disponible` | 56 px. Logo y «ATLAS», tres entradas y ⚙ Avanzado |
-| Pastilla de clase | clase calculada | 22 px, 12/700 en su color, con forma propia |
-| Pastilla de sesgo | `sesgo` | 28 px, 14/600. Alcista y bajista con relleno al 16 %; neutral solo con contorno |
-| Barra de fila | `sesgo` | 3 px a la izquierda, color de la dirección |
-| Ficha de factor | `factores.*` | Puntos en 24/700, dirección en pastilla pequeña. Si no aplica, borde discontinuo |
+| Barra superior | `estado.al_dia`, `estado.cot.ultimo_disponible` | 64 px. Logo, cuatro pestañas (activa en violeta), estado, COT y ⚙ |
+| Tarjeta de recuento | `activos[].sesgo` | Etiqueta 14 y cifra 32 en el color de la dirección |
+| Filtro de dirección | recuentos | Segmentos con el número al lado; el activo, más claro |
+| Sección de grupo | `activos[].grupo` | Título 18, recuento ▲ ▼ — a la derecha, tabla de cuatro columnas |
+| Pastilla de sesgo | `sesgo` | 26 px, redonda; 32 px en la ficha |
+| Fila de factor | `factores.*` | Nombre, detalle y puntos |
+| Matriz de casos COT | `cot.casos[]` | 5 × 3 celdas; acierto y casos; atenuada si `cuenta` es falso |
+| Barra partida | `historicos.N` | Verde y rojo proporcionales |
 | Riel de valoración | `componentes.X.valor` | −100…+100 y punto del valor |
-| Barra partida | `historicos.N` | Verde (suben) y rojo (bajan), proporcionales |
-| Fila de caso COT | `cot.casos[]` | Atenuada si `cuenta` es falso, con el motivo traducido |
-| Gráfico COT | serie del índice (pendiente de backend) | Barras en blanco si ≤ 20 o ≥ 80 (extremo) y en gris terciario si no; sin rojo ni verde. Etiqueta ámbar «Pendiente de backend» |
-| Línea de 13 semanas | `sesgo --fecha` | Celda con el color de la dirección; la de hoy con borde blanco |
-| Motivo neutral plegado | `motivo_neutral` | Botón con ▸, el texto y el recuento |
+| Línea de 13 semanas | `sesgo --fecha` | Celda con la puntuación; la de hoy con borde blanco |
+| Semana del historial | cambios del corte | Tarjeta desplegada o fila plegada con el número de cambios |
 
 **Estados:**
 - **Con datos.**
-- **Sin datos:** pastilla ámbar con el motivo. En la maqueta, la estacionalidad de SOL: Yahoo solo tiene datos desde 2020-04.
+- **Sin datos:** texto ámbar con el motivo, en la ficha.
 - **Cargando:** esqueleto con la forma final, sin spinner.
-- **Error:** el texto de `escanear → errores[activo]`, recortado a 200 caracteres, en ámbar. El 8-dic no hubo errores: la maqueta solo enseña el formato.
+- **Error:** el texto de `escanear → errores[activo]`, recortado a 200 caracteres, en ámbar. El 8-dic no hubo errores.
 - **Desactualizado:** el punto de la barra pasa a ámbar, con el texto de `accion`.
 
 ## Animaciones
 
-Son rápidas y nunca decorativas. Con «reducir movimiento», todas pasan a 0 ms.
+Rápidas y nunca decorativas. Con «reducir movimiento», todas pasan a 0 ms.
 
 | Qué | Duración | Curva |
 |---|---|---|
-| Cambio de pantalla (fundido + 8 px) | 180 ms | `cubic-bezier(0.2, 0, 0, 1)` |
+| Cambio de pestaña (fundido + 8 px) | 180 ms | `cubic-bezier(0.2, 0, 0, 1)` |
 | Hover de fila | 80 ms | `linear` |
-| Desplegar un motivo neutral o una fecha del historial | 200 ms | `cubic-bezier(0.2, 0, 0, 1)` |
-| Cambio de sesgo tras un escaneo nuevo (pulso de la barra de la fila) | 600 ms, una vez | `cubic-bezier(0.3, 0, 0.2, 1)` |
-| Dibujo del gráfico COT | 320 ms | `cubic-bezier(0.4, 0, 0.2, 1)` |
-| Cruz del cursor en gráficos | sin animación | — |
-
-Desaparece la entrada escalonada del mapa de calor, porque ya no hay mapa.
+| Desplegar una semana del historial | 200 ms | `cubic-bezier(0.2, 0, 0, 1)` |
+| Cambio de sesgo tras un escaneo nuevo (pulso de la pastilla) | 600 ms, una vez | `cubic-bezier(0.3, 0, 0.2, 1)` |
 
 ## Tecnología
 
@@ -469,7 +356,7 @@ Versiones comprobadas el 8-dic-2026 en crates.io, npm y `static.rust-lang.org`:
 
 **Comandos largos** (`actualizar`, `probar`): se lanzan en segundo plano, con un indicador sin porcentaje (el CLI no da progreso) y la opción de cancelar.
 
-**Caché:** la interfaz guarda la última salida de cada comando en su carpeta de datos, para abrir al instante y refrescar después. De esa misma caché saldría el historial (pantalla 04), que es una propuesta.
+**Caché:** la interfaz guarda la última salida de cada comando en su carpeta de datos, para abrir al instante y refrescar después. De esa misma caché saldría el historial (pantalla 5), que es una propuesta.
 
 **Alternativas descartadas por ahora:**
 - **Una API HTTP local (FastAPI):** añade un servidor que arrancar y vigilar, y no aporta nada mientras los comandos tarden segundos.
