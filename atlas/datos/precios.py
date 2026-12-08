@@ -36,7 +36,9 @@ Reglas de honestidad de datos:
   * Cierres nulos, cero o negativos se descartan (no se puede calcular un % sobre ellos)
     y se cuentan en los metadatos.
   * Las barras excluidas por declaración (catalogo.yaml -> exclusiones) se quitan al leer.
-  * Nunca se rellenan huecos.
+  * Nunca se rellenan huecos. Única excepción, que no es relleno sino el mismo dato oficial: si FRED
+    se queda atrás en los tipos de cambio DEX*, los días que faltan se toman de las publicaciones
+    semanales H.10 de la Reserva Federal, comprobando antes que coinciden con FRED (`completar_con_h10`).
   * Rango diario: en futuros es normal que el cierre (liquidación) quede fuera del rango de
     cruces del día; en ese caso el rango se AMPLÍA para incluirlo. Solo se anula (NaN) un
     rango imposible: valores <= 0, mínimo > máximo, o una barra plana (máximo = mínimo) cuyo
@@ -56,7 +58,7 @@ import io
 import os
 import threading
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Callable
 from zoneinfo import ZoneInfo
 
@@ -114,8 +116,149 @@ def descargar_fred(serie: str, espera: int = 60) -> tuple[pd.DataFrame, dict]:
     for col in ("apertura", "maximo", "minimo"):
         df[col] = np.nan
     hoy = datetime.now(ZoneInfo("America/New_York")).date()
-    return _limpiar(df[COLUMNAS], hoy, {"zona_horaria": "America/New_York", "tipo": "FRED",
-                                         "nota": "solo cierre (dato oficial de la Reserva Federal)"})
+    df, info = _limpiar(df[COLUMNAS], hoy, {"zona_horaria": "America/New_York", "tipo": "FRED",
+                                             "nota": "solo cierre (dato oficial de la Reserva Federal)"})
+    if serie in FILAS_H10 and not df.empty:
+        try:
+            df, info = completar_con_h10(serie, df, info, hoy, espera)
+        except (requests.RequestException, ErrorPrecios) as e:
+            # el respaldo no puede tumbar la fuente principal: se guarda FRED tal cual (sin completar)
+            # y el motivo queda en los metadatos
+            info = {**info, "h10": f"no se completa: {e}"}
+    return df, info
+
+
+# ------------------------------------------------------------------ H.10 de la Reserva Federal
+# Los tipos de cambio DEX* de FRED son copia de la base de datos de la Reserva Federal (H.10). En
+# nov-dic de 2026 esa base dejó de actualizarse (todo «ND» desde el 24-nov) aunque la Reserva
+# siguió publicando cada lunes su H.10 semanal con los datos. FRED copia la base, así que se
+# quedó en el 23-nov. Respaldo: si FRED se queda atrás, los días que faltan se toman de las
+# publicaciones semanales H.10 (mismo dato oficial, misma fuente). Nunca se pisa un dato de FRED, y
+# solo se completa si en los días que comparten las dos fuentes el dato es idéntico.
+URL_H10 = "https://www.federalreserve.gov/releases/h10/{fecha}/"
+# Serie de FRED -> etiqueta de la fila en la tabla H.10 (con asterisco: dólares por unidad, como
+# DEXUS**; sin asterisco: unidades por dólar, como DEX**US).
+FILAS_H10 = {
+    "DEXUSEU": "*EMU MEMBERS", "DEXUSUK": "*UNITED KINGDOM", "DEXUSAL": "*AUSTRALIA", "DEXUSNZ": "*NEW ZEALAND",
+    "DEXJPUS": "JAPAN", "DEXCAUS": "CANADA", "DEXSZUS": "SWITZERLAND", "DEXMXUS": "MEXICO",
+}
+# La Fed escribe los meses al estilo AP («Nov. 30», «Sept. 2», «March 2», «June 1»): se aceptan la
+# abreviatura y el nombre completo de todos.
+MESES_H10 = {
+    **{m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)},
+    **{m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
+                                   "september", "october", "november", "december"], 1)},
+    "sept": 9,
+}
+H10_MAX_DIAS_ATRAS = 120          # más hueco que esto no se intenta completar (algo raro pasa en FRED)
+_PAGINAS_H10: dict[str, tuple[int, str]] = {}     # páginas ya pedidas en este proceso (las 8 series piden las mismas)
+_PAGINAS_H10_CERROJO = threading.Lock()
+
+
+def _pedir_h10(url: str, espera: int) -> tuple[int, str]:
+    with _PAGINAS_H10_CERROJO:
+        if url in _PAGINAS_H10:
+            return _PAGINAS_H10[url]
+    r = requests.get(url, headers=CABECERAS, timeout=espera)
+    pagina = (r.status_code, r.text if r.status_code == 200 else "")
+    if r.status_code in (200, 404):                   # solo se recuerdan respuestas definitivas
+        with _PAGINAS_H10_CERROJO:
+            _PAGINAS_H10[url] = pagina
+    return pagina
+
+
+def _fecha_h10(texto: str, publicada: date) -> date:
+    """«Nov. 30» -> fecha. El año es el de la publicación, salvo que quede después de ella (enero
+    que publica días de diciembre)."""
+    partes = texto.replace(".", " ").split()
+    if len(partes) != 2 or partes[0].lower() not in MESES_H10:
+        raise ErrorPrecios(f"H.10: fecha de columna no reconocida: {texto!r}")
+    mes, dia = MESES_H10[partes[0].lower()], int(partes[1])
+    f = date(publicada.year, mes, dia)
+    return f if f <= publicada else date(publicada.year - 1, mes, dia)
+
+
+def leer_h10(html: str, publicada: date, solo: set[str] | None = None) -> dict[str, dict[date, float]]:
+    """Tabla de una publicación semanal H.10 -> {etiqueta de fila: {fecha: valor}} («ND» no entra).
+    Con `solo`, únicamente esas filas (las demás no se convierten a número: una nota o «n.a.» en
+    otro país no debe impedir leer la que interesa)."""
+    import re
+    i = html.find('class="statistics"')
+    if i < 0:
+        raise ErrorPrecios("H.10: la página no trae la tabla de datos")
+    tabla = html[i:html.find("</table>", i)]
+    columnas = {m.group(1): _fecha_h10(m.group(2).strip(), publicada)
+                for m in re.finditer(r'<th id="(a\d+)">\s*([^<]+?)\s*</th>', tabla) if m.group(1) not in ("a1", "a2")}
+    if not columnas:
+        raise ErrorPrecios("H.10: la tabla no trae fechas")
+    filas: dict[str, dict[date, float]] = {}
+    for fila in re.findall(r"<tr>(.*?)</tr>", tabla, flags=re.S):
+        etiqueta = re.search(r'<th id="r\d+"[^>]*>([^<]+)</th>', fila)
+        if not etiqueta:
+            continue
+        nombre = " ".join(etiqueta.group(1).split())
+        if solo is not None and nombre not in solo:
+            continue
+        valores = {}
+        for col, valor in re.findall(r'<td headers="(a\d+) [^"]*">\s*([^<]*?)\s*</td>', fila):
+            if col in columnas and valor not in ("ND", ""):
+                try:
+                    valores[columnas[col]] = float(valor)
+                except ValueError:
+                    raise ErrorPrecios(f"H.10: valor no numérico en {nombre!r}: {valor!r}") from None
+        filas[nombre] = valores
+    return filas
+
+
+def completar_con_h10(serie: str, df: pd.DataFrame, info: dict, hoy: date, espera: int = 60,
+                      obtener: Callable[[str], requests.Response] | None = None) -> tuple[pd.DataFrame, dict]:
+    """Añade a `df` (serie de FRED ya limpia) los días posteriores a su último dato que estén en las
+    publicaciones semanales H.10 (los lunes, o el martes si el lunes es festivo)."""
+    if obtener is None:
+        pedir = lambda url: _pedir_h10(url, espera)                     # noqa: E731
+    else:
+        pedir = lambda url: (lambda r: (r.status_code, r.text))(obtener(url))  # noqa: E731
+    ultimo = df["fecha"].iloc[-1]
+    if (hoy - ultimo).days > H10_MAX_DIAS_ATRAS:
+        return df, {**info, "h10": f"no se completa: FRED lleva más de {H10_MAX_DIAS_ATRAS} días sin datos"}
+    etiqueta, de_fred = FILAS_H10[serie], dict(zip(df["fecha"], df["cierre"]))
+    nuevos: dict[date, float] = {}
+    publicaciones, comprobados = [], 0
+    dia = ultimo
+    while dia <= hoy:
+        if dia.weekday() in (0, 1):                                   # lunes o martes
+            estado, texto = pedir(URL_H10.format(fecha=dia.strftime("%Y%m%d")))
+            if estado not in (200, 404):
+                # 404 = ese día no hubo publicación; cualquier otro código es un fallo y podría
+                # dejar un hueco sin avisar entre dos publicaciones: no se completa nada
+                raise ErrorPrecios(f"H.10 del {dia}: respuesta {estado} de la Reserva Federal")
+            if estado == 200 and 'class="statistics"' in texto:
+                datos = leer_h10(texto, dia, solo={etiqueta}).get(etiqueta)
+                if datos is None:
+                    raise ErrorPrecios(f"H.10 del {dia}: no aparece la fila {etiqueta!r}")
+                for f, v in datos.items():
+                    if f in de_fred:
+                        if abs(de_fred[f] - v) > 1e-9:
+                            raise ErrorPrecios(f"H.10 del {dia} y FRED no coinciden en {serie} el {f}: {v} frente a {de_fred[f]}")
+                        comprobados += 1
+                    elif f > ultimo and f < hoy:
+                        nuevos[f] = v
+                publicaciones.append(str(dia))
+        dia += timedelta(days=1)
+    if not nuevos:
+        return df, {**info, "h10": "FRED está al día respecto a las publicaciones H.10" if publicaciones else
+                    "sin publicaciones H.10 posteriores al último dato de FRED"}
+    if comprobados == 0:
+        # sin ningún día en común no se puede comprobar que sea la misma serie: no se mezcla
+        return df, {**info, "h10": "no se completa: ningún día en común con FRED para comprobar el dato"}
+    extra = pd.DataFrame({"fecha": sorted(nuevos), "cierre": [nuevos[f] for f in sorted(nuevos)]})
+    for col in ("apertura", "maximo", "minimo"):
+        extra[col] = np.nan
+    df = pd.concat([df, extra[COLUMNAS]], ignore_index=True)
+    return df, {**info, "h10": {"completado_desde": str(min(nuevos)), "completado_hasta": str(max(nuevos)),
+                                "barras": len(nuevos), "publicaciones": publicaciones,
+                                "dias_comprobados_iguales_a_fred": comprobados,
+                                "motivo": "FRED se queda atrás de la publicación semanal H.10 de la Reserva Federal"}}
 
 
 def _limpiar(df: pd.DataFrame, hoy_bolsa: date, info: dict) -> tuple[pd.DataFrame, dict]:
