@@ -1087,7 +1087,7 @@
         "USDJPY",
         "USD/JPY"
       ],
-      "tambien_como": [
+      "tambien_como_invertido": [
         "xyz:JPY"
       ]
     },

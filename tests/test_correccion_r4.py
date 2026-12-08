@@ -232,3 +232,72 @@ def test_variantes_mal_escritas():
         nodo[ultima] = valor
         with pytest.raises(ReglasNoValidas, match=texto):
             validar_reglas(r)
+
+
+# ================================================================ revisión independiente de la corrección
+def test_variante_retail_commercials_en_extremo_que_no_cuenta_no_basta(oro_congelado, monkeypatch):
+    """Hace falta una estadística de Commercials que CUENTE: una que no pasa los filtros no sostiene a
+    los minoristas (el mutante que solo miraba el grupo sobrevivía a toda la suite)."""
+    from datetime import date, datetime, timezone
+    senales = [_senal("commercials", "alcista", cuenta=False), _senal("minoristas", "alcista")]
+    monkeypatch.setattr(sesgo, "senales_actuales", lambda *a, **k: copy.deepcopy(senales))
+    corte_dt, corte = datetime(2026, 11, 26, tzinfo=timezone.utc), date(2026, 11, 26)
+    on = _con("sesgo.cot_exige_commercials", True)
+    r = sesgo._factor_cot(oro_congelado, corte_dt, corte, on)
+    assert (r["estado"], r["vota"]) == ("sin_evidencia_valida", False)
+
+
+def test_un_cruce_no_puede_llamarse_como_un_activo_del_catalogo():
+    entrada = {"simbolo": "AUDUSD", "nombre": "x", "grupo": "divisas", "modo": "cruce",
+               "patas": {"base": "AUD", "cotizada": "JPY"}, "estado": "confirmado"}
+    with pytest.raises(UniversoNoValido, match="ya está en el catálogo"):
+        validar_universo({"activos": [entrada]}, cargar_catalogo())
+
+
+def test_actualizar_un_cruce_descarga_sus_dos_patas(monkeypatch, capsys):
+    from atlas.datos import cot, precios
+    pedidos_cot, pedidos_px = [], []
+    monkeypatch.setattr(cot, "actualizar", lambda activo: pedidos_cot.append(activo.id) or {"estado": "ok"})
+    monkeypatch.setattr(precios, "actualizar", lambda serie: pedidos_px.append(serie.clave) or {"estado": "ok"})
+    codigo, r = _ejecutar(capsys, "actualizar", "AUDJPY")
+    assert codigo == 0 and sorted(pedidos_cot) == ["AUD", "JPY"]
+    cat = cargar_catalogo()
+    for futuro in ("AUD", "JPY"):
+        a = cat.por_id(futuro)
+        assert f"{a.precio.proveedor}:{a.precio.simbolo}" in pedidos_px
+
+
+def test_un_cruce_con_una_pata_sin_datos_sale_sin_datos(congelada, capsys):  # noqa: F811
+    _, r = _ejecutar(capsys, "sesgo", "EURJPY", "--fecha", "1990-01-05")
+    assert (r["sesgo"], r["estado"], r["motivo_neutral"]) == ("NEUTRAL", "sin_datos", "cruce_pata_sin_datos")
+    assert r["avisos"][0].startswith("Sin datos de EUR")
+
+
+def test_en_el_escaneo_un_simbolo_invertido_va_aparte(congelada, capsys):  # noqa: F811
+    """xyz:JPY cotiza USDJPY: no puede aparecer como «también como» del futuro JPY, que da el sesgo contrario."""
+    _, esc = _ejecutar(capsys, "escanear", "--fecha", "2026-11-27", "--grupo", "divisas", "--modo", "futuros")
+    jpy = next(f for f in esc["activos"] if f["activo"] == "JPY")
+    eur = next(f for f in esc["activos"] if f["activo"] == "EUR")
+    assert "tambien_como" not in jpy and jpy["tambien_como_invertido"] == ["xyz:JPY"]
+    assert eur["tambien_como"] == ["xyz:EUR"]
+
+
+def test_estacional_de_un_activo_sin_cot_usa_la_variante_si_esta_encendida(congelada, capsys, tmp_path, monkeypatch):  # noqa: F811
+    texto = config.ruta_reglas().read_text(encoding="utf-8").replace(
+        "estacionalidad_con_menos_anios:" + chr(10) + "    activo: false", "estacionalidad_con_menos_anios:" + chr(10) + "    activo: true")
+    ruta = tmp_path / "reglas.yaml"
+    ruta.write_text(texto, encoding="utf-8")
+    monkeypatch.setenv("ATLAS_REGLAS", str(ruta))
+    config.cargar_reglas.cache_clear()
+    try:
+        _, est = _ejecutar(capsys, "estacional", "SOL", "--fecha", "2026-11-20")
+        _, ses = _ejecutar(capsys, "sesgo", "SOL", "--fecha", "2026-11-20")
+        assert est["menor_robustez"] is True and est["anios_disponibles"] == 6
+        assert est["estado"] == ses["estacionalidad"]["estado"]
+        _, fila = _ejecutar(capsys, "escanear", "--fecha", "2026-11-20", "--modo", "sin_cot", "--grupo", "cripto")
+        sol = next(f for f in fila["activos"] if f["activo"] == "SOL")
+        assert "menor robustez: 6 años" in sol["estacionalidad"]
+    finally:
+        config.cargar_reglas.cache_clear()
+    codigo, mal = _ejecutar(capsys, "estacional", "AUDJPY", "--fecha", "2015-13-45")
+    assert codigo == 2 and "--fecha" in mal["error"]

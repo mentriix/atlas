@@ -693,13 +693,18 @@ def calcular_cruce(entrada, fecha, reglas: dict, catalogo: Catalogo, solicitado:
         r = calcular(cargar_datos(catalogo.por_id(id_), catalogo, reglas), fecha, reglas)
         patas[lado] = {"futuro": id_, "sesgo": r["sesgo"], "fuerza": r["fuerza"], "puntuacion": r["puntuacion"],
                        "motivo_neutral": r["motivo_neutral"],
+                       "sin_datos": (r["cot"].get("estado") == "sin_datos" if isinstance(r["cot"], dict) else False)
+                                    or r["datos"]["precio_hasta"] is None,
                        "cot_estadisticas_validas": sum(1 for c in _casos_cot(r) if c["cuenta"]),
                        "cot_informe": r["datos"]["cot_informe"], "precio_hasta": r["datos"]["precio_hasta"],
                        "avisos": r["avisos"]}
         corte_txt = r["fecha_corte"]
     b, c = patas["base"]["sesgo"], patas["cotizada"]["sesgo"]
     signo, motivo = 0, None
-    if b == "NEUTRAL" or c == "NEUTRAL":
+    sin_datos = [patas[l]["futuro"] for l in patas if patas[l]["sin_datos"]]
+    if sin_datos:
+        motivo = "cruce_pata_sin_datos"          # un dato que falta no se rellena: el cruce no se calcula
+    elif b == "NEUTRAL" or c == "NEUTRAL":
         motivo = "cruce_una_pata_neutral" if b != c else "cruce_las_dos_patas_neutrales"
     elif b == c:
         motivo = "cruce_las_dos_patas_en_la_misma_direccion"
@@ -710,7 +715,10 @@ def calcular_cruce(entrada, fecha, reglas: dict, catalogo: Catalogo, solicitado:
     puntuacion = signo * min(abs(patas["base"]["puntuacion"]), abs(patas["cotizada"]["puntuacion"])) if signo else 0
     avisos = [f"Cruce: {entrada.simbolo} = futuro {base_id} {b.lower()} y futuro {cot_id} {c.lower()} "
               f"(hace falta que vayan en direcciones contrarias)"]
+    if sin_datos:
+        avisos.insert(0, f"Sin datos de {', '.join(sin_datos)}: el cruce no se calcula")
     return {"activo": entrada.simbolo, "nombre": entrada.nombre, "grupo": entrada.grupo, "modo": "cruce",
+            **({"estado": "sin_datos"} if sin_datos else {}),
             "solicitado": solicitado or entrada.simbolo, "fecha_corte": corte_txt, "es_historico": fecha is not None,
             "sesgo": NOMBRE[signo], "fuerza": fuerza, "puntuacion": puntuacion, "motivo_neutral": motivo,
             "factores": {f"pata_{l}": {"futuro": patas[l]["futuro"], "sesgo": patas[l]["sesgo"]} for l in patas},
@@ -777,7 +785,9 @@ def fila_resumen(r: dict) -> dict:
         "cot_estadisticas_validas": len(cuentan),
         "cot": cot if isinstance(cot, str) else cot.get("direccion") or cot.get("estado"),
         "evidencias": evidencias_cortas(r),
-        "estacionalidad": (r["estacionalidad"].get("direccion") or "-") + " / " + r["estacionalidad"]["estado"],
+        "estacionalidad": (r["estacionalidad"].get("direccion") or "-") + " / " + r["estacionalidad"]["estado"]
+                          + (f" (menor robustez: {r['estacionalidad'].get('anios_disponibles')} años)"
+                             if r["estacionalidad"].get("menor_robustez") else ""),
         "valoracion": r["valoracion"]["estado"],
         "sesgo": r["sesgo"], "puntuacion": r["puntuacion"], "fuerza": r["fuerza"],
         "motivo_neutral": r["motivo_neutral"],

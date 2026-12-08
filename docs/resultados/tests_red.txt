@@ -1,6 +1,5 @@
-python -m pytest --red   (2026-12-07, Python 3.14.4, codigo final de la ronda 4, reglas 2026-12-07-v10)
+python -m pytest --red   (2026-12-08, Python 3.14.4, codigo final de la correccion de la ronda 4, reglas 2026-12-08-v11)
 
-........................................................................ [ 98%]
-........                                                                 [100%]
-512 passed in 341.17s (0:05:41)
+...................................................                      [100%]
+555 passed in 333.51s (0:05:33)
 rc=0

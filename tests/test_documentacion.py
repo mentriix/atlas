@@ -230,7 +230,10 @@ def test_los_numeros_del_informe_v5_salen_de_los_backtests_guardados():
     informe = (RAIZ / "docs" / "INFORME_CAMBIOS_v5.md").read_text(encoding="utf-8")
     carpeta = RAIZ / "docs" / "resultados"
     encendida = json.loads((carpeta / "backtest_v11_variante_retail_periodos.json").read_text(encoding="utf-8"))
-    apagada = json.loads((carpeta / "backtest_v10_periodos.json").read_text(encoding="utf-8"))
+    apagada = json.loads((carpeta / "backtest_v11_periodos.json").read_text(encoding="utf-8"))
+    v10 = json.loads((carpeta / "backtest_v10_periodos.json").read_text(encoding="utf-8"))
+    assert all(apagada["periodos"][p]["resultado"] == v10["periodos"][p]["resultado"] for p in ("ajuste", "validacion"))
+    assert apagada["reglas"]["version"] == "2026-12-08-v11" and apagada["reglas"]["estado"] == "registrada"
     assert R["sesgo"]["cot_exige_commercials"] is False
     assert R["sesgo_sin_cot"]["estacionalidad_con_menos_anios"]["activo"] is False
 

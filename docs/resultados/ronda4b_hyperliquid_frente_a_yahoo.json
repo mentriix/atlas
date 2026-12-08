@@ -6,7 +6,9 @@
   "razon_mediana": 1.0001,
   "razon_min": 0.9955,
   "razon_max": 1.0037,
-  "correlacion_rendimientos": 0.999
+  "correlacion_rendimientos": 0.999,
+  "desfase_de_fechas_dias": 0,
+  "correlacion_rendimientos_con_ese_desfase": 0.999
  },
  "xyz:XYZ100": {
   "yahoo": "^NDX",
@@ -15,7 +17,9 @@
   "razon_mediana": 1.0003,
   "razon_min": 0.9854,
   "razon_max": 1.0137,
-  "correlacion_rendimientos": 0.935
+  "correlacion_rendimientos": 0.935,
+  "desfase_de_fechas_dias": 0,
+  "correlacion_rendimientos_con_ese_desfase": 0.935
  },
  "xyz:SILVER": {
   "yahoo": "SI=F",
@@ -24,7 +28,9 @@
   "razon_mediana": 1.0015,
   "razon_min": 0.961,
   "razon_max": 1.0351,
-  "correlacion_rendimientos": 0.874
+  "correlacion_rendimientos": 0.874,
+  "desfase_de_fechas_dias": 0,
+  "correlacion_rendimientos_con_ese_desfase": 0.874
  },
  "xyz:EUR": {
   "yahoo": "EURUSD=X",
@@ -33,7 +39,9 @@
   "razon_mediana": 0.9996,
   "razon_min": 0.9929,
   "razon_max": 1.0083,
-  "correlacion_rendimientos": -0.105
+  "correlacion_rendimientos": -0.105,
+  "desfase_de_fechas_dias": 1,
+  "correlacion_rendimientos_con_ese_desfase": 0.997
  },
  "xyz:JPY": {
   "yahoo": "JPY=X",
@@ -42,7 +50,9 @@
   "razon_mediana": 1.0003,
   "razon_min": 0.9797,
   "razon_max": 1.0082,
-  "correlacion_rendimientos": -0.065
+  "correlacion_rendimientos": -0.065,
+  "desfase_de_fechas_dias": 1,
+  "correlacion_rendimientos_con_ese_desfase": 0.997
  },
  "xyz:TSLA": {
   "yahoo": "TSLA",
@@ -51,7 +61,9 @@
   "razon_mediana": 0.9996,
   "razon_min": 0.967,
   "razon_max": 1.0174,
-  "correlacion_rendimientos": 0.958
+  "correlacion_rendimientos": 0.958,
+  "desfase_de_fechas_dias": 0,
+  "correlacion_rendimientos_con_ese_desfase": 0.958
  },
  "xyz:GOLD": {
   "yahoo": "GC=F",
@@ -60,7 +72,9 @@
   "razon_mediana": 0.9937,
   "razon_min": 0.9741,
   "razon_max": 1.0121,
-  "correlacion_rendimientos": 0.882
+  "correlacion_rendimientos": 0.882,
+  "desfase_de_fechas_dias": 0,
+  "correlacion_rendimientos_con_ese_desfase": 0.882
  },
  "xyz:SP500": {
   "yahoo": "^GSPC",
@@ -69,6 +83,8 @@
   "razon_mediana": 1.0001,
   "razon_min": 0.9934,
   "razon_max": 1.0098,
-  "correlacion_rendimientos": 0.949
+  "correlacion_rendimientos": 0.949,
+  "desfase_de_fechas_dias": 0,
+  "correlacion_rendimientos_con_ese_desfase": 0.949
  }
 }

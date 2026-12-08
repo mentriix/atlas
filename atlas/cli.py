@@ -153,10 +153,11 @@ def cmd_escanear(args) -> int:
     from .universo import cargar_universo
     cat, reglas, uni = cargar_catalogo(), cargar_reglas(), cargar_universo()
     filas, errores = [], {}
-    ejecucion = {}                                    # futuro -> símbolos de Hyperliquid/CFD que se analizan con él
+    ejecucion, ejecucion_inv = {}, {}                 # futuro -> símbolos de Hyperliquid/CFD que se analizan con él
     for e in uni.entradas:
         if e.modo == "futuros" and e.simbolo != e.referencia:
-            ejecucion.setdefault(e.referencia, []).append(e.simbolo)
+            # los que van al revés (xyz:JPY cotiza USDJPY) van aparte: su sesgo es el contrario
+            (ejecucion_inv if e.invertido else ejecucion).setdefault(e.referencia, []).append(e.simbolo)
     for a in (cat.activos if args.modo in (None, "futuros") else ()):
         if args.grupo and a.grupo != args.grupo:
             continue
@@ -166,6 +167,8 @@ def cmd_escanear(args) -> int:
                 fila["pares_invertidos"] = list(a.alias_invertidos)
             if a.id in ejecucion:
                 fila["tambien_como"] = ejecucion[a.id]
+            if a.id in ejecucion_inv:
+                fila["tambien_como_invertido"] = ejecucion_inv[a.id]
             filas.append(fila)
         except Exception as exc:                      # un activo roto no tumba el escaneo
             errores[a.id] = f"{type(exc).__name__}: {exc}"[:200]
@@ -234,6 +237,8 @@ def cmd_estacional(args) -> int:
     from .universo import cargar_universo, clasificar
     cat, reglas, uni = cargar_catalogo(), cargar_reglas(), cargar_universo()
     clas = clasificar(args.activo, cat, uni)
+    for nombre in ("fecha", "desde", "hasta"):
+        _fecha(getattr(args, nombre), nombre)
     if clas["modo"] == "futuros":
         activo, invertido = cat.por_id(clas["referencia"]), clas["invertido"]
     elif clas["modo"] == "cruce":
@@ -257,8 +262,13 @@ def cmd_estacional(args) -> int:
         _imprimir({"activo": activo.id, "estado": "sin_datos",
                    "motivo": "precios_no_descargados: ejecuta `atlas actualizar`"})
         return 1
-    # el mismo cálculo que usa `atlas sesgo` (con frescura de datos y control de roll)
-    r = factor_estacional(cargar_datos(activo, cat, reglas), corte, reglas, desde, hasta)
+    # el mismo cálculo que usa `atlas sesgo` (con frescura de datos y control de roll; en sin_cot,
+    # también la variante de menos años si está encendida)
+    datos = cargar_datos(activo, cat, reglas)
+    r = factor_estacional(datos, corte, reglas, desde, hasta)
+    if activo.modo == "sin_cot" and r.get("estado") == "sin_datos" and not r.get("motivo"):
+        from .sesgo import estacional_con_menos_anios
+        r = estacional_con_menos_anios(datos, corte, reglas, desde, hasta) or r
     visibles = cierres[cierres["fecha"] < corte]
     fechas = np.array(visibles["fecha"].tolist(), dtype="datetime64[D]")
     anios = estacional.anios_terminados(desde, hasta, corte, int(reglas["estacionalidad"]["principal"]))

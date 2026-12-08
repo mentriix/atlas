@@ -1,21 +1,21 @@
-scripts/probar_versiones.sh   (2026-12-07, Windows 11, codigo final de la ronda 4, reglas 2026-12-07-v10)
+scripts/probar_versiones.sh   (2026-12-08, Windows 11, codigo final de la correccion de la ronda 4, reglas 2026-12-08-v11)
 
 == py311-minimas: Python 3.11.15 pandas 2.2.3 numpy 1.26.4 pyarrow 16.1.0
-........................................................................ [ 98%]
-........                                                                 [100%]
-510 passed, 2 skipped in 180.19s (0:03:00)
+........................................................................ [ 90%]
+...................................................                      [100%]
+553 passed, 2 skipped in 208.30s (0:03:28)
 == py311: Python 3.11.15 pandas 3.1.2 numpy 2.4.6 pyarrow 26.0.1
-........................................................................ [ 98%]
-........                                                                 [100%]
-510 passed, 2 skipped in 159.05s (0:02:39)
+........................................................................ [ 90%]
+...................................................                      [100%]
+553 passed, 2 skipped in 210.69s (0:03:30)
 == py312: Python 3.12.13 pandas 3.1.2 numpy 2.5.5 pyarrow 26.0.1
-........................................................................ [ 98%]
-........                                                                 [100%]
-510 passed, 2 skipped in 177.13s (0:02:57)
+........................................................................ [ 90%]
+...................................................                      [100%]
+553 passed, 2 skipped in 198.15s (0:03:18)
 == py312-instalado: atlas instalado con pip, ejecutado fuera del repositorio
-reglas 2026-12-07-v10 registrada | activos 42
+reglas 2026-12-08-v11 registrada | activos 42
 TODO BIEN
 codigo de salida: 0
 
 Entorno de desarrollo (.venv): Python 3.14.4 pandas 3.1.1 numpy 2.5.5 pyarrow 26.0.1
-511 passed, 2 skipped in 159.49s (0:02:39)
+553 passed, 2 skipped in 177.40s (0:02:57)
