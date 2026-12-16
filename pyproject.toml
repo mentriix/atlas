@@ -1,16 +1,37 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "atlas-sesgo"
 version = "0.1.0"
-description = "ATLAS: motor de sesgo (Paso 1, Supply & Demand) con COT, estacionalidad y valoracion"
+description = "ATLAS: command-line market-bias engine (COT, seasonality, valuation). Not financial advice."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
+authors = [{name = "Daniel Racu"}]
+keywords = ["atlas", "cot", "cftc", "futures", "market-bias", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial",
+]
 dependencies = ["pandas>=2.2", "numpy>=1.26", "requests>=2.31", "pyarrow>=16", "pyyaml>=6.0", "tzdata"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/mentriix/atlas"
+Repository = "https://github.com/mentriix/atlas"
+Changelog = "https://github.com/mentriix/atlas/blob/main/CHANGELOG.md"
+Issues = "https://github.com/mentriix/atlas/issues"
 
 [project.scripts]
 atlas = "atlas.cli:main"

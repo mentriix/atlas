@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in the Atlas engine, CLI, or docs is wrong
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Atlas does not send orders. If this is a security issue, do not file it here — see SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got. Paste the JSON or the error. Do not paste API keys or account credentials.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Atlas version
+      description: Output of `atlas reglas`, or the git commit.
+      placeholder: 2026-12-08-v12
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: 3.12
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Did the command need a download?
+      options:
+        - "No, it used the local cache or fixtures"
+        - "Yes, atlas actualizar or pytest --red"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. atlas actualizar GC
+        2. atlas sesgo GC --resumen
+    validations:
+      required: false

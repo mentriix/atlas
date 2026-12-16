@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest a change to the engine, the CLI, or the docs
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Rule changes belong in `atlas/reglas_sesgo.yaml` and need a recorded version. Please say whether this request would change a bias result.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or awkward today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should Atlas do instead? If you have a source for a method change (a note, a manual section), name it. Do not ask the project to invent a result.
+    validations:
+      required: true
+  - type: dropdown
+    id: changes-bias
+    attributes:
+      label: Would this change a bias label for an existing symbol?
+      options:
+        - "No"
+        - "Yes"
+        - "Not sure"
+    validations:
+      required: true
