@@ -1,5 +1,92 @@
 # ATLAS
 
+[![CI](https://github.com/mentriix/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/mentriix/atlas/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Atlas is a command-line market-bias engine. It computes Step 1 of a Supply & Demand method (*Two Mechanical Steps*) for futures that have a CFTC Commitments of Traders (COT) report, and for symbols without COT that are listed in `atlas/universo.yaml` (stocks, crypto, and related contracts). It prints JSON. It does not send orders and it does not connect to a broker.
+
+Current bias rules: `2026-12-08-v12` (`atlas/reglas_sesgo.yaml`). Package version: `0.1.0`.
+
+**This is not financial advice.** A bias label is context, not an instruction to buy or sell. Atlas does not place trades. Published backtests live in `docs/` and are the record of what was measured; the v10 out-of-sample note in the Spanish section below is the one checked by the test suite. Do not treat the output as a signal.
+
+The rest of this file is the existing Spanish reference (commands, rules, and field definitions). It is kept here because tests compare it with `reglas_sesgo.yaml`.
+
+## Features
+
+- **COT.** Index from 0 to 100 for commercials, funds, and retail, on five windows, plus what price did on earlier dates with the same extreme. Cases that count are the last 15 years.
+- **Seasonality.** Percent return by calendar date over 5, 10, and 15 years, with a robustness check.
+- **Valuation.** The symbol against the US dollar index (DXY), gold, the 30-year bond, and the 10-year yield.
+- **Bias.** `ALCISTA` (bullish), `BAJISTA` (bearish), or `NEUTRAL` (do not trade that symbol on this step), with a strength label and the evidence behind it.
+- **Futures in the catalog (42), other than equity indexes.** Only a valid, current COT statistic can hold a bias. Without it the result is `NEUTRAL`.
+- **Equity indexes** (ES, NQ, YM, RTY, NIY). Valuation versus bonds is the anchor. Seasonality can add. COT is only a warning. There is no bearish bias.
+- **Symbols without COT** (stocks, and crypto with no CME future in the catalog). A bias exists only when seasonality and valuation agree, and it is always marked as lower conviction.
+- **FX crosses** without their own future. The cross has a bias only when the two legs both have one and they point opposite ways.
+- **Extended universe.** `atlas/universo.yaml` also lists Hyperliquid contracts and CFD symbols from FundedNext's public symbol list, as read on 2026-12-08, when they map to a catalog future, a cross, or an existing series without COT. The Spanish section has the lists and the rules for each mode.
+- **Missing data stays missing.** If an input is absent or late, that factor is `sin_datos` and does not vote. Atlas does not fill gaps with invented numbers.
+- **No API key** for the default sources: the public CFTC API, Yahoo Finance, and FRED (with Federal Reserve H.10 releases as a checked fallback for FRED foreign exchange).
+- **Not included.** Paid back-adjusted futures (Norgate, Databento) are prepared and documented as not connected. The screens in `docs/frontend/` are a design, not code in this package.
+
+## Install
+
+Python 3.11 or newer. A network connection is needed only when you download data (`atlas actualizar`).
+
+```bash
+git clone https://github.com/mentriix/atlas.git
+cd atlas
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
+
+On Windows (PowerShell): `py -3 -m venv .venv`, then `.venv\Scripts\Activate.ps1`, then `py -3 -m pip install -e ".[dev]"`.
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `ATLAS_DATA_DIR` | Local parquet cache. Created by `atlas actualizar`. | `./data` |
+| `ATLAS_REGLAS` | Alternate `reglas_sesgo.yaml`. | the file shipped in the package |
+| `ATLAS_PROVEEDORES` | Comma-separated modules that register extra price providers. | none |
+
+## Usage
+
+Download one symbol, then print a one-line summary (under 1 KB) of its bias:
+
+```bash
+atlas actualizar GC
+atlas sesgo GC --resumen
+```
+
+`GC` is gold. The same command accepts an alias or a price symbol (`atlas sesgo XAUUSD`, `atlas sesgo GC=F`). Other entry points:
+
+```bash
+atlas estado
+atlas escanear --grupo metales --solo-con-cot
+atlas sesgo GC --fecha 2024-03-01
+atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
+```
+
+`atlas actualizar` and `atlas escanear` over the full catalog need the network and a filled cache. `atlas estado` does not download. Every JSON payload includes the rule version and fingerprint. Exit codes: `0` ok, `1` something needs attention (a failed download, a scan error, missing data), `2` invalid request.
+
+The command table, inverted FX pairs, the extended universe, and the JSON fields are in the Spanish section below. Daily update scripts: `scripts/rutina_diaria.sh` and `scripts/rutina_diaria.ps1` ([docs/RUTINA_DIARIA.md](docs/RUTINA_DIARIA.md)).
+
+## Tests
+
+```bash
+python -m pytest            # frozen fixtures; no network
+python -m pytest --red      # also live CFTC, Yahoo, and FRED checks
+```
+
+GitHub Actions runs `python -m pytest` on Python 3.11 and 3.12 (see `.github/workflows/ci.yml`). It does not pass `--red`. Tests that need the network are marked `red` and skipped unless that flag is set. The last local run recorded in the repo is `docs/resultados/tests_python_3.11_3.12.txt`.
+
+## License and contributing
+
+MIT License, Copyright 2026 Daniel Racu. See [LICENSE](LICENSE).
+
+Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Vulnerabilities: [SECURITY.md](SECURITY.md). History of what is in 0.1.0: [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+# ATLAS
+
 Motor de datos **sin interfaz** que calcula el **sesgo** (Paso 1 del método *Two Mechanical Steps* de Supply & Demand) de 42 futuros reales con informe COT y de los activos sin COT de `universo.yaml` (acciones, cripto). Se usa desde la línea de comandos y devuelve JSON. Reglas vigentes: `2026-12-08-v12`.
 
 Combina tres cosas:
