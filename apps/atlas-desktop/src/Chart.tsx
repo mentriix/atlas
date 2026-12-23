@@ -25,7 +25,7 @@ function etiqueta(
   const w = ctx.measureText(texto).width + padX * 2;
   const h = 16;
   const top = y - h / 2;
-  ctx.fillStyle = "rgba(8,9,12,0.82)";
+  ctx.fillStyle = "rgba(5,5,6,0.88)";
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   roundRect(ctx, x, top, w, h, 6);
@@ -134,6 +134,17 @@ function pintarZonas(
       marcas[i].y = marcas[i - 1].y + minSep;
     }
   }
+  const last = velas[velas.length - 1];
+  const yLast = last ? series.priceToCoordinate(last.close) : null;
+  const tp = marcas.find((m) => m.texto === "TP");
+  const pillH = 16;
+  const gapPx = 3;
+  if (tp && yLast != null) {
+    const minDist = pillH / 2 + gapPx;
+    if (Math.abs(tp.y - Number(yLast)) < minDist) {
+      tp.y = Number(yLast) + (tp.y >= Number(yLast) ? minDist : -minDist);
+    }
+  }
   for (const m of marcas) {
     const yy = Math.max(12, Math.min(h - 12, m.y));
     etiqueta(ctx, m.texto, 10, yy, m.color);
@@ -150,7 +161,7 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#111318" },
+        background: { type: ColorType.Solid, color: "#050506" },
         textColor: "#B4B4BE",
         fontFamily: "Inter, sans-serif",
       },
@@ -159,8 +170,8 @@ export default function Chart({ data }: Props) {
         horzLines: { color: "rgba(255,255,255,0.018)" },
       },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "rgba(255,255,255,0.07)" },
-      timeScale: { borderColor: "rgba(255,255,255,0.07)", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "rgba(255,255,255,0.06)" },
+      timeScale: { borderColor: "rgba(255,255,255,0.06)", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
