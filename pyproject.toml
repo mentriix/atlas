@@ -25,7 +25,8 @@ classifiers = [
 dependencies = ["pandas>=2.2", "numpy>=1.26", "requests>=2.31", "pyarrow>=16", "pyyaml>=6.0", "tzdata"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+api = ["fastapi>=0.115", "uvicorn>=0.32"]
+dev = ["pytest>=8", "fastapi>=0.115", "uvicorn>=0.32", "httpx>=0.27"]
 
 [project.urls]
 Homepage = "https://github.com/mentriix/atlas"

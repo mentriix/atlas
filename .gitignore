@@ -8,3 +8,7 @@ build/
 dist/
 salida/
 .venvs/
+apps/atlas-desktop/node_modules/
+apps/atlas-desktop/dist/
+apps/atlas-desktop/src-tauri/target/
+apps/atlas-desktop/src-tauri/gen/

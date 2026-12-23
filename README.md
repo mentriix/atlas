@@ -24,7 +24,7 @@ The rest of this file is the existing Spanish reference (commands, rules, and fi
 - **Extended universe.** `atlas/universo.yaml` also lists Hyperliquid contracts and CFD symbols from FundedNext's public symbol list, as read on 2026-12-08, when they map to a catalog future, a cross, or an existing series without COT. The Spanish section has the lists and the rules for each mode.
 - **Missing data stays missing.** If an input is absent or late, that factor is `sin_datos` and does not vote. Atlas does not fill gaps with invented numbers.
 - **No API key** for the default sources: the public CFTC API, Yahoo Finance, and FRED (with Federal Reserve H.10 releases as a checked fallback for FRED foreign exchange).
-- **Not included.** Paid back-adjusted futures (Norgate, Databento) are prepared and documented as not connected. The screens in `docs/frontend/` are a design, not code in this package.
+- **Not included.** Paid back-adjusted futures (Norgate, Databento) are prepared and documented as not connected. The screens in `docs/frontend/` are the earlier design notes. The desktop app lives in `apps/atlas-desktop/` (see `docs/DESKTOP.md`).
 
 ## Install
 
@@ -62,6 +62,7 @@ atlas estado
 atlas escanear --grupo metales --solo-con-cot
 atlas sesgo GC --fecha 2024-03-01
 atlas estacional ES --desde 2026-11-26 --hasta 2026-12-23
+atlas serve
 ```
 
 `atlas actualizar` and `atlas escanear` over the full catalog need the network and a filled cache. `atlas estado` does not download. Every JSON payload includes the rule version and fingerprint. Exit codes: `0` ok, `1` something needs attention (a failed download, a scan error, missing data), `2` invalid request.
@@ -174,6 +175,7 @@ Todos escriben JSON por la salida estándar, y **todas las salidas llevan `regla
 | `atlas reglas` | Versión y huella de las reglas y su historial. `--registrar "qué ha cambiado"` añade la versión actual. |
 | `atlas activos` | Lista el catálogo con sus códigos CFTC y alias, y el universo ampliado (`universo`). |
 | `atlas clasificar xyz:GOLD` | Dice con qué se analiza un símbolo: `modo` (`futuros` o `sin_cot`), `referencia` (el futuro del catálogo), `serie`, `motivo` y `estado`. Un símbolo desconocido da error (código 2), nunca un sesgo. |
+| `atlas serve` | Arranca la API local FastAPI (`--host`, `--puerto`; por defecto `127.0.0.1:8765`) con sesgos, setups S&D y velas. Requiere `pip install -e ".[api]"`. `atlas actualizar --intradia` descarga 1H/30m/5m de Yahoo. |
 
 **Códigos de salida:** `0` correcto; `1` hay algo que atender (una descarga falló, algún activo dio error al escanear, `atlas estado` encuentra datos que faltan, o las reglas no están registradas); `2` petición no válida (activo desconocido, fecha mal escrita, opción inexistente, reglas mal escritas). En el caso `2` el JSON lleva un campo `error`, también cuando el fallo es de los argumentos.
 

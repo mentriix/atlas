@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 The package version in `pyproject.toml` is `0.1.0`. The bias rules have their own version string inside `atlas/reglas_sesgo.yaml` (current: `2026-12-08-v12`), recorded in `atlas/reglas_historial.yaml`. Those are not the same number.
 
+## [Unreleased]
+
+### Added
+
+- Quantitative Supply & Demand zone detector (Paso 2) with freshness, departure, profit-margin ≥ 1:3 and arrival filters.
+- Multi-timeframe scanner (`1W`…`5m`) and local FastAPI (`atlas serve`).
+- Desktop app in `apps/atlas-desktop/` (Tauri v2 + React + Lightweight Charts).
+
 ## [0.1.0] - 2026-12-16
 
 First packaging of the engine for a public release. There is no `v0.1.0` git tag until one is created. The behavior below is what the history on `main` already contains, from the first commit on 2026-11-26 through `1b9e889` on 2026-12-08 (50 commits). This entry does not add trading behavior.

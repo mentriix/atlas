@@ -8,6 +8,7 @@
     atlas estado
     atlas reglas [--registrar "qué ha cambiado"]
     atlas activos
+    atlas serve [--host 127.0.0.1] [--puerto 8765]
 
 Todas las salidas llevan `reglas` (versión y huella de reglas_sesgo.yaml).
 
@@ -78,6 +79,7 @@ def _seguro(funcion):
 
 def cmd_actualizar(args) -> int:
     from .datos import cot, precios
+    from .datos import intradia as datos_intradia
     from .universo import cargar_universo, clasificar
     cat, uni = cargar_catalogo(), cargar_universo()
     series = cat.series() + [s for s in uni.series() if s.clave not in {x.clave for x in cat.series()}]
@@ -94,8 +96,24 @@ def cmd_actualizar(args) -> int:
     with ThreadPoolExecutor(max_workers=4) as ex:
         res_cot = dict(zip([a.id for a in activos], ex.map(_seguro(cot.actualizar), activos)))
         res_px = dict(zip([s.clave for s in series], ex.map(_seguro(precios.actualizar), series)))
-    errores = [k for k, v in {**res_cot, **res_px}.items() if v.get("estado") != "ok"]
-    _imprimir({"cot": res_cot, "precios": res_px, "errores": errores})
+    res_intra = {}
+    if getattr(args, "intradia", False):
+        yahoo = [s for s in series if s.proveedor == "yahoo"]
+        trabajos = [(s, fuente) for s in yahoo for fuente in ("1H", "30m", "5m")]
+
+        def _bajar(par):
+            serie, fuente = par
+            return datos_intradia.actualizar(serie, fuente)
+
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            res_intra = {f"{s.clave}:{fuente}": r
+                         for (s, fuente), r in zip(trabajos, ex.map(_seguro(_bajar), trabajos))}
+    errores = [k for k, v in {**res_cot, **res_px, **res_intra}.items()
+               if isinstance(v, dict) and v.get("estado") not in ("ok", "sin_datos")]
+    salida = {"cot": res_cot, "precios": res_px, "errores": errores}
+    if res_intra:
+        salida["intradia"] = res_intra
+    _imprimir(salida)
     return 1 if errores else 0
 
 
@@ -294,6 +312,16 @@ def cmd_estado(args) -> int:
     return 0 if r["al_dia"] else 1
 
 
+def cmd_serve(args) -> int:
+    try:
+        from .api import servir
+    except ImportError as exc:
+        _imprimir({"error": f"faltan FastAPI/uvicorn: pip install 'atlas-sesgo[api]'. {exc}"})
+        return 2
+    servir(host=args.host, puerto=args.puerto)
+    return 0
+
+
 def cmd_probar(args) -> int:
     from .backtest import probar
     if args.paso is not None and args.paso < 1:
@@ -319,6 +347,8 @@ def construir_parser() -> argparse.ArgumentParser:
 
     a = sub.add_parser("actualizar", help="descarga/actualiza COT y precios (caché local en parquet)")
     a.add_argument("activos", nargs="*", help="ids o alias (por defecto, todo el catálogo)")
+    a.add_argument("--intradia", action="store_true",
+                   help="además descarga barras 1H, 30m y 5m de Yahoo (historia limitada; no inventa datos)")
     a.set_defaults(func=cmd_actualizar)
 
     a = sub.add_parser("sesgo", help="sesgo de un activo (id o alias: GC, XAUUSD, US500; o de universo.yaml: AAPL, SOL...)")
@@ -368,6 +398,11 @@ def construir_parser() -> argparse.ArgumentParser:
 
     a = sub.add_parser("activos", help="lista el catálogo con sus alias y el universo ampliado (universo.yaml)")
     a.set_defaults(func=cmd_activos)
+
+    a = sub.add_parser("serve", help="API local FastAPI (Paso 1 + zonas S&D) para la aplicación de escritorio")
+    a.add_argument("--host", default="127.0.0.1")
+    a.add_argument("--puerto", type=int, default=8765)
+    a.set_defaults(func=cmd_serve)
     return p
 
 
