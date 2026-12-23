@@ -111,8 +111,11 @@ def test_marco_invalido(client):
 def test_clase_hl_y_cruce():
     assert clase_de("xyz:GOLD", {"modo": "futuros", "ejecucion": ["hyperliquid"]}) == "HL"
     assert clase_de("AUDJPY", {"modo": "cruce"}) == "CRZ"
-    assert clase_de("GER40", {"modo": "sin_cot"}) == "S/COT"
+    assert clase_de("GER40", {"modo": "sin_cot", "ejecucion": ["cfd"]}) == "CFD"
+    assert clase_de("SOLO_SIN_COT", {"modo": "sin_cot", "ejecucion": []}) == "S/COT"
     assert clase_de("GC", {"modo": "futuros"}) == "FUT"
+    assert clase_de("XAUUSD", {"modo": "futuros", "ejecucion": ["cfd"]}) == "CFD"
+    assert clase_de("USOUSD", {"modo": "futuros", "ejecucion": ["cfd"]}) == "CFD"
 
 
 def test_resample_fixture_gc_2d():

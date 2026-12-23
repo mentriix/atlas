@@ -3,8 +3,8 @@ import { api } from "./api";
 import Chart from "./Chart";
 import Dropdown from "./Dropdown";
 import { IconActivos, IconAvanzado, IconSesgos, IconSetups } from "./icons";
-import { SkeletonGrafico, SkeletonKpis, SkeletonLista, SkeletonTabla } from "./Skeleton";
-import { etiquetaClase, etiquetaDir, factor, fuerza, motivo, precio, razonSesgo } from "./traducir";
+import { Skeleton, SkeletonGrafico, SkeletonKpis, SkeletonLista, SkeletonTabla } from "./Skeleton";
+import { contextoSetup, etiquetaClase, etiquetaDir, factor, fuerza, motivo, precio, razonSesgo, rr } from "./traducir";
 import {
   MARCOS,
   type ChartPayload,
@@ -22,6 +22,7 @@ const MERCADOS = [
   { id: "FUT", label: "Futuros" },
   { id: "HL", label: "Hyperliquid" },
   { id: "CRZ", label: "Cruces" },
+  { id: "CFD", label: "CFD" },
   { id: "S/COT", label: "Sin COT" },
 ];
 const SESGOS_FILTRO = [
@@ -63,7 +64,14 @@ export default function App() {
     neutrales_filas: FilaSesgo[];
   } | null>(null);
   const [universo, setUniverso] = useState<Array<{ simbolo: string; nombre: string; clase: Clase; grupo: string }>>([]);
-  const [salud, setSalud] = useState<{ al_dia: boolean; cot?: string | null; precios?: string | null }>({ al_dia: false });
+  const [salud, setSalud] = useState<{
+    ok: boolean;
+    datos: boolean;
+    cot?: string | null;
+    precios?: string | null;
+    motivo?: string | null;
+  }>({ ok: false, datos: false });
+  const [saludLista, setSaludLista] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(!DEMO);
   const [cargandoSesgos, setCargandoSesgos] = useState(false);
@@ -73,12 +81,19 @@ export default function App() {
 
   const refrescarSalud = useCallback(() => {
     api.health()
-      .then((h) => setSalud({
-        al_dia: h.al_dia,
-        cot: h.estado?.cot?.ultimo_disponible ?? null,
-        precios: (h.estado as { precios?: { ultima_barra?: string } } | undefined)?.precios?.ultima_barra ?? null,
-      }))
-      .catch(() => setSalud({ al_dia: false }));
+      .then((h) => {
+        const cot = h.cot_hasta ?? h.estado?.cot?.ultimo_disponible ?? null;
+        const precios = h.precios_hasta ?? h.estado?.precios?.ultima_barra ?? null;
+        setSalud({
+          ok: Boolean(h.ok),
+          datos: Boolean(h.datos_cargados ?? (cot && precios)),
+          cot,
+          precios,
+          motivo: h.ok ? null : "la API no responde",
+        });
+      })
+      .catch(() => setSalud({ ok: false, datos: false, motivo: "la API no responde" }))
+      .finally(() => setSaludLista(true));
   }, []);
 
   useEffect(() => { refrescarSalud(); }, [refrescarSalud]);
@@ -167,10 +182,20 @@ export default function App() {
               <IconAvanzado /> Avanzado
             </button>
           </nav>
-          <div className="status-pill">
-            <span className={`dot ${salud.al_dia ? "" : "warn"}`} />
-            <span>{salud.al_dia ? "Al día" : "Revisar datos"}{salud.cot ? ` · COT ${salud.cot}` : ""}</span>
-          </div>
+          {DEMO || !saludLista ? (
+            <div className="status-pill"><Skeleton w="100%" h={14} r={999} /></div>
+          ) : (
+            <div className="status-pill">
+              <span className={`dot ${salud.ok && salud.datos ? "" : "warn"}`} />
+              <span>
+                {salud.ok && salud.datos
+                  ? `Datos al día${salud.cot ? ` · COT ${salud.cot}` : ""}`
+                  : salud.ok
+                    ? `Faltan datos${salud.cot ? "" : " · sin COT"}${salud.precios ? "" : " · sin precios"}`
+                    : (salud.motivo ?? "API no disponible")}
+              </span>
+            </div>
+          )}
         </aside>
 
         <main className="main">
@@ -200,8 +225,9 @@ export default function App() {
                         <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
                         <div><span>SL</span><b>{precio(s.stop)}</b></div>
                         <div><span>TP</span><b>{precio(s.objetivo)}</b></div>
-                        <div><span>R:R</span><b>{s.rr.toFixed(1)}</b></div>
+                        <div><span>R:R</span><b>{rr(s.rr)}</b></div>
                       </div>
+                      <div className="setup-context">{contextoSetup(s)}</div>
                     </article>
                   ))}
                 </div>
@@ -243,7 +269,7 @@ export default function App() {
                         <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
                         <div className="level-pill"><span>SL</span><b className="mono">{precio(setupSel.stop)}</b></div>
                         <div className="level-pill"><span>TP</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
-                        <div className="level-pill"><span>R:R</span><b className="mono">{setupSel.rr.toFixed(2)}</b></div>
+                        <div className="level-pill"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
                       </div>
                     )}
                     {chart && !chart.disponibilidad.disponible && (
@@ -293,7 +319,7 @@ export default function App() {
                         {sesgos.activos.filter(filtrarFila).map((f) => (
                           <tr key={`${f.clase}-${f.activo}`} onClick={() => abrir(f.activo)}>
                             <td><ClasePill clase={f.clase} /></td>
-                            <td><strong>{f.activo}</strong> <span className="name">{f.nombre}</span></td>
+                            <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis">{f.nombre}</span></td>
                             <td><Dir d={f.sesgo} /></td>
                             <td>{f.fuerza ?? "—"}{f.puntuacion != null ? ` · ${f.puntuacion > 0 ? "+" : ""}${f.puntuacion}` : ""}</td>
                             <td className="name">{razonSesgo(f)}</td>
@@ -302,6 +328,7 @@ export default function App() {
                       </tbody>
                     </table>
                     <button className="neutros-toggle" onClick={() => setNeutrosAbiertos((v) => !v)}>
+                      <span className={`chev ${neutrosAbiertos ? "open" : ""}`} />
                       {neutrosAbiertos ? "Ocultar" : "Mostrar"} {sesgos.neutrales} neutrales
                     </button>
                     {neutrosAbiertos && (
@@ -313,7 +340,7 @@ export default function App() {
                           {sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                             <tr key={`${f.clase}-${f.activo}-n`} onClick={() => abrir(f.activo)}>
                               <td><ClasePill clase={f.clase} /></td>
-                              <td><strong>{f.activo}</strong> <span className="name">{f.nombre}</span></td>
+                              <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis">{f.nombre}</span></td>
                               <td><Dir d="NEUTRAL" /></td>
                               <td>—</td>
                               <td className="name">{razonSesgo({ ...f, sesgo: "NEUTRAL" })}</td>
@@ -346,7 +373,7 @@ export default function App() {
                   <table className="table">
                     <thead>
                       <tr>
-                        <th>Activo</th><th>Clase</th><th>Grupo</th><th>Sesgo</th><th>Fuerza / estado</th><th></th>
+                        <th>Activo</th><th>Clase</th><th>Grupo</th><th>Sesgo</th><th>Fuerza / estado</th><th className="accion-col">Acción</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -358,12 +385,12 @@ export default function App() {
                           const s = sesgoPorActivo.get(u.simbolo);
                           return (
                             <tr key={`${u.clase}-${u.simbolo}`} onClick={() => abrir(u.simbolo)}>
-                              <td><strong>{u.simbolo}</strong> <span className="name">{u.nombre}</span></td>
+                              <td className="activo-cell"><strong>{u.simbolo}</strong> <span className="name ellipsis">{u.nombre}</span></td>
                               <td><ClasePill clase={u.clase} /></td>
                               <td className="name">{u.grupo}</td>
                               <td><Dir d={s?.sesgo ?? "NEUTRAL"} /></td>
                               <td className="name">{s?.fuerza ? `${fuerza(s.fuerza)}${s.puntuacion != null ? ` · ${s.puntuacion > 0 ? "+" : ""}${s.puntuacion}` : ""}` : motivo(s?.motivo_neutral)}</td>
-                              <td><button className="btn" onClick={(e) => { e.stopPropagation(); abrir(u.simbolo); }}>Abrir</button></td>
+                              <td className="accion-col"><span className="abrir-hint">Abrir →</span></td>
                             </tr>
                           );
                         })}
@@ -386,13 +413,13 @@ export default function App() {
                   <section className="island adv-card">
                     <h2>Salud del motor</h2>
                     <div className="kv">
-                      <div><span>API</span><b>{salud.al_dia ? "Al día" : "Revisar datos"}</b></div>
+                      <div><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
                       <div><span>COT</span><b>{salud.cot ?? "sin datos"}</b></div>
                       <div><span>Precios</span><b>{salud.precios ?? "caché local"}</b></div>
                       <div><span>Intradía</span><b>Yahoo 1H / 30m / 5m</b></div>
                     </div>
-                    <button className="btn" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
-                    <p>La descarga completa se hace con `atlas actualizar`. Esta vista relee el estado local.</p>
+                    <button className="btn accent" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
+                    <p>Esta vista relee el estado local del motor. Si falta histórico, actualiza la caché de datos y vuelve a pulsar.</p>
                   </section>
                   <section className="island adv-card">
                     <h2>Reglas activas</h2>
@@ -416,7 +443,7 @@ export default function App() {
                   <section className="island adv-card">
                     <h2>Uso</h2>
                     <p>ATLAS no envía órdenes ni se conecta a un bróker. Hyperliquid es solo ejecución: el análisis usa el activo de referencia con más historia.</p>
-                    <p>Mercados: {etiquetaClase("FUT")}, {etiquetaClase("HL")}, {etiquetaClase("CRZ")}, {etiquetaClase("S/COT")}.</p>
+                    <p>Mercados: {etiquetaClase("FUT")}, {etiquetaClase("HL")}, {etiquetaClase("CRZ")}, {etiquetaClase("CFD")}, {etiquetaClase("S/COT")}.</p>
                   </section>
                 </div>
               )}

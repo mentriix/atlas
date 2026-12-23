@@ -56,7 +56,8 @@ export function factor(codigo: string | null | undefined): string {
   if (FACTORES[raw]) return FACTORES[raw];
   if (raw.includes(" / ")) {
     const [a, b] = raw.split(" / ").map((p) => p.trim());
-    const partes = [a, b].filter((p) => !vacio(p)).map((p) => factor(p)).filter((p) => p !== "sin dato");
+    if (!vacio(a) && ["alcista", "bajista", "neutral"].includes(a)) return factor(a);
+    const partes = [a, b].filter((p) => !vacio(p)).map((p) => factor(p)).filter((p) => p !== "sin dato" && p !== "válida");
     return partes.length ? partes.join(" · ") : "sin dato";
   }
   if (raw.includes("·")) {
@@ -106,6 +107,28 @@ export function etiquetaClase(c: string): string {
   if (c === "FUT") return "Futuros";
   if (c === "HL") return "Hyperliquid";
   if (c === "CRZ") return "Cruces";
+  if (c === "CFD") return "CFD";
   if (c === "S/COT") return "Sin COT";
   return c;
+}
+
+export function rr(n: number | null | undefined): string {
+  if (n == null || Number.isNaN(n)) return "—";
+  return `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}R`;
+}
+
+export function contextoSetup(s: {
+  patron?: string;
+  fresca?: boolean;
+  toques?: number;
+  en_zona?: boolean;
+  distancia_pct?: number | null;
+}): string {
+  const frescura = s.fresca || !s.toques ? "fresca" : `${s.toques} toque${s.toques === 1 ? "" : "s"}`;
+  const dist = s.en_zona
+    ? "en zona"
+    : s.distancia_pct != null
+      ? `a ${s.distancia_pct.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% de entrada`
+      : "distancia no disponible";
+  return [s.patron, frescura, dist].filter(Boolean).join(" · ");
 }

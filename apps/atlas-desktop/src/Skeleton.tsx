@@ -15,19 +15,24 @@ export function Skeleton({ className = "", w, h = 12, r = 10 }: Props) {
   );
 }
 
-export function SkeletonLista({ n = 6 }: { n?: number }) {
+export function SkeletonLista({ n = 4 }: { n?: number }) {
   return (
     <div className="skel-list" data-testid="skeleton-setups">
       {Array.from({ length: n }).map((_, i) => (
         <div className="setup-card skel-card" key={i}>
           <div className="setup-card-top">
-            <Skeleton w={72} h={16} />
+            <Skeleton w={88} h={16} />
             <Skeleton w={36} h={18} r={999} />
           </div>
-          <Skeleton w="70%" h={12} />
+          <Skeleton w="62%" h={12} />
+          <Skeleton w={72} h={18} r={999} />
           <div className="metrics">
-            <Skeleton w="100%" h={36} r={12} />
+            <Skeleton h={36} r={10} />
+            <Skeleton h={36} r={10} />
+            <Skeleton h={36} r={10} />
+            <Skeleton h={36} r={10} />
           </div>
+          <Skeleton w="80%" h={11} />
         </div>
       ))}
     </div>
@@ -42,6 +47,12 @@ export function SkeletonGrafico() {
         <Skeleton w={88} h={32} r={999} />
         <Skeleton w={120} h={32} r={999} />
         <Skeleton w={110} h={32} r={999} />
+      </div>
+      <div className="levels">
+        <Skeleton w={96} h={48} r={12} />
+        <Skeleton w={96} h={48} r={12} />
+        <Skeleton w={96} h={48} r={12} />
+        <Skeleton w={96} h={48} r={12} />
       </div>
       <Skeleton className="skel-plot" h="100%" r={16} />
       <div className="paso1-grid">

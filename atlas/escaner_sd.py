@@ -27,19 +27,29 @@ MAX_BARRAS = {
 }
 _CACHE_SESGO: dict[str, dict] = {}
 
-CLASES = ("FUT", "HL", "CRZ", "S/COT")
-PRIORIDAD_CLASE = {"FUT": 0, "HL": 1, "CRZ": 2, "S/COT": 3}
+CLASES = ("FUT", "HL", "CRZ", "CFD", "S/COT")
+PRIORIDAD_CLASE = {"FUT": 0, "HL": 1, "CRZ": 2, "CFD": 3, "S/COT": 4}
 
 
 def clase_de(simbolo: str, clas: dict | None = None, ejecucion: list | None = None) -> str:
-    """Una sola etiqueta de clase. HL gana si el símbolo es de Hyperliquid."""
+    """Una sola etiqueta de clase. HL gana; los CFD de fondeo no se etiquetan como FUT."""
     sim = str(simbolo)
     ejec = list(ejecucion or (clas or {}).get("ejecucion") or [])
+    modo = (clas or {}).get("modo")
+    if not ejec:
+        try:
+            entrada = cargar_universo().buscar(sim)
+        except Exception:
+            entrada = None
+        if entrada is not None:
+            ejec = list(entrada.ejecucion)
+            modo = modo or entrada.modo
     if sim.lower().startswith("xyz:") or "hyperliquid" in ejec:
         return "HL"
-    modo = (clas or {}).get("modo")
     if modo == "cruce":
         return "CRZ"
+    if "cfd" in ejec:
+        return "CFD"
     if modo == "sin_cot":
         return "S/COT"
     return "FUT"
@@ -161,14 +171,7 @@ def analizar_activo(nombre: str, tf: str = "1D", cat=None, uni=None, reglas=None
     carga = cargar_ohlcv(nombre, tf, cat, uni)
     clas = carga["clasificacion"]
     simbolo, nombre_largo = _nombre_visible(nombre, cat, uni)
-    clase = clase_de(clas.get("simbolo") or nombre, clas)
-    # si pedimos el futuro del catálogo, la clase es FUT aunque exista xyz:* de ejecución
-    if clas.get("origen") == "catalogo" and not str(nombre).lower().startswith("xyz:"):
-        clase = "FUT" if clas["modo"] == "futuros" else clase
-        if clas["modo"] == "cruce":
-            clase = "CRZ"
-        elif clas["modo"] == "sin_cot":
-            clase = clase_de(nombre, clas)
+    clase = clase_de(nombre, clas)
 
     try:
         if nombre in _CACHE_SESGO:
@@ -296,6 +299,8 @@ def _elegir_setup(zonas: list[ZonaSD], df: pd.DataFrame, sesgo: dict, clase: str
         "margen_ok": z.margen_ok,
         "llegada_ok": z.llegada_ok,
         "cubierta_htf": z.cubierta_htf,
+        "precio_actual": round(precio, 6),
+        "distancia_pct": round(abs(precio - z.entrada) / z.entrada * 100, 2) if z.entrada else None,
     }
 
 
@@ -394,6 +399,10 @@ def escanear_setups(tf: str = "1D", clase: str | None = None, direccion: str | N
             "fuerza": analisis["fuerza"],
             "en_zona": setup["en_zona"],
             "patron": setup["patron"],
+            "fresca": setup["fresca"],
+            "toques": setup["toques"],
+            "precio_actual": setup.get("precio_actual"),
+            "distancia_pct": setup.get("distancia_pct"),
             "referencia": item.get("referencia"),
         })
     orden_tier = {"A+": 0, "A": 1, "B": 2}

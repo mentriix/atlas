@@ -1,5 +1,5 @@
 export type Marco = "1W" | "4D" | "2D" | "1D" | "4H" | "1H" | "30m" | "10m" | "5m";
-export type Clase = "FUT" | "HL" | "CRZ" | "S/COT";
+export type Clase = "FUT" | "HL" | "CRZ" | "CFD" | "S/COT";
 export type Direccion = "ALCISTA" | "BAJISTA" | "NEUTRAL";
 export type Vista = "setups" | "sesgos" | "activos" | "avanzado";
 
@@ -52,6 +52,10 @@ export interface Setup {
   fuerza: string | null;
   en_zona: boolean;
   patron: string;
+  fresca?: boolean;
+  toques?: number;
+  precio_actual?: number | null;
+  distancia_pct?: number | null;
   referencia?: string | null;
 }
 
@@ -120,8 +124,13 @@ export interface FilaSesgo {
 export interface Salud {
   ok: boolean;
   al_dia: boolean;
+  conectado?: boolean;
+  datos_cargados?: boolean;
+  cot_hasta?: string | null;
+  precios_hasta?: string | null;
   estado?: {
     cot?: { ultimo_disponible?: string | null };
+    precios?: { ultima_barra?: string | null };
     accion?: string;
   };
 }

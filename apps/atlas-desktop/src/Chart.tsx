@@ -106,19 +106,21 @@ function pintarZonas(
   const yT = series.priceToCoordinate(setup.objetivo);
   if (yE == null || yS == null || yT == null) return;
 
+  const escala = chart.priceScale("right").width() || 72;
+  const xFin = Math.max(40, w - escala - 2);
   const line = (y: number, color: string) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
+    ctx.lineTo(xFin, y);
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  line(yE, "#F5F5F7");
-  line(yS, "#FF7A7A");
-  line(yT, "#4ADE80");
+  line(Number(yE), "#F5F5F7");
+  line(Number(yS), "#FF7A7A");
+  line(Number(yT), "#4ADE80");
 
   const marcas = [
     { y: Number(yE), texto: "Entrada", color: "#F5F5F7" },
@@ -126,10 +128,26 @@ function pintarZonas(
     { y: Number(yT), texto: "TP", color: "#4ADE80" },
   ].sort((a, b) => a.y - b.y);
 
-  const minGap = 18;
+  const last = velas[velas.length - 1];
+  const yLast = last ? series.priceToCoordinate(last.close) : null;
+  const minSep = 26;
+  const gap = 8;
   for (let i = 1; i < marcas.length; i++) {
-    if (marcas[i].y - marcas[i - 1].y < minGap) {
-      marcas[i].y = marcas[i - 1].y + minGap;
+    if (marcas[i].y - marcas[i - 1].y < minSep) {
+      marcas[i].y = marcas[i - 1].y + minSep;
+    }
+  }
+  if (yLast != null) {
+    for (const m of marcas) {
+      if (Math.abs(m.y - Number(yLast)) < 14) {
+        m.y = Number(yLast) + 14 + gap;
+      }
+    }
+    marcas.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < marcas.length; i++) {
+      if (marcas[i].y - marcas[i - 1].y < minSep) {
+        marcas[i].y = marcas[i - 1].y + minSep;
+      }
     }
   }
   for (const m of marcas) {
@@ -153,8 +171,8 @@ export default function Chart({ data }: Props) {
         fontFamily: "Inter, sans-serif",
       },
       grid: {
-        vertLines: { color: "rgba(255,255,255,0.04)" },
-        horzLines: { color: "rgba(255,255,255,0.04)" },
+        vertLines: { color: "rgba(255,255,255,0.018)" },
+        horzLines: { color: "rgba(255,255,255,0.018)" },
       },
       crosshair: { mode: CrosshairMode.Normal },
       rightPriceScale: { borderColor: "rgba(255,255,255,0.07)" },

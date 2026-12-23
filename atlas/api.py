@@ -69,10 +69,17 @@ def health():
         al_dia = bool(est.get("al_dia"))
     except Exception as exc:
         est, al_dia = {"error": str(exc)[:200]}, False
+    cot = ((est.get("cot") or {}) if isinstance(est, dict) else {}).get("ultimo_disponible")
+    precios = ((est.get("precios") or {}) if isinstance(est, dict) else {}).get("ultima_barra")
+    datos_cargados = bool(cot and precios)
     return _envolver({
         "ok": True,
         "servicio": "atlas",
         "al_dia": al_dia,
+        "conectado": True,
+        "datos_cargados": datos_cargados,
+        "cot_hasta": cot,
+        "precios_hasta": precios,
         "estado": est,
         "marcos": list(MARCOS),
     })
