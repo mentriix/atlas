@@ -39,19 +39,49 @@ const FACTORES: Record<string, string> = {
   en_rango: "en rango",
 };
 
+function vacio(codigo: string | null | undefined): boolean {
+  if (codigo == null) return true;
+  const t = String(codigo).trim();
+  return t === "" || t === "-" || t === "—" || t === "-/-" || t === "- / -";
+}
+
 export function motivo(codigo: string | null | undefined): string {
-  if (!codigo) return "—";
-  return MOTIVOS[codigo] ?? codigo.replaceAll("_", " ");
+  if (vacio(codigo)) return "sin dato";
+  return MOTIVOS[codigo!] ?? codigo!.replaceAll("_", " ");
 }
 
 export function factor(codigo: string | null | undefined): string {
-  if (!codigo) return "—";
-  if (FACTORES[codigo]) return FACTORES[codigo];
-  if (codigo.includes(" / ")) {
-    const [a, b] = codigo.split(" / ");
-    return `${factor(a)} · ${factor(b)}`;
+  if (vacio(codigo)) return "sin dato";
+  const raw = String(codigo).trim();
+  if (FACTORES[raw]) return FACTORES[raw];
+  if (raw.includes(" / ")) {
+    const [a, b] = raw.split(" / ").map((p) => p.trim());
+    const partes = [a, b].filter((p) => !vacio(p)).map((p) => factor(p)).filter((p) => p !== "sin dato");
+    return partes.length ? partes.join(" · ") : "sin dato";
   }
-  return codigo.replaceAll("_", " ");
+  if (raw.includes("·")) {
+    const partes = raw.split("·").map((p) => p.trim()).filter((p) => !vacio(p) && p !== "-");
+    return partes.length ? partes.map((p) => factor(p)).join(" · ") : "sin dato";
+  }
+  return raw.replaceAll("_", " ");
+}
+
+export function razonSesgo(f: {
+  cot?: string | null;
+  estacionalidad?: string | null;
+  valoracion?: string | null;
+  motivo_neutral?: string | null;
+  sesgo?: string;
+}): string {
+  if (f.sesgo === "NEUTRAL" || (!f.cot && !f.estacionalidad && !f.valoracion)) {
+    if (f.motivo_neutral) return motivo(f.motivo_neutral);
+  }
+  const partes = [
+    !vacio(f.cot) ? `COT ${factor(f.cot)}` : null,
+    !vacio(f.estacionalidad) ? `estacionalidad ${factor(f.estacionalidad)}` : null,
+    !vacio(f.valoracion) ? `valoración ${factor(f.valoracion)}` : null,
+  ].filter(Boolean);
+  return partes.length ? partes.join(" · ") : motivo(f.motivo_neutral);
 }
 
 export function fuerza(txt: string | null | undefined): string {
@@ -64,4 +94,18 @@ export function precio(n: number | null | undefined): string {
   const abs = Math.abs(n);
   const dec = abs >= 1000 ? 2 : abs >= 100 ? 2 : abs >= 1 ? 4 : 5;
   return n.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+export function etiquetaDir(d: string): string {
+  if (d === "ALCISTA") return "Alcista";
+  if (d === "BAJISTA") return "Bajista";
+  return "Neutral";
+}
+
+export function etiquetaClase(c: string): string {
+  if (c === "FUT") return "Futuros";
+  if (c === "HL") return "Hyperliquid";
+  if (c === "CRZ") return "Cruces";
+  if (c === "S/COT") return "Sin COT";
+  return c;
 }
