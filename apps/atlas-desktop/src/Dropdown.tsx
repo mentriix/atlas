@@ -64,6 +64,7 @@ export default function Dropdown({ label, value, options, onChange, testid }: Pr
                 setAbierto(false);
               }}
             >
+              <span className="dd-dot" aria-hidden />
               {o.label}
             </button>
           ))}

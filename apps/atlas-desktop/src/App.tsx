@@ -126,7 +126,7 @@ export default function App() {
       setCargandoSesgos(true);
       api.sesgos().then(setSesgos).catch((e) => setError(String(e))).finally(() => setCargandoSesgos(false));
     }
-    if (vista === "activos") {
+    if (vista === "activos" || vista === "avanzado") {
       setCargandoActivos(true);
       api.activos().then((r) => setUniverso(r.universo)).catch((e) => setError(String(e))).finally(() => setCargandoActivos(false));
     }
@@ -167,7 +167,7 @@ export default function App() {
     <div className="app">
       <div className="shell">
         <aside className="island sidebar">
-          <div className="wordmark">atlas</div>
+          <div className="wordmark"><i />ATLAS</div>
           <nav className="nav">
             <button className={vista === "setups" ? "activo" : ""} onClick={() => { setVista("setups"); setDetalle(null); }}>
               <IconSetups /> Setups
@@ -226,8 +226,8 @@ export default function App() {
                       <div className="setup-meta"><Dir d={s.direccion} /></div>
                       <div className="metrics mono">
                         <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
-                        <div><span>SL</span><b>{precio(s.stop)}</b></div>
-                        <div><span>TP</span><b>{precio(s.objetivo)}</b></div>
+                        <div><span>Stop Loss</span><b>{precio(s.stop)}</b></div>
+                        <div><span>Take Profit</span><b>{precio(s.objetivo)}</b></div>
                         <div><span>R:R</span><b>{rr(s.rr)}</b></div>
                       </div>
                       <div className="setup-context">{contextoSetup(s)}</div>
@@ -270,8 +270,8 @@ export default function App() {
                     {setupSel && (
                       <div className="levels">
                         <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
-                        <div className="level-pill"><span>SL</span><b className="mono">{precio(setupSel.stop)}</b></div>
-                        <div className="level-pill"><span>TP</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
+                        <div className="level-pill"><span>Stop Loss</span><b className="mono">{precio(setupSel.stop)}</b></div>
+                        <div className="level-pill"><span>Take Profit</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
                         <div className="level-pill"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
                       </div>
                     )}
@@ -296,7 +296,13 @@ export default function App() {
           )}
 
           {vista === "sesgos" && (
-            <div className="page-island">
+            <div className="page-island page-wrap">
+              <header className="view-head">
+                <div>
+                  <h1>Sesgos</h1>
+                  <p>Paso 1: COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
+                </div>
+              </header>
               {DEMO || cargandoSesgos ? <SkeletonKpis /> : sesgos && (
                 <div className="kpi-row">
                   <div className="island kpi alc"><span>Alcistas</span><b>{sesgos.alcistas}</b></div>
@@ -359,7 +365,13 @@ export default function App() {
           )}
 
           {vista === "activos" && (
-            <div className="page-island">
+            <div className="page-island page-wrap">
+              <header className="view-head">
+                <div>
+                  <h1>Activos</h1>
+                  <p>Universo operable con clase, grupo y sesgo actual.</p>
+                </div>
+              </header>
               <div className="island toolbar">
                 <Dropdown label="Mercados:" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-activos" />
                 <Dropdown
@@ -404,50 +416,54 @@ export default function App() {
           )}
 
           {vista === "avanzado" && (
-            <div className="page-island">
+            <div className="page-island page-wrap">
+              <header className="view-head">
+                <div>
+                  <h1>Avanzado</h1>
+                  <p>Estado local del motor, cobertura de mercados y reglas S&amp;D.</p>
+                </div>
+                {!DEMO && (
+                  <button className="btn accent" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
+                )}
+              </header>
               {DEMO ? (
                 <>
                   <SkeletonKpis />
                   <SkeletonTabla rows={6} />
                 </>
               ) : (
-                <div className="adv-grid">
-                  <section className="island adv-card">
-                    <h2>Salud del motor</h2>
-                    <div className="kv">
-                      <div><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
-                      <div><span>COT</span><b>{salud.cot ?? "sin datos"}</b></div>
-                      <div><span>Precios</span><b>{salud.precios ?? "caché local"}</b></div>
-                      <div><span>Intradía</span><b>Yahoo 1H / 30m / 5m</b></div>
-                    </div>
-                    <button className="btn accent" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
-                    <p>Esta vista relee el estado local del motor. Si falta histórico, actualiza la caché de datos y vuelve a pulsar.</p>
+                <>
+                  <section className="status-strip">
+                    <div className="status-kpi"><span>Estado API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
+                    <div className="status-kpi"><span>Último COT</span><b>{salud.cot ?? "sin datos"}</b></div>
+                    <div className="status-kpi"><span>Últimos precios</span><b>{salud.precios ?? "caché local"}</b></div>
+                    <div className="status-kpi"><span>Activos activos</span><b>{universo.length || "—"}</b></div>
                   </section>
-                  <section className="island adv-card">
-                    <h2>Reglas activas</h2>
-                    <div className="rules">
-                      <div><b>Paso 1.</b> COT, estacionalidad y valoración. Sesgo neutral: no se opera.</div>
-                      <div><b>Paso 2.</b> Zonas RBR / DBR / RBD / DBD, base de 1 a 6 velas, salida explosiva.</div>
-                      <div><b>Frescura.</b> Se priorizan zonas sin toques; un toque baja la calidad.</div>
-                      <div><b>Margen.</b> Beneficio mínimo 1:3 desde la proximal.</div>
-                      <div><b>Llegada.</b> En contra o lateral, recorrido limpio de al menos 1:2.</div>
-                    </div>
-                  </section>
-                  <section className="island adv-card">
-                    <h2>Límites de histórico</h2>
-                    <div className="kv">
-                      <div><span>1W · 4D · 2D · 1D</span><b>Barras diarias reales</b></div>
-                      <div><span>4H · 1H</span><b>Yahoo 60m · ~730 días</b></div>
-                      <div><span>30m · 10m · 5m</span><b>Yahoo · ~60 días</b></div>
-                    </div>
-                    <p>Si falta intradía, ATLAS lo declara. No se fabrican velas.</p>
-                  </section>
-                  <section className="island adv-card">
-                    <h2>Uso</h2>
-                    <p>ATLAS no envía órdenes ni se conecta a un bróker. Hyperliquid es solo ejecución: el análisis usa el activo de referencia con más historia.</p>
-                    <p>Mercados: {etiquetaClase("FUT")}, {etiquetaClase("HL")}, {etiquetaClase("CRZ")}, {etiquetaClase("CFD")}, {etiquetaClase("S/COT")}.</p>
-                  </section>
-                </div>
+                  <div className="adv-grid">
+                    <section className="island adv-card">
+                      <h2>Reglas del motor S&amp;D</h2>
+                      <div className="rules">
+                        <div><b>Paso 1.</b> COT, estacionalidad y valoración. Sesgo neutral: no se opera.</div>
+                        <div><b>Paso 2.</b> Zonas RBR / DBR / RBD / DBD, base de 1 a 6 velas, salida explosiva.</div>
+                        <div><b>Frescura.</b> Se priorizan zonas sin toques; un toque baja la calidad.</div>
+                        <div><b>Margen.</b> Beneficio mínimo 1:3 desde la proximal.</div>
+                        <div><b>Llegada.</b> En contra o lateral, recorrido limpio de al menos 1:2.</div>
+                      </div>
+                    </section>
+                    <section className="island adv-card">
+                      <h2>Cobertura y límites de histórico</h2>
+                      <div className="kv">
+                        <div><span>1W · 4D · 2D · 1D</span><b>Barras diarias reales</b></div>
+                        <div><span>4H · 1H</span><b>Yahoo 60m · ~730 días</b></div>
+                        <div><span>30m · 10m · 5m</span><b>Yahoo · ~60 días</b></div>
+                        <div><span>Intradía</span><b>Yahoo 1H / 30m / 5m</b></div>
+                      </div>
+                      <p>Si falta intradía, ATLAS lo declara. No se fabrican velas.</p>
+                      <p>Mercados: {etiquetaClase("FUT")}, {etiquetaClase("HL")}, {etiquetaClase("CRZ")}, {etiquetaClase("CFD")}, {etiquetaClase("S/COT")}.</p>
+                      <p>ATLAS no envía órdenes ni se conecta a un bróker. Hyperliquid es solo ejecución: el análisis usa el activo de referencia con más historia.</p>
+                    </section>
+                  </div>
+                </>
               )}
             </div>
           )}

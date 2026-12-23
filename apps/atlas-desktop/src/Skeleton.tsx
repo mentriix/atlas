@@ -48,11 +48,11 @@ export function SkeletonGrafico() {
         <Skeleton w={120} h={32} r={999} />
         <Skeleton w={110} h={32} r={999} />
       </div>
-      <div className="levels">
-        <Skeleton w={96} h={48} r={12} />
-        <Skeleton w={96} h={48} r={12} />
-        <Skeleton w={96} h={48} r={12} />
-        <Skeleton w={96} h={48} r={12} />
+      <div className="skel-metrics">
+        <Skeleton h={42} r={10} />
+        <Skeleton h={42} r={10} />
+        <Skeleton h={42} r={10} />
+        <Skeleton h={42} r={10} />
       </div>
       <Skeleton className="skel-plot" h="100%" r={16} />
       <div className="paso1-grid">
@@ -82,9 +82,9 @@ export function SkeletonTabla({ rows = 8 }: { rows?: number }) {
 export function SkeletonKpis() {
   return (
     <div className="kpi-row">
-      <Skeleton h={88} r={18} />
-      <Skeleton h={88} r={18} />
-      <Skeleton h={88} r={18} />
+      <Skeleton h={88} r={16} />
+      <Skeleton h={88} r={16} />
+      <Skeleton h={88} r={16} />
     </div>
   );
 }

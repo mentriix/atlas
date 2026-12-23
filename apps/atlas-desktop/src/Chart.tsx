@@ -25,7 +25,7 @@ function etiqueta(
   const w = ctx.measureText(texto).width + padX * 2;
   const h = 16;
   const top = y - h / 2;
-  ctx.fillStyle = "rgba(5,5,6,0.88)";
+  ctx.fillStyle = "#0D0D10";
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   roundRect(ctx, x, top, w, h, 6);
@@ -93,8 +93,8 @@ function pintarZonas(
     const width = Math.max(8, Math.abs(x2 - x1));
     const top = Math.min(yP, yD);
     const height = Math.max(3, Math.abs(yD - yP));
-    ctx.fillStyle = z.tipo === "demanda" ? "rgba(74,222,128,0.28)" : "rgba(255,122,122,0.28)";
-    ctx.strokeStyle = z.tipo === "demanda" ? "#4ADE80" : "#FF7A7A";
+    ctx.fillStyle = z.tipo === "demanda" ? "rgba(34,197,94,0.22)" : "rgba(239,68,68,0.22)";
+    ctx.strokeStyle = z.tipo === "demanda" ? "#22C55E" : "#EF4444";
     ctx.lineWidth = 1.5;
     ctx.fillRect(left, top, width, height);
     ctx.strokeRect(left, top, width, height);
@@ -118,14 +118,14 @@ function pintarZonas(
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  line(Number(yE), "#F5F5F7");
-  line(Number(yS), "#FF7A7A");
-  line(Number(yT), "#4ADE80");
+  line(Number(yE), "#FAFAFA");
+  line(Number(yS), "#EF4444");
+  line(Number(yT), "#22C55E");
 
   const marcas = [
-    { y: Number(yE), texto: "Entrada", color: "#F5F5F7" },
-    { y: Number(yS), texto: "SL", color: "#FF7A7A" },
-    { y: Number(yT), texto: "TP", color: "#4ADE80" },
+    { y: Number(yE), texto: "Entrada", color: "#FAFAFA" },
+    { y: Number(yS), texto: "SL", color: "#EF4444" },
+    { y: Number(yT), texto: "TP", color: "#22C55E" },
   ].sort((a, b) => a.y - b.y);
 
   const minSep = 26;
@@ -161,7 +161,7 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#050506" },
+        background: { type: ColorType.Solid, color: "#0D0D10" },
         textColor: "#B4B4BE",
         fontFamily: "Inter, sans-serif",
       },
@@ -170,15 +170,15 @@ export default function Chart({ data }: Props) {
         horzLines: { color: "rgba(255,255,255,0.018)" },
       },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "rgba(255,255,255,0.06)" },
-      timeScale: { borderColor: "rgba(255,255,255,0.06)", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "rgba(255,255,255,0.08)" },
+      timeScale: { borderColor: "rgba(255,255,255,0.08)", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
-      upColor: "#4ADE80",
-      downColor: "#FF7A7A",
-      wickUpColor: "#4ADE80",
-      wickDownColor: "#FF7A7A",
+      upColor: "#22C55E",
+      downColor: "#EF4444",
+      wickUpColor: "#22C55E",
+      wickDownColor: "#EF4444",
       borderVisible: false,
     });
     chartRef.current = chart;
