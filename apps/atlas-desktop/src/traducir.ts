@@ -58,11 +58,11 @@ export function factor(codigo: string | null | undefined): string {
     const [a, b] = raw.split(" / ").map((p) => p.trim());
     if (!vacio(a) && ["alcista", "bajista", "neutral"].includes(a)) return factor(a);
     const partes = [a, b].filter((p) => !vacio(p)).map((p) => factor(p)).filter((p) => p !== "sin dato" && p !== "válida");
-    return partes.length ? partes.join(" · ") : "sin dato";
+    return partes.length ? partes.join(", ") : "sin dato";
   }
   if (raw.includes("·")) {
     const partes = raw.split("·").map((p) => p.trim()).filter((p) => !vacio(p) && p !== "-");
-    return partes.length ? partes.map((p) => factor(p)).join(" · ") : "sin dato";
+    return partes.length ? partes.map((p) => factor(p)).join(", ") : "sin dato";
   }
   return raw.replaceAll("_", " ");
 }
@@ -82,7 +82,7 @@ export function razonSesgo(f: {
     !vacio(f.estacionalidad) ? `estacionalidad ${factor(f.estacionalidad)}` : null,
     !vacio(f.valoracion) ? `valoración ${factor(f.valoracion)}` : null,
   ].filter(Boolean);
-  return partes.length ? partes.join(" · ") : motivo(f.motivo_neutral);
+  return partes.length ? partes.join(", ") : motivo(f.motivo_neutral);
 }
 
 export function fuerza(txt: string | null | undefined): string {
@@ -104,12 +104,13 @@ export function etiquetaDir(d: string): string {
 }
 
 export function nombreCorto(simbolo: string, nombre?: string | null): string {
-  if (simbolo === "xyz:GOLD") return "Oro · Perpetuo XYZ";
-  if (simbolo.startsWith("xyz:") && nombre) {
-    const base = nombre.split("(")[0].trim();
-    return base ? `${base} · Hyperliquid` : simbolo;
+  if (simbolo === "xyz:GOLD") return "Oro perpetuo";
+  if (simbolo.startsWith("xyz:")) {
+    const base = (nombre || "").split("(")[0].replace(/perpetuo.*/i, "").trim();
+    return base ? `${base} perpetuo` : "Perpetuo";
   }
-  return nombre || simbolo;
+  const limpio = (nombre || "").replace(/\s*\((CFD|CME|XYZ)\)\s*/gi, "").trim();
+  return limpio || simbolo;
 }
 
 export function etiquetaClase(c: string): string {
@@ -139,5 +140,5 @@ export function contextoSetup(s: {
     : s.distancia_pct != null
       ? `a ${s.distancia_pct.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% de entrada`
       : "distancia no disponible";
-  return [s.patron, frescura, dist].filter(Boolean).join(" · ");
+  return [s.patron, frescura, dist].filter(Boolean).join("  ");
 }

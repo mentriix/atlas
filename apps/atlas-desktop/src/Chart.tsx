@@ -20,12 +20,12 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "11px Inter, sans-serif";
+  ctx.font = "13px Inter Tight, Inter, sans-serif";
   const padX = 6;
   const w = ctx.measureText(texto).width + padX * 2;
   const h = 16;
   const top = y - h / 2;
-  ctx.fillStyle = "#0C0C0C";
+  ctx.fillStyle = "#121212";
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   roundRect(ctx, x, top, w, h, 6);
@@ -161,17 +161,17 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#0C0C0C" },
-        textColor: "#C2C2C2",
-        fontFamily: "Inter, sans-serif",
+        background: { type: ColorType.Solid, color: "#121212" },
+        textColor: "#D6D6D6",
+        fontFamily: "Inter Tight, Inter, sans-serif",
       },
       grid: {
         vertLines: { color: "rgba(255,255,255,0.018)" },
         horzLines: { color: "rgba(255,255,255,0.018)" },
       },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "#262626" },
-      timeScale: { borderColor: "#262626", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#3A3A3A" },
+      timeScale: { borderColor: "#3A3A3A", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({

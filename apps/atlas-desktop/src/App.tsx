@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import Chart from "./Chart";
 import Dropdown from "./Dropdown";
@@ -33,15 +33,53 @@ const SESGOS_FILTRO = [
 
 function ClasePill({ clase }: { clase: Clase }) {
   const cls = clase === "S/COT" ? "SCOT" : clase;
-  return <span className={`clase ${cls}`}>{clase}</span>;
+  return <span className={`clase ${cls}`}>{etiquetaClase(clase)}</span>;
 }
 
 function Dir({ d }: { d: string }) {
   const key = d === "ALCISTA" || d === "BAJISTA" ? d : "NEUTRAL";
+  return <span className={`dir ${key}`}>{etiquetaDir(d)}</span>;
+}
+
+function useSnapRows(enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const shell = el?.parentElement;
+    if (!el || !shell || !enabled) return;
+    const snap = () => {
+      el.style.height = "";
+      el.style.maxHeight = "";
+      const header = el.querySelector("thead")?.getBoundingClientRect().height ?? 44;
+      const row = el.querySelector("tbody tr, .skel-row")?.getBoundingClientRect().height ?? 56;
+      const shellStyle = getComputedStyle(shell);
+      const pad = parseFloat(shellStyle.paddingTop) + parseFloat(shellStyle.paddingBottom);
+      const siblings = [...shell.children].reduce((sum, child) => {
+        if (child === el) return sum;
+        const node = child as HTMLElement;
+        const cs = getComputedStyle(node);
+        return sum + node.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+      }, 0);
+      const room = shell.clientHeight - pad - siblings;
+      const rows = Math.max(1, Math.floor((room - header) / row));
+      const target = Math.round(header + rows * row);
+      el.style.height = `${target}px`;
+      el.style.maxHeight = `${target}px`;
+    };
+    snap();
+    const ro = new ResizeObserver(snap);
+    ro.observe(shell);
+    return () => ro.disconnect();
+  }, [enabled]);
+  return ref;
+}
+
+function Fuerza({ fuerzaTxt, puntos }: { fuerzaTxt?: string | null; puntos?: number | null }) {
+  if (!fuerzaTxt && puntos == null) return <span>—</span>;
   return (
-    <span className={`dir ${key}`}>
-      <i />
-      {etiquetaDir(d)}
+    <span className="fuerza">
+      {fuerzaTxt ? <span>{fuerza(fuerzaTxt)}</span> : null}
+      {puntos != null ? <span className="score">{puntos > 0 ? `+${puntos}` : String(puntos)}</span> : null}
     </span>
   );
 }
@@ -76,8 +114,10 @@ export default function App() {
   const [cargando, setCargando] = useState(!DEMO);
   const [cargandoSesgos, setCargandoSesgos] = useState(false);
   const [cargandoActivos, setCargandoActivos] = useState(false);
-  const [neutrosAbiertos, setNeutrosAbiertos] = useState(true);
+  const [neutrosAbiertos, setNeutrosAbiertos] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
+  const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos && Boolean(sesgos));
+  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos);
 
   const refrescarSalud = useCallback(() => {
     api.health()
@@ -161,185 +201,181 @@ export default function App() {
 
   const filtrarFila = (f: FilaSesgo) =>
     (clase === "Todos" || f.clase === clase)
-    && (!q || f.activo.toUpperCase().includes(q.toUpperCase()) || (f.nombre ?? "").toUpperCase().includes(q.toUpperCase()));
+    && (!q || f.activo.toUpperCase().includes(q.toUpperCase()) || (f.nombre ?? "").toUpperCase().includes(q.toUpperCase()) || nombreCorto(f.activo, f.nombre).toUpperCase().includes(q.toUpperCase()));
 
   return (
     <div className="app">
-      <div className="shell">
-        <aside className="island sidebar">
-          <div className="wordmark"><i />ATLAS</div>
-          <nav className="nav">
-            <button className={vista === "setups" ? "activo" : ""} onClick={() => { setVista("setups"); setDetalle(null); }}>
-              <IconSetups /> Setups
-            </button>
-            <button className={vista === "sesgos" ? "activo" : ""} onClick={() => setVista("sesgos")}>
-              <IconSesgos /> Sesgos
-            </button>
-            <button className={vista === "activos" ? "activo" : ""} onClick={() => setVista("activos")}>
-              <IconActivos /> Activos
-            </button>
-            <button className={vista === "avanzado" ? "activo" : ""} onClick={() => setVista("avanzado")}>
-              <IconAvanzado /> Avanzado
-            </button>
-          </nav>
-          {DEMO || !saludLista ? (
-            <div className="status-pill"><Skeleton w="100%" h={14} r={999} /></div>
-          ) : (
-            <div className="status-pill">
-              <span className={`dot ${salud.ok && salud.datos ? "" : "warn"}`} />
-              <div className="status-copy">
-                <b>
-                  {salud.ok && salud.datos
-                    ? "Datos al día"
-                    : salud.ok
-                      ? "Faltan datos"
-                      : (salud.motivo ?? "API no disponible")}
-                </b>
-                {salud.cot ? <span className="status-date">COT {salud.cot}</span> : null}
-              </div>
+      <header className="island topbar">
+        <div className="wordmark">ATLAS</div>
+        <nav className="nav">
+          <button className={vista === "setups" ? "activo" : ""} onClick={() => { setVista("setups"); setDetalle(null); }}>
+            <IconSetups /> Setups
+          </button>
+          <button className={vista === "sesgos" ? "activo" : ""} onClick={() => setVista("sesgos")}>
+            <IconSesgos /> Sesgos
+          </button>
+          <button className={vista === "activos" ? "activo" : ""} onClick={() => setVista("activos")}>
+            <IconActivos /> Activos
+          </button>
+          <button className={vista === "avanzado" ? "activo" : ""} onClick={() => setVista("avanzado")}>
+            <IconAvanzado /> Avanzado
+          </button>
+        </nav>
+        {DEMO || !saludLista ? (
+          <div className="status-pill"><Skeleton w={140} h={16} r={999} /></div>
+        ) : (
+          <div className="status-pill">
+            <div className="status-copy">
+              <b>
+                {salud.ok && salud.datos
+                  ? "Datos al día"
+                  : salud.ok
+                    ? "Faltan datos"
+                    : (salud.motivo ?? "API no disponible")}
+              </b>
+              {salud.cot ? <span className="status-date">COT {salud.cot}</span> : null}
             </div>
-          )}
-        </aside>
+          </div>
+        )}
+      </header>
 
-        <main className="main">
-          {vista === "setups" && (
-            <div className="setups-grid">
-              <section className="island list-island" data-testid="setup-list">
-                <input className="search" placeholder="Buscar activo" value={q} onChange={(e) => setQ(e.target.value)} />
-                <div className="setup-scroll">
-                  {(DEMO || (cargando && setups.length === 0)) && <SkeletonLista />}
-                  {!DEMO && !cargando && setups.length === 0 && (
-                    <div className="empty">Sin setups en {tf}. Hace falta sesgo alineado, zona fresca y R ≥ 1:3.</div>
-                  )}
-                  {!DEMO && setups.map((s) => (
-                    <article
-                      key={s.activo}
-                      className={`setup-card ${sel === s.activo ? "sel" : ""}`}
-                      onClick={() => setSel(s.activo)}
-                      data-testid={`setup-${s.activo}`}
-                    >
-                      <div className="setup-card-top">
-                        <div className="setup-id">{s.activo} <ClasePill clase={s.clase} /></div>
-                        <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
-                      </div>
-                      <div className="setup-name">{nombreCorto(s.activo, s.nombre)}</div>
-                      <div className="setup-meta"><Dir d={s.direccion} /></div>
-                      <div className="metrics mono">
-                        <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
-                        <div><span>SL</span><b>{precio(s.stop)}</b></div>
-                        <div><span>TP</span><b>{precio(s.objetivo)}</b></div>
-                        <div><span>R:R</span><b>{rr(s.rr)}</b></div>
-                      </div>
-                      <div className="setup-context">{contextoSetup(s)}</div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              <section className="island chart-island">
-                {DEMO ? <SkeletonGrafico /> : (
-                  <>
-                    <div className="chart-bar">
-                      <div className="chart-title">
-                        <strong>{setupSel?.activo ?? chart?.activo ?? "—"}</strong>
-                        <span>{nombreCorto(setupSel?.activo ?? chart?.activo ?? "", setupSel?.nombre ?? chart?.nombre)}</span>
-                        {setupSel && <Dir d={setupSel.direccion} />}
-                      </div>
-                      <Dropdown
-                        label=""
-                        value={tf}
-                        options={MARCOS.map((m) => ({ id: m, label: m }))}
-                        onChange={(id) => setTf(id as Marco)}
-                        testid="dd-tf"
-                      />
-                      <Dropdown
-                        label="Mercados:"
-                        value={clase}
-                        options={MERCADOS}
-                        onChange={setClase}
-                        testid="dd-mercado"
-                      />
-                      <Dropdown
-                        label="Sesgo:"
-                        value={dir}
-                        options={SESGOS_FILTRO}
-                        onChange={setDir}
-                        testid="dd-sesgo"
-                      />
-                    </div>
-                    {setupSel && (
-                      <div className="levels">
-                        <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
-                        <div className="level-pill"><span>Stop Loss</span><b className="mono">{precio(setupSel.stop)}</b></div>
-                        <div className="level-pill"><span>Take Profit</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
-                        <div className="level-pill"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
-                      </div>
-                    )}
-                    {chart && !chart.disponibilidad.disponible && (
-                      <div className="empty warn">
-                        Sin datos para {tf}. {motivo(chart.disponibilidad.motivo)}
-                        {chart.disponibilidad.limite ? ` · ${chart.disponibilidad.limite}` : ""}
-                      </div>
-                    )}
-                    <Chart data={chart} />
-                    {chart?.paso1 && (
-                      <div className="paso1-grid">
-                        <div className="mini"><span>COT</span>{factor(chart.paso1.cot)}</div>
-                        <div className="mini"><span>Estacionalidad</span>{factor(chart.paso1.estacionalidad)}</div>
-                        <div className="mini"><span>Valoración</span>{factor(chart.paso1.valoracion)}</div>
-                      </div>
-                    )}
-                  </>
+      <main className="main">
+        {vista === "setups" && (
+          <div className="setups-grid">
+            <section className="island list-island" data-testid="setup-list">
+              <input className="search" placeholder="Buscar activo" value={q} onChange={(e) => setQ(e.target.value)} />
+              <div className="setup-scroll">
+                {(DEMO || (cargando && setups.length === 0)) && <SkeletonLista />}
+                {!DEMO && !cargando && setups.length === 0 && (
+                  <div className="empty">Sin setups en {tf}. Hace falta sesgo alineado, zona fresca y R ≥ 1:3.</div>
                 )}
-              </section>
-            </div>
-          )}
-
-          {vista === "sesgos" && (
-            <div className="page-island page-wrap">
-              <header className="view-head">
-                <div>
-                  <h1>Sesgos</h1>
-                  <p>Paso 1: COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
-                </div>
-              </header>
-              {DEMO || cargandoSesgos ? <SkeletonKpis /> : sesgos && (
-                <div className="kpi-row">
-                  <div className="island kpi alc"><span>Alcistas</span><b>{sesgos.alcistas}</b></div>
-                  <div className="island kpi baj"><span>Bajistas</span><b>{sesgos.bajistas}</b></div>
-                  <div className="island kpi neu"><span>Neutrales</span><b>{sesgos.neutrales}</b></div>
-                </div>
-              )}
-              <div className="island toolbar">
-                <Dropdown label="Mercados:" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-sesgos" />
-                <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+                {!DEMO && setups.map((s) => (
+                  <article
+                    key={s.activo}
+                    className={`setup-card ${sel === s.activo ? "sel" : ""}`}
+                    onClick={() => setSel(s.activo)}
+                    data-testid={`setup-${s.activo}`}
+                  >
+                    <div className="setup-card-top">
+                      <div className="setup-id">{nombreCorto(s.activo, s.nombre)}</div>
+                      <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
+                    </div>
+                    <div className="setup-meta">
+                      <ClasePill clase={s.clase} />
+                      <Dir d={s.direccion} />
+                    </div>
+                    <div className="metrics mono">
+                      <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
+                      <div><span>SL</span><b>{precio(s.stop)}</b></div>
+                      <div><span>TP</span><b>{precio(s.objetivo)}</b></div>
+                      <div><span>R:R</span><b>{rr(s.rr)}</b></div>
+                    </div>
+                    <div className="setup-context">{contextoSetup(s)}</div>
+                  </article>
+                ))}
               </div>
-              <div className="island table-wrap sesgos-table">
-                {DEMO || cargandoSesgos ? <SkeletonTabla /> : sesgos && (
-                  <>
+            </section>
+
+            <section className="island chart-island">
+              {DEMO ? <SkeletonGrafico /> : (
+                <>
+                  <div className="chart-bar">
+                    <div className="chart-title">
+                      <strong>{nombreCorto(setupSel?.activo ?? chart?.activo ?? "", setupSel?.nombre ?? chart?.nombre)}</strong>
+                      {setupSel && <Dir d={setupSel.direccion} />}
+                    </div>
+                    <Dropdown
+                      label=""
+                      value={tf}
+                      options={MARCOS.map((m) => ({ id: m, label: m }))}
+                      onChange={(id) => setTf(id as Marco)}
+                      testid="dd-tf"
+                    />
+                    <Dropdown
+                      label="Mercados"
+                      value={clase}
+                      options={MERCADOS}
+                      onChange={setClase}
+                      testid="dd-mercado"
+                    />
+                    <Dropdown
+                      label="Sesgo"
+                      value={dir}
+                      options={SESGOS_FILTRO}
+                      onChange={setDir}
+                      testid="dd-sesgo"
+                    />
+                  </div>
+                  {setupSel && (
+                    <div className="levels">
+                      <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
+                      <div className="level-pill"><span>Stop Loss</span><b className="mono">{precio(setupSel.stop)}</b></div>
+                      <div className="level-pill"><span>Take Profit</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
+                      <div className="level-pill"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
+                    </div>
+                  )}
+                  {chart && !chart.disponibilidad.disponible && (
+                    <div className="empty warn">
+                      Sin datos para {tf}. {motivo(chart.disponibilidad.motivo)}
+                      {chart.disponibilidad.limite ? ` ${chart.disponibilidad.limite}` : ""}
+                    </div>
+                  )}
+                  <Chart data={chart} />
+                  {chart?.paso1 && (
+                    <div className="paso1-grid">
+                      <div className="mini"><span>COT</span>{factor(chart.paso1.cot)}</div>
+                      <div className="mini"><span>Estacionalidad</span>{factor(chart.paso1.estacionalidad)}</div>
+                      <div className="mini"><span>Valoración</span>{factor(chart.paso1.valoracion)}</div>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        )}
+
+        {vista === "sesgos" && (
+          <div className="page-island page-wrap">
+            <header className="view-head">
+              <div>
+                <h1>Sesgos</h1>
+                <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
+              </div>
+            </header>
+            {DEMO || cargandoSesgos ? <SkeletonKpis /> : sesgos && (
+              <div className="kpi-row">
+                <div className="island kpi alc"><span>Alcistas</span><b>{sesgos.alcistas}</b></div>
+                <div className="island kpi baj"><span>Bajistas</span><b>{sesgos.bajistas}</b></div>
+                <div className="island kpi neu"><span>Neutrales</span><b>{sesgos.neutrales}</b></div>
+              </div>
+            )}
+            <div className="island toolbar">
+              <Dropdown label="Mercados" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-sesgos" />
+              <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <div className="island table-wrap sesgos-table">
+              {DEMO || cargandoSesgos ? <SkeletonTabla /> : sesgos && (
+                <>
+                  <div className="sesgos-scroll" ref={sesgosScrollRef}>
                     <table className="table">
                       <colgroup>
                         <col className="col-clase" /><col className="col-activo" /><col className="col-sesgo" /><col className="col-fuerza" /><col />
                       </colgroup>
                       <thead>
-                        <tr><th>Clase</th><th>Activo</th><th>Sesgo</th><th>Fuerza</th><th>Por qué</th></tr>
+                        <tr><th>Mercado</th><th>Activo</th><th>Sesgo</th><th>Fuerza</th><th>Por qué</th></tr>
                       </thead>
                       <tbody>
                         {sesgos.activos.filter(filtrarFila).map((f) => (
                           <tr key={`${f.clase}-${f.activo}`} onClick={() => abrir(f.activo)}>
                             <td><ClasePill clase={f.clase} /></td>
-                            <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis" title={f.nombre}>{nombreCorto(f.activo, f.nombre)}</span></td>
+                            <td className="activo-cell"><strong>{nombreCorto(f.activo, f.nombre)}</strong></td>
                             <td><Dir d={f.sesgo} /></td>
-                            <td>{f.fuerza ?? "—"}{f.puntuacion != null ? ` · ${f.puntuacion > 0 ? "+" : ""}${f.puntuacion}` : ""}</td>
+                            <td><Fuerza fuerzaTxt={f.fuerza} puntos={f.puntuacion} /></td>
                             <td className="name">{razonSesgo(f)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                    <button className="neutros-toggle" onClick={() => setNeutrosAbiertos((v) => !v)}>
-                      <span className={`chev ${neutrosAbiertos ? "open" : ""}`} />
-                      {neutrosAbiertos ? "Ocultar" : "Mostrar"} {sesgos.neutrales} neutrales
-                    </button>
                     {neutrosAbiertos && (
                       <table className="table">
                         <colgroup>
@@ -349,7 +385,7 @@ export default function App() {
                           {sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                             <tr key={`${f.clase}-${f.activo}-n`} onClick={() => abrir(f.activo)}>
                               <td><ClasePill clase={f.clase} /></td>
-                              <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis" title={f.nombre}>{nombreCorto(f.activo, f.nombre)}</span></td>
+                              <td className="activo-cell"><strong>{nombreCorto(f.activo, f.nombre)}</strong></td>
                               <td><Dir d="NEUTRAL" /></td>
                               <td>—</td>
                               <td className="name">{razonSesgo({ ...f, sesgo: "NEUTRAL" })}</td>
@@ -358,53 +394,61 @@ export default function App() {
                         </tbody>
                       </table>
                     )}
-                  </>
-                )}
-              </div>
+                  </div>
+                  <button className="neutros-toggle" onClick={() => setNeutrosAbiertos((v) => !v)}>
+                    <span className={`chev ${neutrosAbiertos ? "open" : ""}`} />
+                    {neutrosAbiertos ? "Ocultar" : "Mostrar"} {sesgos.neutrales} neutrales
+                  </button>
+                </>
+              )}
             </div>
-          )}
+          </div>
+        )}
 
-          {vista === "activos" && (
-            <div className="page-island page-wrap">
-              <header className="view-head">
-                <div>
-                  <h1>Activos</h1>
-                  <p>Universo operable con clase, grupo y sesgo actual.</p>
-                </div>
-              </header>
-              <div className="island toolbar">
-                <Dropdown label="Mercados:" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-activos" />
-                <Dropdown
-                  label="Grupo:"
-                  value={grupo}
-                  options={grupos.map((g) => ({ id: g, label: g === "Todos" ? "Todos" : g }))}
-                  onChange={setGrupo}
-                  testid="dd-grupo"
-                />
-                <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+        {vista === "activos" && (
+          <div className="page-island page-wrap">
+            <header className="view-head">
+              <div>
+                <h1>Activos</h1>
+                <p>Universo operable, mercado y sesgo actual.</p>
               </div>
-              <div className="island table-wrap activos-table">
+            </header>
+            <div className="island toolbar">
+              <Dropdown label="Mercados" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-activos" />
+              <Dropdown
+                label="Grupo"
+                value={grupo}
+                options={grupos.map((g) => ({ id: g, label: g === "Todos" ? "Todos" : g }))}
+                onChange={setGrupo}
+                testid="dd-grupo"
+              />
+              <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <div className="island table-shell activos-table">
+              <div className="table-wrap" ref={activosScrollRef}>
                 {DEMO || cargandoActivos ? <SkeletonTabla rows={10} /> : (
                   <table className="table">
                     <thead>
                       <tr>
-                        <th>Activo</th><th>Clase</th><th>Grupo</th><th>Sesgo</th><th>Fuerza / estado</th>
+                        <th>Activo</th><th>Mercado</th><th>Grupo</th><th>Sesgo</th><th>Fuerza</th>
                       </tr>
                     </thead>
                     <tbody>
                       {universo
                         .filter((u) => (clase === "Todos" || u.clase === clase)
                           && (grupo === "Todos" || u.grupo === grupo)
-                          && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase())))
+                          && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())))
                         .map((u) => {
                           const s = sesgoPorActivo.get(u.simbolo);
                           return (
                             <tr key={`${u.clase}-${u.simbolo}`} onClick={() => abrir(u.simbolo)}>
-                              <td className="activo-cell"><strong>{u.simbolo}</strong> <span className="name ellipsis" title={u.nombre}>{nombreCorto(u.simbolo, u.nombre)}</span></td>
+                              <td className="activo-cell"><strong>{nombreCorto(u.simbolo, u.nombre)}</strong></td>
                               <td><ClasePill clase={u.clase} /></td>
                               <td className="name">{u.grupo}</td>
                               <td><Dir d={s?.sesgo ?? "NEUTRAL"} /></td>
-                              <td className="name nowrap" title={s?.fuerza ? fuerza(s.fuerza) : motivo(s?.motivo_neutral)}>{s?.fuerza ? `${fuerza(s.fuerza)}${s.puntuacion != null ? ` · ${s.puntuacion > 0 ? "+" : ""}${s.puntuacion}` : ""}` : motivo(s?.motivo_neutral)}</td>
+                              <td className="name nowrap">
+                                {s?.fuerza ? <Fuerza fuerzaTxt={s.fuerza} puntos={s.puntuacion} /> : motivo(s?.motivo_neutral)}
+                              </td>
                             </tr>
                           );
                         })}
@@ -413,62 +457,73 @@ export default function App() {
                 )}
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {vista === "avanzado" && (
-            <div className="page-island page-wrap">
-              <header className="view-head">
-                <div>
-                  <h1>Avanzado</h1>
-                  <p>Estado local del motor, cobertura de mercados y reglas S&amp;D.</p>
-                </div>
-                {!DEMO && (
-                  <button className="btn accent" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
-                )}
-              </header>
-              {DEMO ? (
-                <>
-                  <SkeletonKpis />
-                  <SkeletonTabla rows={6} />
-                </>
-              ) : (
-                <>
-                  <section className="status-strip">
-                    <div className="status-kpi"><span>Estado API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
-                    <div className="status-kpi"><span>Último COT</span><b>{salud.cot ?? "sin datos"}</b></div>
-                    <div className="status-kpi"><span>Últimos precios</span><b>{salud.precios ?? "caché local"}</b></div>
-                    <div className="status-kpi"><span>Activos activos</span><b>{universo.length || "—"}</b></div>
-                  </section>
-                  <div className="adv-grid">
-                    <section className="island adv-card">
-                      <h2>Reglas del motor S&amp;D</h2>
-                      <div className="rules">
-                        <div><b>Paso 1.</b> COT, estacionalidad y valoración. Sesgo neutral: no se opera.</div>
-                        <div><b>Paso 2.</b> Zonas RBR / DBR / RBD / DBD, base de 1 a 6 velas, salida explosiva.</div>
-                        <div><b>Frescura.</b> Se priorizan zonas sin toques; un toque baja la calidad.</div>
-                        <div><b>Margen.</b> Beneficio mínimo 1:3 desde la proximal.</div>
-                        <div><b>Llegada.</b> En contra o lateral, recorrido limpio de al menos 1:2.</div>
-                      </div>
-                    </section>
-                    <section className="island adv-card">
-                      <h2>Cobertura y límites de histórico</h2>
-                      <div className="kv">
-                        <div><span>1W · 4D · 2D · 1D</span><b>Barras diarias reales</b></div>
-                        <div><span>4H · 1H</span><b>Yahoo 60m · ~730 días</b></div>
-                        <div><span>30m · 10m · 5m</span><b>Yahoo · ~60 días</b></div>
-                        <div><span>Intradía</span><b>Yahoo 1H / 30m / 5m</b></div>
-                      </div>
-                      <p>Si falta intradía, ATLAS lo declara. No se fabrican velas.</p>
-                      <p>Mercados: {etiquetaClase("FUT")}, {etiquetaClase("HL")}, {etiquetaClase("CRZ")}, {etiquetaClase("CFD")}, {etiquetaClase("S/COT")}.</p>
-                      <p>ATLAS no envía órdenes ni se conecta a un bróker. Hyperliquid es solo ejecución: el análisis usa el activo de referencia con más historia.</p>
-                    </section>
-                  </div>
-                </>
+        {vista === "avanzado" && (
+          <div className="page-island page-wrap avanzado-wrap">
+            <header className="view-head">
+              <div>
+                <h1>Avanzado</h1>
+                <p>Estado del motor y cobertura.</p>
+              </div>
+              {!DEMO && (
+                <button className="btn accent" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
               )}
-            </div>
-          )}
-        </main>
-      </div>
+            </header>
+            {DEMO ? (
+              <>
+                <SkeletonKpis />
+                <SkeletonTabla rows={6} />
+              </>
+            ) : (
+              <div className="adv-board">
+                <section className="status-strip">
+                  <div className="status-kpi"><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
+                  <div className="status-kpi"><span>COT</span><b>{salud.cot ?? "sin datos"}</b></div>
+                  <div className="status-kpi"><span>Precios</span><b>{salud.precios ?? "caché local"}</b></div>
+                  <div className="status-kpi"><span>Activos</span><b>{universo.length || "—"}</b></div>
+                </section>
+                <div className="adv-grid">
+                  <section className="island adv-card">
+                    <h2>Reglas</h2>
+                    <div className="rule-grid">
+                      <div><b>Paso 1</b><span>COT, estación y valor</span></div>
+                      <div><b>Paso 2</b><span>Zonas de oferta y demanda</span></div>
+                      <div><b>Frescura</b><span>Sin toques primero</span></div>
+                      <div><b>Margen</b><span>Mínimo 1:3</span></div>
+                      <div><b>Llegada</b><span>Mínimo 1:2</span></div>
+                      <div><b>Neutral</b><span>No se opera</span></div>
+                    </div>
+                  </section>
+                  <section className="island adv-card">
+                    <h2>Histórico</h2>
+                    <div className="cover-grid">
+                      <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
+                      <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
+                      <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
+                      <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
+                    </div>
+                  </section>
+                  <section className="island adv-card">
+                    <h2>Mercados</h2>
+                    <div className="market-stack">
+                      <div className="market-pills">
+                        <ClasePill clase="FUT" />
+                        <ClasePill clase="HL" />
+                        <ClasePill clase="CRZ" />
+                        <ClasePill clase="CFD" />
+                        <ClasePill clase="S/COT" />
+                      </div>
+                      <p className="adv-note">Sin órdenes ni bróker. Si falta intradía, ATLAS lo declara.</p>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
       {error && !DEMO && <div className="error-toast">{error}</div>}
     </div>
   );
