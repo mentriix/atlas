@@ -128,26 +128,10 @@ function pintarZonas(
     { y: Number(yT), texto: "TP", color: "#4ADE80" },
   ].sort((a, b) => a.y - b.y);
 
-  const last = velas[velas.length - 1];
-  const yLast = last ? series.priceToCoordinate(last.close) : null;
   const minSep = 26;
-  const gap = 8;
   for (let i = 1; i < marcas.length; i++) {
     if (marcas[i].y - marcas[i - 1].y < minSep) {
       marcas[i].y = marcas[i - 1].y + minSep;
-    }
-  }
-  if (yLast != null) {
-    for (const m of marcas) {
-      if (Math.abs(m.y - Number(yLast)) < 14) {
-        m.y = Number(yLast) + 14 + gap;
-      }
-    }
-    marcas.sort((a, b) => a.y - b.y);
-    for (let i = 1; i < marcas.length; i++) {
-      if (marcas[i].y - marcas[i - 1].y < minSep) {
-        marcas[i].y = marcas[i - 1].y + minSep;
-      }
     }
   }
   for (const m of marcas) {

@@ -34,8 +34,12 @@
 html, body, #root { margin: 0; height: 100%; background: var(--bg); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; }
-body { font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; }
+.mono, .num {
+  font-family: Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+}
+body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zero" 0; }
 
 .app {
   height: 100%;
@@ -95,16 +99,20 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; }
 }
 .status-pill {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: 999px;
+  border-radius: 16px;
   background: var(--elev);
   border: 1px solid var(--line);
   color: var(--sec);
   font-size: 12px;
 }
+.status-pill .dot { margin-top: 4px; }
+.status-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.status-copy b { color: var(--text); font-weight: 600; }
+.status-date { white-space: nowrap; color: #8E96A6; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bull); flex: none; }
 .dot.warn { background: var(--warn); }
 
@@ -333,7 +341,7 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; }
   padding: 16px 18px;
 }
 .kpi span { color: var(--ter); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
-.kpi b { display: block; font-size: 28px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.kpi b { display: block; font-size: 28px; margin-top: 6px; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zero" 0; }
 .kpi.alc b { color: var(--bull); }
 .kpi.baj b { color: var(--bear); }
 .kpi.neu b { color: var(--neut); }
@@ -386,9 +394,7 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; }
   white-space: nowrap;
   vertical-align: bottom;
 }
-.accion-col { width: 88px; text-align: right; }
-.abrir-hint { color: #8E96A6; opacity: 0; font-size: 12px; }
-.table tbody tr:hover .abrir-hint { opacity: 1; color: var(--text); }
+.nowrap { white-space: nowrap; }
 
 .adv-grid {
   display: grid;

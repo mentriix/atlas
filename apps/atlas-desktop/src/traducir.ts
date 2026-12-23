@@ -103,6 +103,15 @@ export function etiquetaDir(d: string): string {
   return "Neutral";
 }
 
+export function nombreCorto(simbolo: string, nombre?: string | null): string {
+  if (simbolo === "xyz:GOLD") return "Oro · Perpetuo XYZ";
+  if (simbolo.startsWith("xyz:") && nombre) {
+    const base = nombre.split("(")[0].trim();
+    return base ? `${base} · Hyperliquid` : simbolo;
+  }
+  return nombre || simbolo;
+}
+
 export function etiquetaClase(c: string): string {
   if (c === "FUT") return "Futuros";
   if (c === "HL") return "Hyperliquid";

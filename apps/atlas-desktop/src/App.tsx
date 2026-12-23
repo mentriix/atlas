@@ -4,7 +4,7 @@ import Chart from "./Chart";
 import Dropdown from "./Dropdown";
 import { IconActivos, IconAvanzado, IconSesgos, IconSetups } from "./icons";
 import { Skeleton, SkeletonGrafico, SkeletonKpis, SkeletonLista, SkeletonTabla } from "./Skeleton";
-import { contextoSetup, etiquetaClase, etiquetaDir, factor, fuerza, motivo, precio, razonSesgo, rr } from "./traducir";
+import { contextoSetup, etiquetaClase, etiquetaDir, factor, fuerza, motivo, nombreCorto, precio, razonSesgo, rr } from "./traducir";
 import {
   MARCOS,
   type ChartPayload,
@@ -187,13 +187,16 @@ export default function App() {
           ) : (
             <div className="status-pill">
               <span className={`dot ${salud.ok && salud.datos ? "" : "warn"}`} />
-              <span>
-                {salud.ok && salud.datos
-                  ? `Datos al día${salud.cot ? ` · COT ${salud.cot}` : ""}`
-                  : salud.ok
-                    ? `Faltan datos${salud.cot ? "" : " · sin COT"}${salud.precios ? "" : " · sin precios"}`
-                    : (salud.motivo ?? "API no disponible")}
-              </span>
+              <div className="status-copy">
+                <b>
+                  {salud.ok && salud.datos
+                    ? "Datos al día"
+                    : salud.ok
+                      ? "Faltan datos"
+                      : (salud.motivo ?? "API no disponible")}
+                </b>
+                {salud.cot ? <span className="status-date">COT {salud.cot}</span> : null}
+              </div>
             </div>
           )}
         </aside>
@@ -219,7 +222,7 @@ export default function App() {
                         <div className="setup-id">{s.activo} <ClasePill clase={s.clase} /></div>
                         <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
                       </div>
-                      <div className="setup-name">{s.nombre}</div>
+                      <div className="setup-name">{nombreCorto(s.activo, s.nombre)}</div>
                       <div className="setup-meta"><Dir d={s.direccion} /></div>
                       <div className="metrics mono">
                         <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
@@ -239,7 +242,7 @@ export default function App() {
                     <div className="chart-bar">
                       <div className="chart-title">
                         <strong>{setupSel?.activo ?? chart?.activo ?? "—"}</strong>
-                        <span>{setupSel?.nombre ?? chart?.nombre ?? ""}</span>
+                        <span>{nombreCorto(setupSel?.activo ?? chart?.activo ?? "", setupSel?.nombre ?? chart?.nombre)}</span>
                         {setupSel && <Dir d={setupSel.direccion} />}
                       </div>
                       <Dropdown
@@ -319,7 +322,7 @@ export default function App() {
                         {sesgos.activos.filter(filtrarFila).map((f) => (
                           <tr key={`${f.clase}-${f.activo}`} onClick={() => abrir(f.activo)}>
                             <td><ClasePill clase={f.clase} /></td>
-                            <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis">{f.nombre}</span></td>
+                            <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis" title={f.nombre}>{nombreCorto(f.activo, f.nombre)}</span></td>
                             <td><Dir d={f.sesgo} /></td>
                             <td>{f.fuerza ?? "—"}{f.puntuacion != null ? ` · ${f.puntuacion > 0 ? "+" : ""}${f.puntuacion}` : ""}</td>
                             <td className="name">{razonSesgo(f)}</td>
@@ -340,7 +343,7 @@ export default function App() {
                           {sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                             <tr key={`${f.clase}-${f.activo}-n`} onClick={() => abrir(f.activo)}>
                               <td><ClasePill clase={f.clase} /></td>
-                              <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis">{f.nombre}</span></td>
+                              <td className="activo-cell"><strong>{f.activo}</strong> <span className="name ellipsis" title={f.nombre}>{nombreCorto(f.activo, f.nombre)}</span></td>
                               <td><Dir d="NEUTRAL" /></td>
                               <td>—</td>
                               <td className="name">{razonSesgo({ ...f, sesgo: "NEUTRAL" })}</td>
@@ -373,7 +376,7 @@ export default function App() {
                   <table className="table">
                     <thead>
                       <tr>
-                        <th>Activo</th><th>Clase</th><th>Grupo</th><th>Sesgo</th><th>Fuerza / estado</th><th className="accion-col">Acción</th>
+                        <th>Activo</th><th>Clase</th><th>Grupo</th><th>Sesgo</th><th>Fuerza / estado</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -385,12 +388,11 @@ export default function App() {
                           const s = sesgoPorActivo.get(u.simbolo);
                           return (
                             <tr key={`${u.clase}-${u.simbolo}`} onClick={() => abrir(u.simbolo)}>
-                              <td className="activo-cell"><strong>{u.simbolo}</strong> <span className="name ellipsis">{u.nombre}</span></td>
+                              <td className="activo-cell"><strong>{u.simbolo}</strong> <span className="name ellipsis" title={u.nombre}>{nombreCorto(u.simbolo, u.nombre)}</span></td>
                               <td><ClasePill clase={u.clase} /></td>
                               <td className="name">{u.grupo}</td>
                               <td><Dir d={s?.sesgo ?? "NEUTRAL"} /></td>
-                              <td className="name">{s?.fuerza ? `${fuerza(s.fuerza)}${s.puntuacion != null ? ` · ${s.puntuacion > 0 ? "+" : ""}${s.puntuacion}` : ""}` : motivo(s?.motivo_neutral)}</td>
-                              <td className="accion-col"><span className="abrir-hint">Abrir →</span></td>
+                              <td className="name nowrap" title={s?.fuerza ? fuerza(s.fuerza) : motivo(s?.motivo_neutral)}>{s?.fuerza ? `${fuerza(s.fuerza)}${s.puntuacion != null ? ` · ${s.puntuacion > 0 ? "+" : ""}${s.puntuacion}` : ""}` : motivo(s?.motivo_neutral)}</td>
                             </tr>
                           );
                         })}
@@ -436,7 +438,7 @@ export default function App() {
                     <div className="kv">
                       <div><span>1W · 4D · 2D · 1D</span><b>Barras diarias reales</b></div>
                       <div><span>4H · 1H</span><b>Yahoo 60m · ~730 días</b></div>
-                      <div><span>30m · 5m · 10m</span><b>Yahoo · ~60 días</b></div>
+                      <div><span>30m · 10m · 5m</span><b>Yahoo · ~60 días</b></div>
                     </div>
                     <p>Si falta intradía, ATLAS lo declara. No se fabrican velas.</p>
                   </section>
