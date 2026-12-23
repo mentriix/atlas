@@ -226,8 +226,8 @@ export default function App() {
                       <div className="setup-meta"><Dir d={s.direccion} /></div>
                       <div className="metrics mono">
                         <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
-                        <div><span>Stop Loss</span><b>{precio(s.stop)}</b></div>
-                        <div><span>Take Profit</span><b>{precio(s.objetivo)}</b></div>
+                        <div><span>SL</span><b>{precio(s.stop)}</b></div>
+                        <div><span>TP</span><b>{precio(s.objetivo)}</b></div>
                         <div><span>R:R</span><b>{rr(s.rr)}</b></div>
                       </div>
                       <div className="setup-context">{contextoSetup(s)}</div>
@@ -314,7 +314,7 @@ export default function App() {
                 <Dropdown label="Mercados:" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-sesgos" />
                 <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
               </div>
-              <div className="island table-wrap">
+              <div className="island table-wrap sesgos-table">
                 {DEMO || cargandoSesgos ? <SkeletonTabla /> : sesgos && (
                   <>
                     <table className="table">
@@ -383,7 +383,7 @@ export default function App() {
                 />
                 <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
               </div>
-              <div className="island table-wrap">
+              <div className="island table-wrap activos-table">
                 {DEMO || cargandoActivos ? <SkeletonTabla rows={10} /> : (
                   <table className="table">
                     <thead>

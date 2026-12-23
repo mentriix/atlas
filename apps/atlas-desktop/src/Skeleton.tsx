@@ -21,7 +21,7 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
       {Array.from({ length: n }).map((_, i) => (
         <div className="setup-card skel-card" key={i}>
           <div className="setup-card-top">
-            <Skeleton w={88} h={16} />
+            <Skeleton className="skel-head" w={88} h={16} />
             <Skeleton w={36} h={18} r={999} />
           </div>
           <Skeleton w="62%" h={12} />
@@ -43,7 +43,7 @@ export function SkeletonGrafico() {
   return (
     <div className="skel-chart" data-testid="skeleton-chart">
       <div className="chart-bar">
-        <Skeleton w={140} h={18} />
+        <Skeleton className="skel-head" w={140} h={18} />
         <Skeleton w={88} h={32} r={999} />
         <Skeleton w={120} h={32} r={999} />
         <Skeleton w={110} h={32} r={999} />
@@ -70,7 +70,7 @@ export function SkeletonTabla({ rows = 8 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div className="skel-row" key={i}>
           <Skeleton w={48} h={18} r={999} />
-          <Skeleton w="28%" h={14} />
+          <Skeleton className="skel-head" w="28%" h={14} />
           <Skeleton w={72} h={18} r={999} />
           <Skeleton w="22%" h={14} />
         </div>
