@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { api } from "./api";
 import Chart from "./Chart";
 import Dropdown from "./Dropdown";
-import { IconActivos, IconAvanzado, IconSesgos, IconSetups } from "./icons";
+import { IconActivos, IconAvanzado, IconSearch, IconSesgos, IconSetups } from "./icons";
 import { Skeleton, SkeletonGrafico, SkeletonKpis, SkeletonLista, SkeletonTabla } from "./Skeleton";
 import { contextoSetup, etiquetaClase, etiquetaDir, factor, fuerza, motivo, nombreCorto, precio, razonSesgo, rr } from "./traducir";
 import {
@@ -36,12 +36,16 @@ function ClasePill({ clase }: { clase: Clase }) {
   return <span className={`clase ${cls}`}>{etiquetaClase(clase)}</span>;
 }
 
+function frase(texto: string) {
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
+}
+
 function Dir({ d }: { d: string }) {
   const key = d === "ALCISTA" || d === "BAJISTA" ? d : "NEUTRAL";
   return <span className={`dir ${key}`}>{etiquetaDir(d)}</span>;
 }
 
-function useSnapRows(enabled: boolean) {
+function useSnapRows(enabled: boolean, rev = 0) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -50,6 +54,7 @@ function useSnapRows(enabled: boolean) {
     const snap = () => {
       el.style.height = "";
       el.style.maxHeight = "";
+      el.style.removeProperty("--row-h");
       const header = el.querySelector("thead")?.getBoundingClientRect().height ?? 44;
       const row = el.querySelector("tbody tr, .skel-row")?.getBoundingClientRect().height ?? 56;
       const shellStyle = getComputedStyle(shell);
@@ -61,13 +66,14 @@ function useSnapRows(enabled: boolean) {
         return sum + node.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
       }, 0);
       const room = shell.clientHeight - pad - siblings;
-      const rows = Math.max(1, Math.floor((room - header) / row));
-      const fill = shell.classList.contains("activos-table");
-      const target = fill ? Math.round(room) : Math.round(header + rows * row);
-      if (fill) {
-        const rowH = Math.max(row, (room - header) / rows);
-        el.style.setProperty("--row-h", `${rowH}px`);
-      }
+      const fit = Math.max(1, Math.floor((room - header) / row));
+      const present = el.querySelectorAll("tbody tr").length;
+      const sesgos = shell.classList.contains("sesgos-table");
+      const fill = shell.classList.contains("activos-table") || sesgos;
+      const rows = sesgos && present > 0 && present <= fit ? present : fit;
+      const rowH = fill ? Math.max(row, (room - header) / rows) : row;
+      const target = Math.round(header + rows * rowH);
+      if (fill) el.style.setProperty("--row-h", `${rowH}px`);
       el.style.height = `${target}px`;
       el.style.maxHeight = `${target}px`;
     };
@@ -75,7 +81,7 @@ function useSnapRows(enabled: boolean) {
     const ro = new ResizeObserver(snap);
     ro.observe(shell);
     return () => ro.disconnect();
-  }, [enabled]);
+  }, [enabled, rev]);
   return ref;
 }
 
@@ -121,7 +127,7 @@ export default function App() {
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [neutrosAbiertos, setNeutrosAbiertos] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
-  const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos && Boolean(sesgos));
+  const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos && Boolean(sesgos), neutrosAbiertos ? 1 : 0);
   const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos);
 
   const refrescarSalud = useCallback(() => {
@@ -248,7 +254,10 @@ export default function App() {
         {vista === "setups" && (
           <div className="setups-grid">
             <section className="island list-island" data-testid="setup-list">
-              <input className="search" placeholder="Buscar activo" value={q} onChange={(e) => setQ(e.target.value)} />
+              <label className="search-wrap">
+                <IconSearch />
+                <input className="search" placeholder="Buscar activo" value={q} onChange={(e) => setQ(e.target.value)} />
+              </label>
               <div className="setup-scroll">
                 {(DEMO || (cargando && setups.length === 0)) && <SkeletonLista />}
                 {!DEMO && !cargando && setups.length === 0 && (
@@ -263,11 +272,11 @@ export default function App() {
                   >
                     <div className="setup-card-top">
                       <div className="setup-id">{nombreCorto(s.activo, s.nombre)}</div>
-                      <div className="setup-meta">
-                        <ClasePill clase={s.clase} />
-                        <Dir d={s.direccion} />
-                      </div>
                       <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
+                    </div>
+                    <div className="setup-meta">
+                      <ClasePill clase={s.clase} />
+                      <Dir d={s.direccion} />
                     </div>
                     <div className="metrics mono">
                       <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
@@ -328,9 +337,9 @@ export default function App() {
                   <Chart data={chart} />
                   {chart?.paso1 && (
                     <div className="paso1-grid">
-                      <div className="mini"><span>COT</span>{factor(chart.paso1.cot)}</div>
-                      <div className="mini"><span>Estacionalidad</span>{factor(chart.paso1.estacionalidad)}</div>
-                      <div className="mini"><span>Valoración</span>{factor(chart.paso1.valoracion)}</div>
+                      <div className="mini"><span>COT</span>{frase(factor(chart.paso1.cot))}</div>
+                      <div className="mini"><span>Estacionalidad</span>{frase(factor(chart.paso1.estacionalidad))}</div>
+                      <div className="mini"><span>Valoración</span>{frase(factor(chart.paso1.valoracion))}</div>
                     </div>
                   )}
                 </>
@@ -348,15 +357,18 @@ export default function App() {
               </div>
             </header>
             {DEMO || cargandoSesgos ? <SkeletonKpis /> : sesgos && (
-              <div className="kpi-row">
-                <div className="island kpi alc"><span>Alcistas</span><b>{sesgos.alcistas}</b></div>
-                <div className="island kpi baj"><span>Bajistas</span><b>{sesgos.bajistas}</b></div>
-                <div className="island kpi neu"><span>Neutrales</span><b>{sesgos.neutrales}</b></div>
+              <div className="island kpi-row">
+                <div className="kpi alc"><span>Alcistas</span><b>{sesgos.alcistas}</b></div>
+                <div className="kpi baj"><span>Bajistas</span><b>{sesgos.bajistas}</b></div>
+                <div className="kpi neu"><span>Neutrales</span><b>{sesgos.neutrales}</b></div>
               </div>
             )}
             <div className="island toolbar">
               <Dropdown label="Mercados" value={clase} options={MERCADOS} onChange={setClase} testid="dd-mercado-sesgos" />
-              <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+              <label className="search-wrap">
+                <IconSearch />
+                <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+              </label>
             </div>
             <div className="island table-wrap sesgos-table">
               {DEMO || cargandoSesgos ? <SkeletonTabla /> : sesgos && (
@@ -427,7 +439,10 @@ export default function App() {
                 onChange={setGrupo}
                 testid="dd-grupo"
               />
-              <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+              <label className="search-wrap">
+                <IconSearch />
+                <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
+              </label>
             </div>
             <div className="island table-shell activos-table">
               <div className="table-wrap" ref={activosScrollRef}>
@@ -483,16 +498,16 @@ export default function App() {
               </>
             ) : (
               <div className="adv-board">
-                <section className="status-strip">
+                <section className="island status-strip">
                   <div className="status-kpi"><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
-                  <div className="status-kpi"><span>COT</span><b>{salud.cot ?? "sin datos"}</b></div>
-                  <div className="status-kpi"><span>Precios</span><b>{salud.precios ?? "caché local"}</b></div>
+                  <div className="status-kpi"><span>COT</span><b>{salud.cot ?? "Sin datos"}</b></div>
+                  <div className="status-kpi"><span>Precios</span><b>{salud.precios ?? "Caché local"}</b></div>
                   <div className="status-kpi"><span>Activos</span><b>{universo.length || "—"}</b></div>
                 </section>
                 <div className="adv-grid">
                   <section className="island adv-card">
                     <h2>Reglas</h2>
-                    <div className="rule-grid">
+                    <div className="spec-list">
                       <div><b>Paso 1</b><span>COT, estacionalidad y valoración</span></div>
                       <div><b>Paso 2</b><span>Zonas de oferta y demanda</span></div>
                       <div><b>Frescura</b><span>Sin toques primero</span></div>
@@ -503,7 +518,7 @@ export default function App() {
                   </section>
                   <section className="island adv-card">
                     <h2>Histórico</h2>
-                    <div className="cover-grid">
+                    <div className="spec-list">
                       <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
                       <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
                       <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
@@ -512,12 +527,12 @@ export default function App() {
                   </section>
                   <section className="island adv-card">
                     <h2>Mercados</h2>
-                    <div className="market-grid">
+                    <div className="spec-list">
                       <div><b>Futuros</b><span>Catálogo con COT</span></div>
                       <div><b>Hyperliquid</b><span>Perpetuos</span></div>
                       <div><b>Cruces</b><span>Pares de divisas</span></div>
                       <div><b>CFD</b><span>Ejecución en CFD</span></div>
-                      <div className="market-span"><b>Sin COT</b><span>Sin informe COT</span></div>
+                      <div><b>Sin COT</b><span>Sin informe COT</span></div>
                     </div>
                   </section>
                 </div>

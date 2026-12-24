@@ -46,8 +46,9 @@ function vacio(codigo: string | null | undefined): boolean {
 }
 
 export function motivo(codigo: string | null | undefined): string {
-  if (vacio(codigo)) return "sin dato";
-  return MOTIVOS[codigo!] ?? codigo!.replaceAll("_", " ");
+  if (vacio(codigo)) return "Sin dato";
+  const texto = MOTIVOS[codigo!] ?? codigo!.replaceAll("_", " ");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 export function factor(codigo: string | null | undefined): string {

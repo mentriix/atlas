@@ -46,7 +46,7 @@ export default function Dropdown({ label, value, options, onChange, testid }: Pr
         data-testid={testid}
         onClick={() => setAbierto((v) => !v)}
       >
-        <span className="dd-k">{label}</span>
+        {label ? <span className="dd-k">{label}</span> : null}
         <span className="dd-v">{actual}</span>
         <Chevron />
       </button>
