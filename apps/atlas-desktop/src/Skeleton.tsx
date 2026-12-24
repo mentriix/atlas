@@ -29,12 +29,12 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
             <Skeleton w={56} h={14} />
           </div>
           <div className="skel-metrics">
-            <Skeleton h={36} r={8} />
-            <Skeleton h={36} r={8} />
-            <Skeleton h={36} r={8} />
-            <Skeleton h={36} r={8} />
+            <Skeleton h={32} r={6} />
+            <Skeleton h={32} r={6} />
+            <Skeleton h={32} r={6} />
+            <Skeleton h={32} r={6} />
           </div>
-          <Skeleton w="68%" h={13} />
+          <Skeleton w="68%" h={12} />
         </div>
       ))}
     </div>
@@ -44,22 +44,23 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
 export function SkeletonGrafico() {
   return (
     <div className="skel-chart" data-testid="skeleton-chart">
-      <div className="skel-line">
+      <div className="skel-line chart-bar">
         <Skeleton className="skel-head" w={160} h={28} />
+        <Skeleton w={72} h={12} />
       </div>
       <div className="skel-levels">
-        <Skeleton h={68} r={0} />
-        <Skeleton h={68} r={0} />
-        <Skeleton h={68} r={0} />
-        <Skeleton h={68} r={0} />
+        <Skeleton h={75} r={0} />
+        <Skeleton h={75} r={0} />
+        <Skeleton h={75} r={0} />
+        <Skeleton h={75} r={0} />
       </div>
       <div className="skel-line" style={{ justifyContent: "flex-end" }}>
-        <Skeleton w={72} h={36} r={11} />
-        <Skeleton w={128} h={36} r={11} />
-        <Skeleton w={112} h={36} r={11} />
+        <Skeleton w={72} h={34} r={8} />
+        <Skeleton w={128} h={34} r={8} />
+        <Skeleton w={112} h={34} r={8} />
       </div>
       <Skeleton className="skel-plot" h="100%" r={14} />
-      <Skeleton className="skel-paso1" w="100%" h={42} r={8} />
+      <Skeleton className="skel-paso1" w="100%" h={53.39} r={8} />
     </div>
   );
 }

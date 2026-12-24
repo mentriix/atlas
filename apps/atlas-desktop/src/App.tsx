@@ -237,7 +237,12 @@ export default function App() {
           </button>
         </nav>
         {DEMO || !saludLista ? (
-          <div className="status-pill"><Skeleton w={140} h={16} r={999} /></div>
+          <div className="status-pill">
+            <div className="status-copy">
+              <Skeleton w={88} h={18} r={3} />
+              <Skeleton w={78} h={15} r={3} />
+            </div>
+          </div>
         ) : (
           <div className="status-pill">
             <div className="status-copy">
@@ -258,6 +263,10 @@ export default function App() {
         {vista === "setups" && (
           <div className="setups-grid">
             <section className="island list-island" data-testid="setup-list">
+              <div className="list-head">
+                <span>Setups del día</span>
+                {DEMO || (cargando && setups.length === 0) ? <Skeleton w={24} h={20} r={3} /> : <b className="mono">{String(setups.length).padStart(2, "0")}</b>}
+              </div>
               <label className="search-wrap">
                 <IconSearch />
                 <input className="search" placeholder="Buscar activo" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -291,6 +300,19 @@ export default function App() {
                     <div className="setup-context">{contextoSetup(s)}</div>
                   </article>
                 ))}
+              </div>
+              <div className="list-foot">
+                {DEMO || (cargando && setups.length === 0) ? (
+                  <>
+                    <Skeleton w={28} h={12} r={3} />
+                    <Skeleton w={86} h={12} r={3} />
+                  </>
+                ) : (
+                  <>
+                    <b className="mono">{tf}</b>
+                    <span>{setups.length === 1 ? "1 setup" : `${setups.length} setups`}</span>
+                  </>
+                )}
               </div>
             </section>
 
