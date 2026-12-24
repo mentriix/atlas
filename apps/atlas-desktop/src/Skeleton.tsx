@@ -21,20 +21,20 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
       {Array.from({ length: n }).map((_, i) => (
         <div className="setup-card skel-card" key={i}>
           <div className="skel-line">
-            <Skeleton className="skel-head" w={128} h={22} />
-            <Skeleton w={32} h={22} />
+            <Skeleton className="skel-head" w={112} h={18} />
+            <Skeleton w={28} h={18} />
           </div>
           <div className="skel-line">
-            <Skeleton w={72} h={16} />
-            <Skeleton w={56} h={16} />
+            <Skeleton w={64} h={14} />
+            <Skeleton w={52} h={14} />
           </div>
           <div className="skel-metrics">
-            <Skeleton h={34} r={3} />
-            <Skeleton h={34} r={3} />
-            <Skeleton h={34} r={3} />
-            <Skeleton h={34} r={3} />
+            <Skeleton h={28} r={3} />
+            <Skeleton h={28} r={3} />
+            <Skeleton h={28} r={3} />
+            <Skeleton h={28} r={3} />
           </div>
-          <Skeleton w="68%" h={12} />
+          <Skeleton w="62%" h={10} />
         </div>
       ))}
     </div>
@@ -42,34 +42,44 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
 }
 
 const CANDLES = [
-  [8, 16], [12, 18], [10, 20], [16, 18], [18, 16], [24, 20], [22, 18], [30, 18],
-  [28, 20], [36, 18], [34, 16], [42, 20], [40, 18], [48, 20], [46, 18], [54, 20],
-  [52, 16], [60, 18], [58, 20], [66, 16], [64, 18], [72, 16], [70, 18], [76, 14],
+  [46, 12], [40, 16], [44, 14], [36, 18], [42, 12], [34, 16],
+  [38, 14], [30, 18], [34, 12], [28, 16], [32, 14], [26, 18],
+  [30, 12], [24, 16], [28, 14], [22, 18], [26, 12], [32, 16],
+  [36, 14], [30, 18], [34, 12], [40, 16], [36, 14], [42, 12],
 ];
 
 export function SkeletonGrafico() {
   return (
     <div className="skel-chart" data-testid="skeleton-chart">
       <div className="skel-line chart-bar">
-        <Skeleton className="skel-head" w={160} h={28} />
+        <Skeleton className="skel-head" w={148} h={28} />
         <Skeleton w={72} h={12} />
+      </div>
+      <div className="skel-paso1">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div className="skel-factor" key={i}>
+            <Skeleton w={64} h={10} />
+            <Skeleton className="skel-head" w={72} h={14} />
+          </div>
+        ))}
       </div>
       <div className="skel-levels">
         {Array.from({ length: 4 }).map((_, i) => (
           <div className="skel-level-cell" key={i}>
-            <Skeleton w={64} h={10} />
-            <Skeleton className="skel-head" w={96} h={22} />
+            <Skeleton w={56} h={10} />
+            <Skeleton className="skel-head" w={88} h={22} />
           </div>
         ))}
       </div>
       <div className="skel-line" style={{ justifyContent: "flex-end" }}>
-        <Skeleton w={72} h={34} r={4} />
-        <Skeleton w={128} h={34} r={4} />
-        <Skeleton w={112} h={34} r={4} />
+        <Skeleton w={72} h={32} r={4} />
+        <Skeleton w={128} h={32} r={4} />
+        <Skeleton w={112} h={32} r={4} />
       </div>
       <div className="skel-plot" aria-hidden>
         <span className="skel-band oferta" />
-        <span className="skel-band demanda" />
+        <span className="skel-band demanda secundaria" />
+        <span className="skel-band demanda setup" />
         <span className="skel-candles">
           {CANDLES.map(([top, height], i) => (
             <span
@@ -96,14 +106,6 @@ export function SkeletonGrafico() {
           <Skeleton w={36} h={8} r={2} />
           <Skeleton w={36} h={8} r={2} />
         </span>
-      </div>
-      <div className="skel-paso1">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div className="skel-factor" key={i}>
-            <Skeleton w={72} h={10} />
-            <Skeleton className="skel-head" w={88} h={16} />
-          </div>
-        ))}
       </div>
     </div>
   );

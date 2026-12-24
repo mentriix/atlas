@@ -383,11 +383,18 @@ export default function App() {
                     </div>
                     {setupSel && <div className="chart-kicker">{etiquetaClase(setupSel.clase)}</div>}
                   </div>
+                  {chart?.paso1 && (
+                    <div className="paso1-grid">
+                      <Factor nombre="COT" valor={factor(chart.paso1.cot)} />
+                      <Factor nombre="Estacionalidad" valor={factor(chart.paso1.estacionalidad)} />
+                      <Factor nombre="Valoración" valor={factor(chart.paso1.valoracion)} />
+                    </div>
+                  )}
                   {setupSel && (
                     <div className="levels">
                       <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
-                      <div className="level-pill sl"><span>Stop Loss</span><b className="mono">{precio(setupSel.stop)}</b></div>
-                      <div className="level-pill tp"><span>Take Profit</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
+                      <div className="level-pill sl"><span>SL</span><b className="mono">{precio(setupSel.stop)}</b></div>
+                      <div className="level-pill tp"><span>TP</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
                       <div className="level-pill rr"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
                     </div>
                   )}
@@ -423,13 +430,6 @@ export default function App() {
                     </div>
                   )}
                   <Chart data={chart} marco={tf} />
-                  {chart?.paso1 && (
-                    <div className="paso1-grid">
-                      <Factor nombre="COT" valor={factor(chart.paso1.cot)} />
-                      <Factor nombre="Estacionalidad" valor={factor(chart.paso1.estacionalidad)} />
-                      <Factor nombre="Valoración" valor={factor(chart.paso1.valoracion)} />
-                    </div>
-                  )}
                 </>
               )}
             </section>
@@ -608,10 +608,8 @@ export default function App() {
                 <Skeleton h={108} r={8} />
                 <Skeleton h={92} r={8} />
                 <Skeleton h={84} r={8} />
-                <div className="skel-adv-fill">
-                  <Skeleton h="100%" r={8} />
-                  <Skeleton h="100%" r={8} />
-                </div>
+                <Skeleton h={88} r={8} />
+                <Skeleton h="100%" r={8} />
               </div>
             ) : (
               <div className="adv-board">
@@ -664,35 +662,33 @@ export default function App() {
                     <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
                   </div>
                 </section>
-                <div className="adv-fill">
-                  <section className="island universe-board">
-                    <h2>Universo por grupo</h2>
-                    <div className="universe-groups">
-                      {conteoGrupo.map(([grupoNombre, n]) => (
-                        <div key={grupoNombre}>
-                          <em>{grupoNombre.charAt(0).toUpperCase() + grupoNombre.slice(1)}</em>
-                          <b>{n}</b>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                  <section className="island rules-board">
-                    <h2>Para operar</h2>
-                    <ol>
-                      <li><b>Sesgo alineado</b><span>Neutral no se opera.</span></li>
-                      <li><b>Zona fresca</b><span>Se opera el primer toque.</span></li>
-                      <li><b>Calidad A o A+</b><span>Solo zonas operables.</span></li>
-                      <li><b>Margen 1:3</b><span>Tres veces el riesgo.</span></li>
-                      <li><b>Llegada 1:2</b><span>Recorrido mínimo al objetivo.</span></li>
-                      <li><b>Sin órdenes</b><span>ATLAS no envía órdenes.</span></li>
-                    </ol>
-                    <div className="adv-note">
-                      <b>{salud.alDia ? "Datos al día" : "Hay datos pendientes"}</b>
-                      <span>COT {salud.cot ?? "sin fecha"}</span>
-                      <span>Precios {salud.precios ?? "sin fecha"}</span>
-                    </div>
-                  </section>
-                </div>
+                <section className="island rules-board">
+                  <h2>Para operar</h2>
+                  <ol>
+                    <li><b>Sesgo alineado</b><span>Neutral no se opera.</span></li>
+                    <li><b>Zona fresca</b><span>Se opera el primer toque.</span></li>
+                    <li><b>Calidad A o A+</b><span>Solo zonas operables.</span></li>
+                    <li><b>Margen 1:3</b><span>Tres veces el riesgo.</span></li>
+                    <li><b>Llegada 1:2</b><span>Recorrido mínimo al objetivo.</span></li>
+                    <li><b>Sin órdenes</b><span>ATLAS no envía órdenes.</span></li>
+                  </ol>
+                  <div className="adv-note">
+                    <b>{salud.alDia ? "Datos al día" : "Hay datos pendientes"}</b>
+                    <span>COT {salud.cot ?? "sin fecha"}</span>
+                    <span>Precios {salud.precios ?? "sin fecha"}</span>
+                  </div>
+                </section>
+                <section className="island universe-board">
+                  <h2>Universo por grupo</h2>
+                  <div className="universe-groups">
+                    {conteoGrupo.map(([grupoNombre, n]) => (
+                      <div key={grupoNombre}>
+                        <em>{grupoNombre.charAt(0).toUpperCase() + grupoNombre.slice(1)}</em>
+                        <b>{n}</b>
+                      </div>
+                    ))}
+                  </div>
+                </section>
               </div>
             )}
           </div>
