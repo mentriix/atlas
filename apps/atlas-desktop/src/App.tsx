@@ -56,7 +56,8 @@ function useSnapRows(enabled: boolean, rev = 0) {
       el.style.maxHeight = "";
       el.style.removeProperty("--row-h");
       const header = el.querySelector("thead")?.getBoundingClientRect().height ?? 44;
-      const row = el.querySelector("tbody tr, .skel-row")?.getBoundingClientRect().height ?? 56;
+      const rowNodes = [...el.querySelectorAll("tbody tr, .skel-row")];
+      const row = Math.max(52, ...rowNodes.map((node) => node.getBoundingClientRect().height));
       const shellStyle = getComputedStyle(shell);
       const pad = parseFloat(shellStyle.paddingTop) + parseFloat(shellStyle.paddingBottom);
       const siblings = [...shell.children].reduce((sum, child) => {
@@ -217,7 +218,10 @@ export default function App() {
   return (
     <div className="app">
       <header className="island topbar">
-        <div className="wordmark">ATLAS</div>
+        <div className="wordmark">
+          <span className="wordmark-mark" aria-hidden />
+          <span className="wordmark-text">ATLAS</span>
+        </div>
         <nav className="nav">
           <button className={vista === "setups" ? "activo" : ""} onClick={() => { setVista("setups"); setDetalle(null); }}>
             <IconSetups /> Setups
@@ -296,8 +300,10 @@ export default function App() {
                   <div className="chart-bar">
                     <div className="chart-title">
                       <strong>{nombreCorto(setupSel?.activo ?? chart?.activo ?? "", setupSel?.nombre ?? chart?.nombre)}</strong>
+                      {setupSel && <span className={`badge ${setupSel.tier === "A+" ? "ap" : setupSel.tier === "A" ? "a" : "b"}`}>{setupSel.tier}</span>}
                       {setupSel && <Dir d={setupSel.direccion} />}
                     </div>
+                    {setupSel && <div className="chart-kicker">{etiquetaClase(setupSel.clase)}</div>}
                   </div>
                   {setupSel && (
                     <div className="levels">

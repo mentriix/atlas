@@ -20,41 +20,20 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "600 12px IBM Plex Sans, Segoe UI, sans-serif";
-  const padX = 8;
+  ctx.font = "600 11px IBM Plex Mono, IBM Plex Sans, monospace";
+  const padX = 7;
   const w = ctx.measureText(texto).width + padX * 2;
-  const h = 22;
+  const h = 20;
   const top = y - h / 2;
   const sl = texto === "SL";
   ctx.fillStyle = sl ? "#3A2426" : "#33373C";
-  roundRect(ctx, x, top, w, h, 6);
-  ctx.fill();
-  if (sl) {
-    ctx.strokeStyle = "#FF6B6B";
-    ctx.lineWidth = 1;
-    roundRect(ctx, x + 0.5, top + 0.5, w - 1, h - 1, 6);
-    ctx.stroke();
-  }
+  ctx.fillRect(x, top, w, h);
+  ctx.strokeStyle = sl ? "#FF6B6B" : "#4A5058";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = sl ? "#FFD0D0" : color;
   ctx.fillText(texto, x + padX, y + 4);
   return w;
-}
-
-function roundRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number,
-) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 function pintarZonas(
@@ -120,7 +99,7 @@ function pintarZonas(
   const ultimo = velas[velas.length - 1];
   const yPrecio = ultimo ? series.priceToCoordinate(ultimo.close) : null;
 
-  ctx.font = "600 12px IBM Plex Sans, Segoe UI, sans-serif";
+  ctx.font = "600 11px IBM Plex Mono, IBM Plex Sans, monospace";
   const pillH = 20;
   const minSep = pillH + 6;
   const entrada = marcas.find((m) => m.texto === "Entrada")!;
@@ -165,15 +144,15 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#23262A" },
+        background: { type: ColorType.Solid, color: "#282B2F" },
         textColor: "#C8CCD1",
-        fontFamily: "IBM Plex Sans, Segoe UI, sans-serif",
-        fontSize: 12,
+        fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
+        fontSize: 11,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: "#2E3237" },
-        horzLines: { color: "#2E3237" },
+        vertLines: { color: "#32363B" },
+        horzLines: { color: "#32363B" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,

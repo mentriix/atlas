@@ -47,11 +47,11 @@ export function SkeletonGrafico() {
       <div className="skel-line">
         <Skeleton className="skel-head" w={160} h={28} />
       </div>
-      <div className="skel-metrics">
-        <Skeleton h={68} r={12} />
-        <Skeleton h={68} r={12} />
-        <Skeleton h={68} r={12} />
-        <Skeleton h={68} r={12} />
+      <div className="skel-levels">
+        <Skeleton h={68} r={0} />
+        <Skeleton h={68} r={0} />
+        <Skeleton h={68} r={0} />
+        <Skeleton h={68} r={0} />
       </div>
       <div className="skel-line" style={{ justifyContent: "flex-end" }}>
         <Skeleton w={72} h={36} r={11} />
