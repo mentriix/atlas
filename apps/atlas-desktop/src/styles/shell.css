@@ -1,0 +1,82 @@
+.app {
+  height: 100%;
+  padding: 28px 32px;
+  background: var(--canvas);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.island {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.setups-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 396px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.error-toast {
+  position: fixed;
+  right: 32px;
+  bottom: 28px;
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-row);
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+@media (max-width: 1439px) {
+  .app {
+    padding: 24px 28px;
+  }
+
+  .setups-grid {
+    grid-template-columns: 368px minmax(0, 1fr);
+  }
+
+  .error-toast {
+    right: 28px;
+    bottom: 24px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .app {
+    padding: 32px 36px;
+    gap: 20px;
+  }
+
+  .setups-grid,
+  .page {
+    gap: 20px;
+  }
+
+  .setups-grid {
+    grid-template-columns: 420px minmax(0, 1fr);
+  }
+}

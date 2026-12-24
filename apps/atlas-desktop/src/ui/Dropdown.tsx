@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 interface Option {
   id: string;
@@ -12,9 +12,10 @@ interface Props {
   onChange: (id: string) => void;
   testid?: string;
   align?: "down" | "left";
+  toolbar?: boolean;
 }
 
-export default function Dropdown({ label, value, options, onChange, testid, align = "down" }: Props) {
+export default function Dropdown({ label, value, options, onChange, testid, align = "down", toolbar = false }: Props) {
   const [abierto, setAbierto] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -37,7 +38,7 @@ export default function Dropdown({ label, value, options, onChange, testid, alig
   }, [abierto]);
 
   return (
-    <div className={`dd ${abierto ? "open" : ""} ${align === "left" ? "dd-left" : ""}`} ref={root}>
+    <div className={`dd ${abierto ? "open" : ""} ${align === "left" ? "dd-left" : ""} ${toolbar ? "is-toolbar" : ""}`} ref={root}>
       <button
         type="button"
         className="dd-btn"
@@ -65,7 +66,7 @@ export default function Dropdown({ label, value, options, onChange, testid, alig
                 setAbierto(false);
               }}
             >
-              <span className="dd-dot" aria-hidden />
+              <Check />
               {o.label}
             </button>
           ))}
@@ -75,10 +76,18 @@ export default function Dropdown({ label, value, options, onChange, testid, alig
   );
 }
 
-function Chevron(): ReactNode {
+function Chevron() {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
       <path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function Check() {
+  return (
+    <svg className="dd-check" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+      <path d="M2.4 6.2 4.8 8.6 9.6 3.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

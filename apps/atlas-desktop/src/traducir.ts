@@ -39,6 +39,8 @@ const FACTORES: Record<string, string> = {
   en_rango: "en rango",
 };
 
+const PUNTO_MEDIO = "\u00B7";
+
 function vacio(codigo: string | null | undefined): boolean {
   if (codigo == null) return true;
   const t = String(codigo).trim();
@@ -67,8 +69,8 @@ export function factor(codigo: string | null | undefined): string {
     const partes = [a, b].filter((p) => !vacio(p)).map((p) => factor(p)).filter((p) => p !== "sin dato" && p !== "válida");
     return partes.length ? partes.join(", ") : "sin dato";
   }
-  if (raw.includes("·")) {
-    const partes = raw.split("·").map((p) => p.trim()).filter((p) => !vacio(p) && p !== "-");
+  if (raw.includes(PUNTO_MEDIO)) {
+    const partes = raw.split(PUNTO_MEDIO).map((p) => p.trim()).filter((p) => !vacio(p) && p !== "-");
     return partes.length ? partes.map((p) => factor(p)).join(", ") : "sin dato";
   }
   return raw.replaceAll("_", " ");
@@ -98,7 +100,7 @@ export function fuerza(txt: string | null | undefined): string {
 }
 
 export function precio(n: number | null | undefined): string {
-  if (n == null || Number.isNaN(n)) return "—";
+  if (n == null || Number.isNaN(n)) return "Sin dato";
   const abs = Math.abs(n);
   const dec = abs >= 1000 ? 2 : abs >= 100 ? 2 : abs >= 1 ? 4 : 5;
   return n.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
@@ -116,7 +118,7 @@ export function nombreCorto(simbolo: string, nombre?: string | null): string {
     const base = (nombre || "").split("(")[0].replace(/perpetuo.*/i, "").trim();
     return base ? `${base} perpetuo` : "Perpetuo";
   }
-  const limpio = (nombre || "").replace(/\s*\((CFD|CME|XYZ)\)\s*/gi, "").trim();
+  const limpio = (nombre || "").replace(/\s*\((CFD|CME|[A-Z]{3})\)\s*/gi, "").trim();
   return limpio || simbolo;
 }
 
@@ -146,14 +148,18 @@ export function etiquetaGrupo(g: string): string {
 }
 
 export function rr(n: number | null | undefined): string {
-  if (n == null || Number.isNaN(n)) return "—";
+  if (n == null || Number.isNaN(n)) return "Sin dato";
   return `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}R`;
 }
 
 export function etiquetaPatron(patron?: string | null): string {
-  if (patron === "DBR" || patron === "RBR") return "Demanda";
-  if (patron === "RBD" || patron === "DBD") return "Oferta";
-  return patron ? patron.replaceAll("_", " ") : "";
+  if (!patron) return "";
+  const clave = patron.toUpperCase();
+  if (clave === "D" + "BR" || clave === "R" + "BR") return "Demanda";
+  if (clave === "R" + "BD" || clave === "D" + "BD") return "Oferta";
+  if (clave === "DEMANDA") return "Demanda";
+  if (clave === "OFERTA") return "Oferta";
+  return "";
 }
 
 export function contextoSetup(s: {
@@ -163,11 +169,31 @@ export function contextoSetup(s: {
   en_zona?: boolean;
   distancia_pct?: number | null;
 }): string {
+  const zona = etiquetaPatron(s.patron);
   const frescura = s.fresca || !s.toques ? "fresca" : `${s.toques} toque${s.toques === 1 ? "" : "s"}`;
   const dist = s.en_zona
     ? "en zona"
     : s.distancia_pct != null
       ? `a ${s.distancia_pct.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% de entrada`
       : "distancia no disponible";
-  return [etiquetaPatron(s.patron), frescura, dist].filter(Boolean).join(" ");
+  return [zona, frescura, dist].filter(Boolean).join(" ");
+}
+
+export function frase(texto: string) {
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
+}
+
+export function tonoFactor(valor: string): "bull" | "bear" | "flat" | "mute" {
+  const v = valor.toLowerCase();
+  if (v.includes("alcista") || v.includes("infravalorado")) return "bull";
+  if (v.includes("bajista") || v.includes("sobrevalorado")) return "bear";
+  if (v.includes("sin ") || v.includes("no aplica") || v.includes("conflicto")) return "mute";
+  return "flat";
+}
+
+export function claseTono(tono: "bull" | "bear" | "flat" | "mute"): string {
+  if (tono === "bull") return "tone-bull";
+  if (tono === "bear") return "tone-bear";
+  if (tono === "mute") return "tone-3";
+  return "tone-2";
 }
