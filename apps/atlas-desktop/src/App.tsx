@@ -176,11 +176,11 @@ export default function App() {
     if (DEMO) return;
     if (vista === "sesgos" || vista === "activos") {
       setCargandoSesgos(true);
-      api.sesgos().then(setSesgos).catch((e) => setError(String(e))).finally(() => setCargandoSesgos(false));
+      api.sesgos().then(setSesgos).catch((e) => setError(e instanceof Error ? e.message : "error")).finally(() => setCargandoSesgos(false));
     }
     if (vista === "activos" || vista === "avanzado") {
       setCargandoActivos(true);
-      api.activos().then((r) => setUniverso(r.universo)).catch((e) => setError(String(e))).finally(() => setCargandoActivos(false));
+      api.activos().then((r) => setUniverso(r.universo)).catch((e) => setError(e instanceof Error ? e.message : "error")).finally(() => setCargandoActivos(false));
     }
   }, [vista]);
 
@@ -192,7 +192,7 @@ export default function App() {
       return;
     }
     if (vista !== "setups" && !detalle) return;
-    api.chart(symbol, tf).then(setChart).catch((e) => setError(String(e)));
+    api.chart(symbol, tf).then(setChart).catch((e) => setError(e instanceof Error ? e.message : "error"));
   }, [sel, detalle, tf, vista]);
 
   const setupSel = useMemo(() => setups.find((s) => s.activo === sel) ?? null, [setups, sel]);

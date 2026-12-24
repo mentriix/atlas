@@ -59,11 +59,7 @@ export function SkeletonGrafico() {
         <Skeleton w={112} h={36} r={11} />
       </div>
       <Skeleton className="skel-plot" h="100%" r={14} />
-      <div className="paso1-grid">
-        <Skeleton h={42} r={8} />
-        <Skeleton h={42} r={8} />
-        <Skeleton h={42} r={8} />
-      </div>
+      <Skeleton className="skel-paso1" w="100%" h={42} r={8} />
     </div>
   );
 }

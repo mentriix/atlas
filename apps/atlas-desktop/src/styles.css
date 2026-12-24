@@ -166,7 +166,9 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zer
 .list-island {
   display: flex;
   flex-direction: column;
+  align-self: start;
   min-height: 0;
+  max-height: 100%;
   padding: 12px;
   gap: 10px;
 }
@@ -200,7 +202,7 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zer
   flex-direction: column;
   gap: 8px;
   min-height: 0;
-  flex: 1;
+  flex: 1 1 auto;
   padding: 0 1px 1px 0;
 }
 
@@ -238,7 +240,7 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zer
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-.setup-context { color: var(--ter); font-size: 12px; margin-top: 9px; line-height: 1.35; }
+.setup-context { color: var(--sec); font-size: 12px; margin-top: 9px; line-height: 1.35; }
 .setup-meta { display: flex; align-items: center; gap: 12px; margin-top: 5px; }
 .metrics {
   display: grid;
@@ -285,6 +287,8 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zer
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
 }
 .chart-filters {
   display: flex;
@@ -722,13 +726,13 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zer
 .skel-head { background: var(--skel-head); }
 .skel-list, .skel-table { display: flex; flex-direction: column; gap: 8px; }
 .skel-list {
-  flex: 1;
+  flex: none;
   min-height: 0;
 }
 .skel-list .skel-card {
-  flex: 1;
+  flex: none;
   min-height: 0;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 .skel-card {
   pointer-events: none;
@@ -769,6 +773,7 @@ body { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zer
 }
 .skel-levels .skel { border-radius: 0; border-right: 1px solid var(--line); }
 .skel-levels .skel:last-child { border-right: 0; }
+.skel-paso1 { width: 100%; }
 
 @media (max-width: 1100px) {
   .setups-grid, .adv-grid, .kpi-row, .paso1-grid, .status-strip, .levels, .metrics, .spec-row { grid-template-columns: 1fr; }

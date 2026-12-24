@@ -114,19 +114,43 @@ function pintarZonas(
     return { ...m, yy, x, ancho };
   });
 
+  const cajas = colocadas.map((m) => ({
+    left: m.x - 3,
+    right: m.x + m.ancho + 3,
+    top: m.yy - 12,
+    bottom: m.yy + 12,
+  }));
+
+  const tramos = (x0: number, x1: number, y: number) => {
+    let partes: Array<[number, number]> = [[Math.min(x0, x1), Math.max(x0, x1)]];
+    for (const caja of cajas) {
+      if (y < caja.top || y > caja.bottom) continue;
+      const siguientes: Array<[number, number]> = [];
+      for (const [a, b] of partes) {
+        if (caja.right <= a || caja.left >= b) {
+          siguientes.push([a, b]);
+          continue;
+        }
+        if (caja.left > a) siguientes.push([a, caja.left]);
+        if (caja.right < b) siguientes.push([caja.right, b]);
+      }
+      partes = siguientes;
+    }
+    return partes.filter(([a, b]) => b - a > 2);
+  };
+
   for (const m of colocadas) {
     ctx.strokeStyle = m.color;
     ctx.lineWidth = 1;
     ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    if (m.x <= 20) {
-      ctx.moveTo(m.x + m.ancho + 6, m.y);
-      ctx.lineTo(xFin, m.y);
-    } else {
-      ctx.moveTo(0, m.y);
-      ctx.lineTo(Math.max(12, m.x - 6), m.y);
+    const x0 = m.x <= 20 ? m.x + m.ancho + 6 : 0;
+    const x1 = m.x <= 20 ? xFin : Math.max(12, m.x - 6);
+    for (const [a, b] of tramos(x0, x1, m.y)) {
+      ctx.beginPath();
+      ctx.moveTo(a, m.y);
+      ctx.lineTo(b, m.y);
+      ctx.stroke();
     }
-    ctx.stroke();
     ctx.setLineDash([]);
   }
   for (const m of colocadas) {

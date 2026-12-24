@@ -128,6 +128,12 @@ export function rr(n: number | null | undefined): string {
   return `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}R`;
 }
 
+export function etiquetaPatron(patron?: string | null): string {
+  if (patron === "DBR" || patron === "RBR") return "Demanda";
+  if (patron === "RBD" || patron === "DBD") return "Oferta";
+  return patron ? patron.replaceAll("_", " ") : "";
+}
+
 export function contextoSetup(s: {
   patron?: string;
   fresca?: boolean;
@@ -141,5 +147,5 @@ export function contextoSetup(s: {
     : s.distancia_pct != null
       ? `a ${s.distancia_pct.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% de entrada`
       : "distancia no disponible";
-  return [s.patron, frescura, dist].filter(Boolean).join("  ");
+  return [etiquetaPatron(s.patron), frescura, dist].filter(Boolean).join(" ");
 }

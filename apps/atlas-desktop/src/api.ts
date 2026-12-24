@@ -2,17 +2,28 @@ const BASE = import.meta.env.VITE_API_BASE ?? "";
 
 import type { ChartPayload } from "./types";
 
-async function get<T>(path: string): Promise<T> {
-  const r = await fetch(`${BASE}${path}`);
-  if (!r.ok) {
-    const txt = await r.text();
-    throw new Error(txt || `HTTP ${r.status}`);
+async function get<T>(path: string, timeoutMs = 90000): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(`${BASE}${path}`, { signal: ctrl.signal });
+    if (!r.ok) {
+      const txt = await r.text();
+      throw new Error(txt || `HTTP ${r.status}`);
+    }
+    return r.json() as Promise<T>;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") {
+      throw new Error("La API no responde");
+    }
+    throw e;
+  } finally {
+    window.clearTimeout(timer);
   }
-  return r.json() as Promise<T>;
 }
 
 export const api = {
-  health: () => get<import("./types").Salud>("/api/health"),
+  health: () => get<import("./types").Salud>("/api/health", 20000),
   setups: (tf: string, clase: string, direccion: string, q: string) => {
     const p = new URLSearchParams({ tf });
     if (clase && clase !== "Todos") p.set("clase", clase);
