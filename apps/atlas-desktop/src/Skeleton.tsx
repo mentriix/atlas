@@ -93,10 +93,14 @@ export function SkeletonTabla({ rows = 12 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, i) => (
         <div className="skel-tile" key={i}>
           <div className="skel-line">
-            <Skeleton className="skel-head" w="48%" h={16} />
+            <Skeleton className="skel-head" w="48%" h={18} />
             <Skeleton w={64} h={18} />
           </div>
-          <Skeleton w="42%" h={12} />
+          <div className="skel-line">
+            <Skeleton w="28%" h={28} r={6} />
+            <Skeleton w="28%" h={28} r={6} />
+            <Skeleton w="28%" h={28} r={6} />
+          </div>
         </div>
       ))}
     </div>
@@ -106,25 +110,23 @@ export function SkeletonTabla({ rows = 12 }: { rows?: number }) {
 export function SkeletonSesgos({ rows = 5 }: { rows?: number }) {
   return (
     <div className="skel-sesgos" data-testid="skeleton-sesgos">
-      <div className="bias-cols" aria-hidden>
-        <Skeleton w={48} h={10} />
+      <div className="bias-board-head" aria-hidden>
+        <Skeleton w={56} h={10} />
         <Skeleton w={36} h={10} />
         <Skeleton w={88} h={10} />
         <Skeleton w={72} h={10} />
-        <Skeleton w={48} h={10} />
-        <Skeleton w={40} h={10} />
+        <Skeleton w={44} h={10} />
       </div>
       {Array.from({ length: rows }).map((_, i) => (
-        <div className="bias-line skel-bias" key={i}>
+        <div className="bias-board-row skel-bias" key={i}>
           <div className="bias-id">
             <Skeleton className="skel-head" w={120} h={18} />
             <Skeleton w={64} h={12} />
           </div>
-          <Skeleton w={72} h={14} />
-          <Skeleton w={72} h={14} />
-          <Skeleton w={72} h={14} />
-          <Skeleton w={56} h={14} />
-          <Skeleton w={64} h={22} />
+          <Skeleton h={46} r={6} />
+          <Skeleton h={46} r={6} />
+          <Skeleton h={46} r={6} />
+          <Skeleton w={72} h={22} />
         </div>
       ))}
     </div>

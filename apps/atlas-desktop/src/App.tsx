@@ -40,12 +40,29 @@ function frase(texto: string) {
   return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto;
 }
 
+function tonoFactor(valor: string) {
+  const v = valor.toLowerCase();
+  if (v.includes("alcista")) return "up";
+  if (v.includes("bajista")) return "down";
+  return "flat";
+}
+
+function Factor({ nombre, valor }: { nombre: string; valor: string }) {
+  const texto = frase(valor);
+  return (
+    <div className={`factor-tile ${tonoFactor(texto)}`}>
+      <span>{nombre}</span>
+      <b>{texto || "Sin dato"}</b>
+    </div>
+  );
+}
+
 function Dir({ d }: { d: string }) {
   const key = d === "ALCISTA" || d === "BAJISTA" ? d : "NEUTRAL";
   return <span className={`dir ${key}`}>{etiquetaDir(d)}</span>;
 }
 
-function useSnapRows(enabled: boolean, rev = 0) {
+function useSnapRows(enabled: boolean, selector: string, cols: number, rev = 0) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -56,10 +73,11 @@ function useSnapRows(enabled: boolean, rev = 0) {
       el.style.maxHeight = "";
       el.style.removeProperty("--row-h");
       void el.offsetHeight;
-      const rowNodes = [...el.querySelectorAll(".asset-tile, .skel-tile")];
-      const gap = 8;
-      const cols = 4;
-      const row = Math.max(72, ...rowNodes.map((node) => node.getBoundingClientRect().height));
+      const rowNodes = [...el.querySelectorAll(selector)];
+      const gap = parseFloat(getComputedStyle(el.querySelector(".bias-board, .instrument-grid, .skel-table") || el).rowGap) || 8;
+      const row = Math.max(64, ...rowNodes.map((node) => node.getBoundingClientRect().height));
+      const head = el.querySelector(".bias-board-head") as HTMLElement | null;
+      const headH = head ? head.getBoundingClientRect().height + gap : 0;
       const shellStyle = getComputedStyle(shell);
       const pad = parseFloat(shellStyle.paddingTop) + parseFloat(shellStyle.paddingBottom);
       const siblings = [...shell.children].reduce((sum, child) => {
@@ -69,11 +87,11 @@ function useSnapRows(enabled: boolean, rev = 0) {
         return sum + node.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
       }, 0);
       const room = shell.clientHeight - pad - siblings;
-      const fit = Math.max(1, Math.floor((room + gap) / (row + gap)));
-      const present = Math.ceil(el.querySelectorAll(".asset-tile").length / cols);
+      const fit = Math.max(1, Math.floor((room - headH + gap) / (row + gap)));
+      const present = Math.ceil(rowNodes.length / cols);
       const rows = present > 0 && present <= fit ? present : fit;
-      const rowH = Math.max(row, (room - gap * Math.max(0, rows - 1)) / rows);
-      const target = Math.round(rows * rowH + gap * Math.max(0, rows - 1));
+      const rowH = row;
+      const target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
       el.style.setProperty("--row-h", `${rowH}px`);
       el.style.height = `${target}px`;
       el.style.maxHeight = `${target}px`;
@@ -82,7 +100,7 @@ function useSnapRows(enabled: boolean, rev = 0) {
     const ro = new ResizeObserver(snap);
     ro.observe(shell);
     return () => ro.disconnect();
-  }, [enabled, rev]);
+  }, [enabled, selector, cols, rev]);
   return ref;
 }
 
@@ -118,7 +136,8 @@ export default function App() {
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [neutrosAbiertos, setNeutrosAbiertos] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
-  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos);
+  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos, ".instrument", 3);
+  const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos, ".bias-board-row", 1);
 
   const refrescarSalud = useCallback(() => {
     api.health()
@@ -338,6 +357,7 @@ export default function App() {
                       options={MERCADOS}
                       onChange={setClase}
                       testid="dd-mercado"
+                      align="left"
                     />
                     <Dropdown
                       label="Sesgo"
@@ -345,6 +365,7 @@ export default function App() {
                       options={SESGOS_FILTRO}
                       onChange={setDir}
                       testid="dd-sesgo"
+                      align="left"
                     />
                   </div>
                   {chart && !chart.disponibilidad.disponible && (
@@ -356,9 +377,9 @@ export default function App() {
                   <Chart data={chart} marco={tf} />
                   {chart?.paso1 && (
                     <div className="paso1-grid">
-                      <div className="mini"><span>COT</span>{frase(factor(chart.paso1.cot))}</div>
-                      <div className="mini"><span>Estacionalidad</span>{frase(factor(chart.paso1.estacionalidad))}</div>
-                      <div className="mini"><span>Valoración</span>{frase(factor(chart.paso1.valoracion))}</div>
+                      <Factor nombre="COT" valor={factor(chart.paso1.cot)} />
+                      <Factor nombre="Estacionalidad" valor={factor(chart.paso1.estacionalidad)} />
+                      <Factor nombre="Valoración" valor={factor(chart.paso1.valoracion)} />
                     </div>
                   )}
                 </>
@@ -392,53 +413,52 @@ export default function App() {
             <div className="island sesgos-table">
               {DEMO || cargandoSesgos ? <SkeletonSesgos /> : sesgos && (
                 <>
-                  <div className="sesgos-scroll">
-                    <div className="bias-matrix">
-                      <div className="bias-cols" aria-hidden>
+                  <div className="sesgos-scroll" ref={sesgosScrollRef}>
+                    <div className="bias-board">
+                      <div className="bias-board-head" aria-hidden>
                         <span>Activo</span>
                         <span>COT</span>
                         <span>Estacionalidad</span>
                         <span>Valoración</span>
-                        <span>Fuerza</span>
                         <span>Sesgo</span>
                       </div>
                       {sesgos.activos.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}`}
-                          className="bias-line"
+                          className="bias-board-row"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <b>{frase(factor(f.cot))}</b>
-                          <b>{frase(factor(f.estacionalidad))}</b>
-                          <b>{frase(factor(f.valoracion))}</b>
-                          <div className="bias-score">
+                          <Factor nombre="COT" valor={factor(f.cot)} />
+                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
+                          <Factor nombre="Valoración" valor={factor(f.valoracion)} />
+                          <div className="bias-verdict">
                             <span>{f.fuerza ? fuerza(f.fuerza) : "Sin fuerza"}</span>
                             <strong className="score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "—"}</strong>
+                            <Dir d={f.sesgo} />
                           </div>
-                          <Dir d={f.sesgo} />
                         </article>
                       ))}
                       {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}-n`}
-                          className="bias-line"
+                          className="bias-board-row"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <b>{frase(factor(f.cot))}</b>
-                          <b>{frase(factor(f.estacionalidad))}</b>
-                          <b>{frase(factor(f.valoracion))}</b>
-                          <div className="bias-score">
+                          <Factor nombre="COT" valor={factor(f.cot)} />
+                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
+                          <Factor nombre="Valoración" valor={factor(f.valoracion)} />
+                          <div className="bias-verdict">
                             <span>{motivo(f.motivo_neutral)}</span>
+                            <Dir d="NEUTRAL" />
                           </div>
-                          <Dir d="NEUTRAL" />
                         </article>
                       ))}
                     </div>
@@ -478,7 +498,7 @@ export default function App() {
             <div className="island table-shell activos-table">
               <div className="table-wrap" ref={activosScrollRef}>
                 {DEMO || cargandoActivos ? <SkeletonTabla rows={10} /> : (
-                  <div className="activos-grid">
+                  <div className="instrument-grid">
                     {universo
                       .filter((u) => (clase === "Todos" || u.clase === clase)
                         && (grupo === "Todos" || u.grupo === grupo)
@@ -489,22 +509,22 @@ export default function App() {
                         return (
                           <article
                             key={`${u.clase}-${u.simbolo}`}
-                            className="asset-tile"
+                            className={`instrument ${operable ? "live" : ""}`}
                             onClick={() => abrir(u.simbolo)}
                           >
-                            <div className="asset-top">
+                            <div className="instrument-top">
                               <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
                               <Dir d={s?.sesgo ?? "NEUTRAL"} />
                             </div>
-                            <div className="asset-meta">
-                              <ClasePill clase={u.clase} />
-                              <span>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</span>
-                              {operable ? (
-                                <span className="asset-score">
-                                  {s?.fuerza ? fuerza(s.fuerza) : null}
-                                  {s?.puntuacion != null ? <b className="score">{s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)}</b> : null}
-                                </span>
-                              ) : null}
+                            <div className="instrument-meta">
+                              <div><span>Mercado</span><b>{etiquetaClase(u.clase)}</b></div>
+                              <div><span>Grupo</span><b>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</b></div>
+                              <div>
+                                <span>Puntuación</span>
+                                {operable ? (
+                                  <b className="score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
+                                ) : <b>Sin sesgo</b>}
+                              </div>
                             </div>
                           </article>
                         );
@@ -542,18 +562,22 @@ export default function App() {
                 </div>
                 <div className="adv-stages">
                   <section className="island stage">
-                    <em>Paso 1</em>
-                    <h2>Sesgo</h2>
-                    <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
+                    <div className="stage-copy">
+                      <em>Paso 1</em>
+                      <h2>Sesgo</h2>
+                      <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
+                    </div>
                     <div className="stage-rules">
                       <div><b>1:3</b><span>Margen mínimo</span></div>
                       <div><b>1:2</b><span>Llegada mínima</span></div>
                     </div>
                   </section>
                   <section className="island stage">
-                    <em>Paso 2</em>
-                    <h2>Zonas</h2>
-                    <p>Oferta y demanda frescas. La zona se opera en el primer toque.</p>
+                    <div className="stage-copy">
+                      <em>Paso 2</em>
+                      <h2>Zonas</h2>
+                      <p>Oferta y demanda frescas. La zona se opera en el primer toque.</p>
+                    </div>
                     <div className="stage-rules">
                       <div><b>Sin toques</b><span>Frescura</span></div>
                       <div><b>A y A+</b><span>Calidad operable</span></div>

@@ -11,9 +11,10 @@ interface Props {
   options: Option[];
   onChange: (id: string) => void;
   testid?: string;
+  align?: "down" | "left";
 }
 
-export default function Dropdown({ label, value, options, onChange, testid }: Props) {
+export default function Dropdown({ label, value, options, onChange, testid, align = "down" }: Props) {
   const [abierto, setAbierto] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -36,7 +37,7 @@ export default function Dropdown({ label, value, options, onChange, testid }: Pr
   }, [abierto]);
 
   return (
-    <div className={`dd ${abierto ? "open" : ""}`} ref={root}>
+    <div className={`dd ${abierto ? "open" : ""} ${align === "left" ? "dd-left" : ""}`} ref={root}>
       <button
         type="button"
         className="dd-btn"
