@@ -37,33 +37,6 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
   );
 }
 
-const CANDLES = [
-  { top: 38, body: 14, wick: 26, up: false },
-  { top: 28, body: 18, wick: 30, up: true },
-  { top: 34, body: 11, wick: 22, up: false },
-  { top: 22, body: 16, wick: 28, up: true },
-  { top: 30, body: 20, wick: 32, up: false },
-  { top: 18, body: 12, wick: 24, up: true },
-  { top: 26, body: 15, wick: 27, up: false },
-  { top: 36, body: 19, wick: 31, up: false },
-  { top: 24, body: 10, wick: 21, up: true },
-  { top: 32, body: 17, wick: 29, up: false },
-  { top: 20, body: 13, wick: 25, up: true },
-  { top: 29, body: 18, wick: 30, up: false },
-  { top: 16, body: 11, wick: 23, up: true },
-  { top: 27, body: 16, wick: 28, up: false },
-  { top: 35, body: 14, wick: 26, up: false },
-  { top: 42, body: 20, wick: 33, up: false },
-  { top: 31, body: 12, wick: 24, up: true },
-  { top: 39, body: 17, wick: 29, up: false },
-  { top: 25, body: 15, wick: 27, up: true },
-  { top: 33, body: 19, wick: 31, up: false },
-  { top: 44, body: 13, wick: 25, up: false },
-  { top: 37, body: 10, wick: 22, up: true },
-  { top: 46, body: 16, wick: 28, up: false },
-  { top: 40, body: 12, wick: 24, up: true },
-];
-
 export function SkeletonGrafico() {
   return (
     <div className="skel-chart" data-testid="skeleton-chart">
@@ -87,23 +60,10 @@ export function SkeletonGrafico() {
         </div>
       </div>
       <div className="skel-plot" aria-hidden>
-        <span className="skel-band oferta" />
-        <span className="skel-band demanda secundaria" />
-        <span className="skel-band demanda setup" />
-        <span className="skel-candles">
-          {CANDLES.map((c, i) => (
-            <span
-              className={`skel-candle ${c.up ? "up" : "down"}`}
-              key={i}
-              style={{ left: `${(i / CANDLES.length) * 100}%`, top: `${c.top}%`, height: `${c.wick}%` }}
-            >
-              <i style={{ height: `${(c.body / c.wick) * 100}%` }} />
-            </span>
-          ))}
-        </span>
-        <span className="skel-tag tp" />
-        <span className="skel-tag entrada" />
-        <span className="skel-tag sl" />
+        <span className="skel-block skel-block-wide" />
+        <span className="skel-block skel-block-mid" />
+        <span className="skel-block skel-block-low" />
+        <span className="skel-block skel-block-setup" />
         <span className="skel-axis">
           <Skeleton w={28} h={8} r={2} />
           <Skeleton w={28} h={8} r={2} />

@@ -36,19 +36,19 @@ function etiqueta(
   ctx.font = "650 10px IBM Plex Sans, sans-serif";
   const padX = 5;
   const w = ctx.measureText(texto).width + padX * 2;
-  const h = 13;
+  const h = 16;
   const top = y - h / 2;
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
   const precio = texto !== "SL" && texto !== "Entrada" && texto !== "TP";
-  ctx.fillStyle = sl ? "#4A3532" : entrada ? "#3A342C" : tp ? "#314038" : "#3A3E44";
+  ctx.fillStyle = "#3F3F3F";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#8E959E";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#7A7A7A";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : precio ? "#F4F2EC" : color;
-  ctx.fillText(texto, x + padX, y + 3);
+  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : precio ? "#F2F2F2" : color;
+  ctx.fillText(texto, x + padX, y + 3.5);
   return w;
 }
 
@@ -198,7 +198,7 @@ function pintarZonas(
     }
     if (ly + th > plotBottom) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
-    ctx.fillStyle = "#413D39";
+    ctx.fillStyle = "#3F3F3F";
     ctx.fillRect(lx, ly, tw, th);
     ctx.strokeStyle = demanda ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1;
@@ -220,20 +220,37 @@ function pintarZonas(
     if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: "#3DDC84" });
   }
   if (yC != null && last) {
-    marcas.push({ y: Number(yC), texto: formatoPrecio(last.close), color: "#D4CEC4" });
+    marcas.push({ y: Number(yC), texto: formatoPrecio(last.close), color: "#D2D2D2" });
   }
   if (marcas.length) {
     ctx.font = "650 10px IBM Plex Sans, sans-serif";
     const axisLeft = plotW - escala;
+    const tagH = 16;
+    const gap = 10;
     const colocadas: Array<{ y: number; texto: string; color: string; x: number; w: number }> = [];
-    for (const m of marcas) {
+    const orden = [...marcas].sort((a, b) => {
+      const rank = (t: string) => (t === "Entrada" ? 0 : t === "SL" ? 1 : t === "TP" ? 2 : 3);
+      return rank(a.texto) - rank(b.texto);
+    });
+    const entrada = orden.find((m) => m.texto === "Entrada");
+    for (const m of orden) {
       const wLabel = ctx.measureText(m.texto).width + 10;
-      let x = axisLeft - wLabel - 6;
-      for (const prev of colocadas) {
-        const cerca = Math.abs(prev.y - m.y) < 14;
-        if (cerca && x < prev.x + prev.w + 4 && x + wLabel > prev.x) {
-          x = prev.x - wLabel - 6;
-        }
+      let x = axisLeft - wLabel - 8;
+      if (m.texto === "SL" && entrada && Math.abs(m.y - entrada.y) < tagH + 12) {
+        const entradaW = ctx.measureText("Entrada").width + 10;
+        const entradaX = axisLeft - entradaW - 8;
+        x = entradaX - wLabel - gap;
+      }
+      const choca = () => colocadas.some((prev) => {
+        const cerca = Math.abs(prev.y - m.y) < tagH + 4;
+        return cerca && x < prev.x + prev.w + gap && x + wLabel > prev.x - gap;
+      });
+      while (choca() && x > 8) {
+        const prev = colocadas.find((p) => {
+          const cerca = Math.abs(p.y - m.y) < tagH + 4;
+          return cerca && x < p.x + p.w + gap && x + wLabel > p.x - gap;
+        });
+        x = prev ? prev.x - wLabel - gap : x - 8;
       }
       if (x < 8) x = 8;
       colocadas.push({ ...m, x, w: wLabel });
@@ -285,23 +302,23 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#23262A" },
-        textColor: "#D7D3CB",
+        background: { type: ColorType.Solid, color: "#2C2C2C" },
+        textColor: "#D2D2D2",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 12,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#413D39" },
-        horzLines: { color: "#3A3E44" },
+        vertLines: { visible: false, color: "#3F3F3F" },
+        horzLines: { color: "#3A3A3A" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#8E959E", width: 1, style: 2, labelBackgroundColor: "#4C5158" },
-        horzLine: { color: "#8E959E", width: 1, style: 2, labelBackgroundColor: "#4C5158" },
+        vertLine: { color: "#7A7A7A", width: 1, style: 2, labelBackgroundColor: "#3F3F3F" },
+        horzLine: { color: "#7A7A7A", width: 1, style: 2, labelBackgroundColor: "#3F3F3F" },
       },
-      rightPriceScale: { borderColor: "#6E757E", scaleMargins: { top: 0.04, bottom: 0.06 } },
-      timeScale: { borderColor: "#6E757E", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#5C5C5C", scaleMargins: { top: 0.04, bottom: 0.06 } },
+      timeScale: { borderColor: "#5C5C5C", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({

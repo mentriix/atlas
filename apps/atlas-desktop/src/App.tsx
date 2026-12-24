@@ -125,7 +125,6 @@ export default function App() {
   const [cargando, setCargando] = useState(!DEMO);
   const [cargandoSesgos, setCargandoSesgos] = useState(false);
   const [cargandoActivos, setCargandoActivos] = useState(false);
-  const [neutrosAbiertos, setNeutrosAbiertos] = useState(true);
   const [detalle, setDetalle] = useState<string | null>(null);
   const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos && !cargandoSesgos, ".list-row");
   const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos && Boolean(sesgos), ".list-row");
@@ -392,7 +391,6 @@ export default function App() {
             <header className="view-head">
               <div>
                 <h1>Sesgos</h1>
-                <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
               </div>
             </header>
             {DEMO || cargandoSesgos ? <SkeletonKpis /> : sesgos && (
@@ -441,7 +439,7 @@ export default function App() {
                           </div>
                         </article>
                       ))}
-                      {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
+                      {sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}-n`}
                           className="bias-board-row list-row neutral"
@@ -462,10 +460,6 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <button className="neutros-toggle" onClick={() => setNeutrosAbiertos((v) => !v)}>
-                    <span className={`chev ${neutrosAbiertos ? "open" : ""}`} />
-                    {neutrosAbiertos ? "Ocultar" : "Mostrar"} {sesgos.neutrales} neutrales
-                  </button>
                 </>
               )}
             </div>
@@ -477,7 +471,6 @@ export default function App() {
             <header className="view-head">
               <div>
                 <h1>Activos</h1>
-                <p>Universo operable, mercado y sesgo actual.</p>
               </div>
             </header>
             <div className="island toolbar">
@@ -548,7 +541,6 @@ export default function App() {
             <header className="view-head">
               <div>
                 <h1>Avanzado</h1>
-                <p>Estado del motor y cobertura.</p>
               </div>
               {!DEMO && (
                 <button className="btn" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
@@ -582,34 +574,32 @@ export default function App() {
                   <section>
                     <em>Paso 1</em>
                     <h2>Sesgo</h2>
-                    <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera. Margen mínimo 1:3. Llegada mínima 1:2.</p>
                   </section>
                   <section>
                     <em>Paso 2</em>
                     <h2>Zonas</h2>
-                    <p>Oferta y demanda frescas. La zona se opera en el primer toque. Calidad operable A y A+.</p>
                   </section>
                 </div>
                 <div className="adv-grid">
                   <section className="island coverage">
                     <h2>Cobertura</h2>
                     <div className="plain-list">
-                      <div><span>Futuros</span><b>{conteoClase.get("FUT") ?? 0}</b><em>Catálogo con COT</em></div>
-                      <div><span>Hyperliquid</span><b>{conteoClase.get("HL") ?? 0}</b><em>Perpetuos</em></div>
-                      <div><span>Cruces</span><b>{conteoClase.get("CRZ") ?? 0}</b><em>Pares de divisas</em></div>
-                      <div><span>CFD</span><b>{conteoClase.get("CFD") ?? 0}</b><em>Ejecución en CFD</em></div>
-                      <div><span>Sin COT</span><b>{conteoClase.get("S/COT") ?? 0}</b><em>Sin informe COT</em></div>
+                      <div><span>Futuros</span><b>{conteoClase.get("FUT") ?? 0}</b></div>
+                      <div><span>Hyperliquid</span><b>{conteoClase.get("HL") ?? 0}</b></div>
+                      <div><span>Cruces</span><b>{conteoClase.get("CRZ") ?? 0}</b></div>
+                      <div><span>CFD</span><b>{conteoClase.get("CFD") ?? 0}</b></div>
+                      <div><span>Sin COT</span><b>{conteoClase.get("S/COT") ?? 0}</b></div>
                     </div>
                   </section>
                   <section className="island rules-board">
                     <h2>Para operar</h2>
                     <div className="plain-list">
-                      <div><span>Sesgo alineado</span><em>Neutral no se opera.</em></div>
-                      <div><span>Zona fresca</span><em>Se opera el primer toque.</em></div>
-                      <div><span>Calidad A o A+</span><em>Solo zonas operables.</em></div>
-                      <div><span>Margen 1:3</span><em>Tres veces el riesgo.</em></div>
-                      <div><span>Llegada 1:2</span><em>Recorrido mínimo al objetivo.</em></div>
-                      <div><span>Sin órdenes</span><em>ATLAS no envía órdenes.</em></div>
+                      <div><span>Sesgo alineado</span></div>
+                      <div><span>Zona fresca</span></div>
+                      <div><span>Calidad A o A+</span></div>
+                      <div><span>Margen 1:3</span></div>
+                      <div><span>Llegada 1:2</span></div>
+                      <div><span>Sin órdenes</span></div>
                     </div>
                     <div className="adv-note">
                       <b>
@@ -627,10 +617,10 @@ export default function App() {
                     <section className="island history">
                       <h2>Histórico</h2>
                       <div className="plain-list">
-                        <div><span>1W 4D 2D 1D</span><em>Diario real</em></div>
-                        <div><span>4H 1H</span><em>Yahoo 60m, 730 días</em></div>
-                        <div><span>30m 10m 5m</span><em>Yahoo, 60 días</em></div>
-                        <div><span>Intradía</span><em>Yahoo 1H 30m 5m</em></div>
+                        <div><span>1W 4D 2D 1D</span><b>Diario</b></div>
+                        <div><span>4H 1H</span><b>730 días</b></div>
+                        <div><span>30m 10m 5m</span><b>60 días</b></div>
+                        <div><span>Intradía</span><b>1H 30m 5m</b></div>
                       </div>
                     </section>
                     <section className="island universe-board">
