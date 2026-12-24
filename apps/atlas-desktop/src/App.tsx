@@ -280,9 +280,9 @@ export default function App() {
                     </div>
                     <div className="metrics mono">
                       <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
-                      <div><span>SL</span><b>{precio(s.stop)}</b></div>
-                      <div><span>TP</span><b>{precio(s.objetivo)}</b></div>
-                      <div><span>R:R</span><b>{rr(s.rr)}</b></div>
+                      <div><span>SL</span><b className="sl">{precio(s.stop)}</b></div>
+                      <div><span>TP</span><b className="tp">{precio(s.objetivo)}</b></div>
+                      <div><span>R:R</span><b className="rr">{rr(s.rr)}</b></div>
                     </div>
                     <div className="setup-context">{contextoSetup(s)}</div>
                   </article>
@@ -323,9 +323,9 @@ export default function App() {
                   {setupSel && (
                     <div className="levels">
                       <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
-                      <div className="level-pill"><span>Stop Loss</span><b className="mono">{precio(setupSel.stop)}</b></div>
-                      <div className="level-pill"><span>Take Profit</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
-                      <div className="level-pill"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
+                      <div className="level-pill sl"><span>Stop Loss</span><b className="mono">{precio(setupSel.stop)}</b></div>
+                      <div className="level-pill tp"><span>Take Profit</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
+                      <div className="level-pill rr"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
                     </div>
                   )}
                   {chart && !chart.disponibilidad.disponible && (
@@ -516,25 +516,27 @@ export default function App() {
                       <div><b>Neutral</b><span>No se opera</span></div>
                     </div>
                   </section>
-                  <section className="island adv-card">
-                    <h2>Histórico</h2>
-                    <div className="spec-list">
-                      <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
-                      <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
-                      <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
-                      <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
-                    </div>
-                  </section>
-                  <section className="island adv-card">
-                    <h2>Mercados</h2>
-                    <div className="spec-list">
-                      <div><b>Futuros</b><span>Catálogo con COT</span></div>
-                      <div><b>Hyperliquid</b><span>Perpetuos</span></div>
-                      <div><b>Cruces</b><span>Pares de divisas</span></div>
-                      <div><b>CFD</b><span>Ejecución en CFD</span></div>
-                      <div><b>Sin COT</b><span>Sin informe COT</span></div>
-                    </div>
-                  </section>
+                  <div className="adv-stack">
+                    <section className="island adv-card">
+                      <h2>Histórico</h2>
+                      <div className="spec-list">
+                        <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
+                        <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
+                        <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
+                        <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
+                      </div>
+                    </section>
+                    <section className="island adv-card">
+                      <h2>Mercados</h2>
+                      <div className="spec-list">
+                        <div><b>Futuros</b><span>Catálogo con COT</span></div>
+                        <div><b>Hyperliquid</b><span>Perpetuos</span></div>
+                        <div><b>Cruces</b><span>Pares de divisas</span></div>
+                        <div><b>CFD</b><span>Ejecución en CFD</span></div>
+                        <div><b>Sin COT</b><span>Sin informe COT</span></div>
+                      </div>
+                    </section>
+                  </div>
                 </div>
               </div>
             )}

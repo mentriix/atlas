@@ -20,17 +20,17 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "13px Inter Tight, Inter, sans-serif";
-  const padX = 6;
+  ctx.font = "600 12px Inter Tight, Inter, sans-serif";
+  const padX = 8;
   const w = ctx.measureText(texto).width + padX * 2;
-  const h = 16;
+  const h = 20;
   const top = y - h / 2;
-  ctx.fillStyle = "#232323";
+  ctx.fillStyle = "#3C3530";
   roundRect(ctx, x, top, w, h, 6);
   ctx.fill();
   ctx.fillStyle = color;
-  ctx.fillText(texto, x + padX, y + 3.5);
-  return h;
+  ctx.fillText(texto, x + padX, y + 4);
+  return w;
 }
 
 function roundRect(
@@ -105,38 +105,46 @@ function pintarZonas(
 
   const escala = chart.priceScale("right").width() || 72;
   const xFin = Math.max(40, w - escala - 2);
-  const line = (y: number, color: string) => {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(xFin, y);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  };
-  line(Number(yE), "#F5F5F5");
-  line(Number(yS), "#FF6B6B");
-  line(Number(yT), "#3DDC84");
-
   const marcas = [
-    { y: Number(yE), texto: "Entrada", color: "#F5F5F5" },
+    { y: Number(yE), texto: "Entrada", color: "#F7F4EF" },
     { y: Number(yS), texto: "SL", color: "#FF6B6B" },
     { y: Number(yT), texto: "TP", color: "#3DDC84" },
   ];
+  const ultimo = velas[velas.length - 1];
+  const yPrecio = ultimo ? series.priceToCoordinate(ultimo.close) : null;
 
-  ctx.font = "13px Inter Tight, Inter, sans-serif";
-  const pillH = 16;
+  ctx.font = "600 12px Inter Tight, Inter, sans-serif";
+  const pillH = 20;
   const minSep = pillH + 6;
   const entrada = marcas.find((m) => m.texto === "Entrada")!;
   const sl = marcas.find((m) => m.texto === "SL")!;
   const slALaIzquierda = Math.abs(sl.y - entrada.y) < minSep;
-  for (const m of marcas) {
+  const colocadas = marcas.map((m) => {
     const yy = Math.max(12, Math.min(h - 12, m.y));
-    const ancho = ctx.measureText(m.texto).width + 12;
-    const derecha = Math.max(10, xFin - ancho - 8);
+    const ancho = ctx.measureText(m.texto).width + 16;
+    const cercaDelPrecio = yPrecio != null && Math.abs(m.y - Number(yPrecio)) < 20;
+    const derecha = Math.max(10, xFin - ancho - (cercaDelPrecio ? 86 : 14));
     const x = m.texto === "SL" && slALaIzquierda ? 10 : derecha;
-    etiqueta(ctx, m.texto, x, yy, m.color);
+    return { ...m, yy, x, ancho };
+  });
+
+  for (const m of colocadas) {
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    if (m.x <= 20) {
+      ctx.moveTo(m.x + m.ancho + 6, m.y);
+      ctx.lineTo(xFin, m.y);
+    } else {
+      ctx.moveTo(0, m.y);
+      ctx.lineTo(Math.max(12, m.x - 6), m.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for (const m of colocadas) {
+    etiqueta(ctx, m.texto, m.x, m.yy, m.color);
   }
 }
 
@@ -150,17 +158,23 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#1A1A1A" },
-        textColor: "#D4D4D4",
+        background: { type: ColorType.Solid, color: "#2A2521" },
+        textColor: "#DDD6CD",
         fontFamily: "Inter Tight, Inter, sans-serif",
+        fontSize: 12,
+        attributionLogo: false,
       },
       grid: {
-        vertLines: { color: "#2A2A2A" },
-        horzLines: { color: "#2A2A2A" },
+        vertLines: { color: "#3C3530" },
+        horzLines: { color: "#3C3530" },
       },
-      crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "#2C2C2C" },
-      timeScale: { borderColor: "#2C2C2C", timeVisible: true, secondsVisible: false },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: "#73685D", width: 1, style: 2, labelBackgroundColor: "#3C3530" },
+        horzLine: { color: "#73685D", width: 1, style: 2, labelBackgroundColor: "#3C3530" },
+      },
+      rightPriceScale: { borderColor: "#5C534A" },
+      timeScale: { borderColor: "#5C534A", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
@@ -169,6 +183,8 @@ export default function Chart({ data }: Props) {
       wickUpColor: "#3DDC84",
       wickDownColor: "#FF6B6B",
       borderVisible: false,
+      priceLineVisible: false,
+      lastValueVisible: true,
     });
     chartRef.current = chart;
     seriesRef.current = series;
