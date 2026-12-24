@@ -55,9 +55,11 @@ function useSnapRows(enabled: boolean, rev = 0) {
       el.style.height = "";
       el.style.maxHeight = "";
       el.style.removeProperty("--row-h");
-      const header = el.querySelector("thead")?.getBoundingClientRect().height ?? 44;
-      const rowNodes = [...el.querySelectorAll("tbody tr, .skel-row")];
-      const row = Math.max(52, ...rowNodes.map((node) => node.getBoundingClientRect().height));
+      void el.offsetHeight;
+      const header = el.querySelector(".board-head")?.getBoundingClientRect().height ?? 0;
+      const rowNodes = [...el.querySelectorAll(".board-row, .skel-row")];
+      const gap = 8;
+      const row = Math.max(64, ...rowNodes.map((node) => node.getBoundingClientRect().height));
       const shellStyle = getComputedStyle(shell);
       const pad = parseFloat(shellStyle.paddingTop) + parseFloat(shellStyle.paddingBottom);
       const siblings = [...shell.children].reduce((sum, child) => {
@@ -67,13 +69,14 @@ function useSnapRows(enabled: boolean, rev = 0) {
         return sum + node.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
       }, 0);
       const room = shell.clientHeight - pad - siblings;
-      const fit = Math.max(1, Math.floor((room - header) / row));
-      const present = el.querySelectorAll("tbody tr").length;
+      const lead = header > 0 ? gap : 0;
+      const fit = Math.max(1, Math.floor((room - header - lead + gap) / (row + gap)));
+      const present = el.querySelectorAll(".board-row").length;
       const sesgos = shell.classList.contains("sesgos-table");
       const fill = shell.classList.contains("activos-table") || sesgos;
       const rows = sesgos && present > 0 && present <= fit ? present : fit;
-      const rowH = fill ? Math.max(row, (room - header) / rows) : row;
-      const target = Math.round(header + rows * rowH);
+      const rowH = fill ? Math.max(row, (room - header - lead - gap * Math.max(0, rows - 1)) / rows) : row;
+      const target = Math.round(header + lead + rows * rowH + gap * Math.max(0, rows - 1));
       if (fill) el.style.setProperty("--row-h", `${rowH}px`);
       el.style.height = `${target}px`;
       el.style.maxHeight = `${target}px`;
@@ -387,7 +390,7 @@ export default function App() {
               </div>
             </header>
             {DEMO || cargandoSesgos ? <SkeletonKpis /> : sesgos && (
-              <div className="island kpi-row">
+              <div className="kpi-row">
                 <div className="kpi alc"><span>Alcistas</span><b>{sesgos.alcistas}</b></div>
                 <div className="kpi baj"><span>Bajistas</span><b>{sesgos.bajistas}</b></div>
                 <div className="kpi neu"><span>Neutrales</span><b>{sesgos.neutrales}</b></div>
@@ -400,47 +403,45 @@ export default function App() {
                 <input className="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} />
               </label>
             </div>
-            <div className="island table-wrap sesgos-table">
+            <div className="island sesgos-table">
               {DEMO || cargandoSesgos ? <SkeletonTabla /> : sesgos && (
                 <>
                   <div className="sesgos-scroll" ref={sesgosScrollRef}>
-                    <table className="table">
-                      <colgroup>
-                        <col className="col-clase" /><col className="col-activo" /><col className="col-sesgo" /><col className="col-fuerza" /><col />
-                      </colgroup>
-                      <thead>
-                        <tr><th>Mercado</th><th>Activo</th><th>Sesgo</th><th>Fuerza</th><th>Por qué</th></tr>
-                      </thead>
-                      <tbody>
-                        {sesgos.activos.filter(filtrarFila).map((f) => (
-                          <tr key={`${f.clase}-${f.activo}`} onClick={() => abrir(f.activo)}>
-                            <td><ClasePill clase={f.clase} /></td>
-                            <td className="activo-cell"><strong>{nombreCorto(f.activo, f.nombre)}</strong></td>
-                            <td><Dir d={f.sesgo} /></td>
-                            <td><Fuerza fuerzaTxt={f.fuerza} puntos={f.puntuacion} /></td>
-                            <td className="name">{razonSesgo(f)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {neutrosAbiertos && (
-                      <table className="table">
-                        <colgroup>
-                          <col className="col-clase" /><col className="col-activo" /><col className="col-sesgo" /><col className="col-fuerza" /><col />
-                        </colgroup>
-                        <tbody>
-                          {sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
-                            <tr key={`${f.clase}-${f.activo}-n`} onClick={() => abrir(f.activo)}>
-                              <td><ClasePill clase={f.clase} /></td>
-                              <td className="activo-cell"><strong>{nombreCorto(f.activo, f.nombre)}</strong></td>
-                              <td><Dir d="NEUTRAL" /></td>
-                              <td>—</td>
-                              <td className="name">{razonSesgo({ ...f, sesgo: "NEUTRAL" })}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
+                    <div className="board sesgos-board">
+                      <div className="board-head">
+                        <span>Activo</span><span>Sesgo</span><span>Fuerza</span><span>Por qué</span>
+                      </div>
+                      {sesgos.activos.filter(filtrarFila).map((f) => (
+                        <article
+                          key={`${f.clase}-${f.activo}`}
+                          className="board-row"
+                          onClick={() => abrir(f.activo)}
+                        >
+                          <div className="board-id">
+                            <strong>{nombreCorto(f.activo, f.nombre)}</strong>
+                            <span>{etiquetaClase(f.clase)}</span>
+                          </div>
+                          <Dir d={f.sesgo} />
+                          <Fuerza fuerzaTxt={f.fuerza} puntos={f.puntuacion} />
+                          <p className="board-why">{razonSesgo(f)}</p>
+                        </article>
+                      ))}
+                      {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
+                        <article
+                          key={`${f.clase}-${f.activo}-n`}
+                          className="board-row"
+                          onClick={() => abrir(f.activo)}
+                        >
+                          <div className="board-id">
+                            <strong>{nombreCorto(f.activo, f.nombre)}</strong>
+                            <span>{etiquetaClase(f.clase)}</span>
+                          </div>
+                          <Dir d="NEUTRAL" />
+                          <span>—</span>
+                          <p className="board-why">{razonSesgo({ ...f, sesgo: "NEUTRAL" })}</p>
+                        </article>
+                      ))}
+                    </div>
                   </div>
                   <button className="neutros-toggle" onClick={() => setNeutrosAbiertos((v) => !v)}>
                     <span className={`chev ${neutrosAbiertos ? "open" : ""}`} />
@@ -465,7 +466,7 @@ export default function App() {
               <Dropdown
                 label="Grupo"
                 value={grupo}
-                options={grupos.map((g) => ({ id: g, label: g === "Todos" ? "Todos" : g }))}
+                options={grupos.map((g) => ({ id: g, label: g === "Todos" ? "Todos" : g.charAt(0).toUpperCase() + g.slice(1) }))}
                 onChange={setGrupo}
                 testid="dd-grupo"
               />
@@ -477,33 +478,35 @@ export default function App() {
             <div className="island table-shell activos-table">
               <div className="table-wrap" ref={activosScrollRef}>
                 {DEMO || cargandoActivos ? <SkeletonTabla rows={10} /> : (
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Activo</th><th>Mercado</th><th>Grupo</th><th>Sesgo</th><th>Fuerza</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {universo
-                        .filter((u) => (clase === "Todos" || u.clase === clase)
-                          && (grupo === "Todos" || u.grupo === grupo)
-                          && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())))
-                        .map((u) => {
-                          const s = sesgoPorActivo.get(u.simbolo);
-                          return (
-                            <tr key={`${u.clase}-${u.simbolo}`} onClick={() => abrir(u.simbolo)}>
-                              <td className="activo-cell"><strong>{nombreCorto(u.simbolo, u.nombre)}</strong></td>
-                              <td><ClasePill clase={u.clase} /></td>
-                              <td className="name">{u.grupo}</td>
-                              <td><Dir d={s?.sesgo ?? "NEUTRAL"} /></td>
-                              <td className="name nowrap">
-                                {s?.fuerza ? <Fuerza fuerzaTxt={s.fuerza} puntos={s.puntuacion} /> : motivo(s?.motivo_neutral)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
+                  <div className="board activos-board">
+                    <div className="board-head">
+                      <span>Activo</span><span>Mercado</span><span>Grupo</span><span>Sesgo</span><span>Fuerza</span>
+                    </div>
+                    {universo
+                      .filter((u) => (clase === "Todos" || u.clase === clase)
+                        && (grupo === "Todos" || u.grupo === grupo)
+                        && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())))
+                      .map((u) => {
+                        const s = sesgoPorActivo.get(u.simbolo);
+                        return (
+                          <article
+                            key={`${u.clase}-${u.simbolo}`}
+                            className="board-row"
+                            onClick={() => abrir(u.simbolo)}
+                          >
+                            <div className="board-id">
+                              <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
+                            </div>
+                            <ClasePill clase={u.clase} />
+                            <span className="board-meta">{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</span>
+                            <Dir d={s?.sesgo ?? "NEUTRAL"} />
+                            <span className="board-meta nowrap">
+                              {s?.fuerza ? <Fuerza fuerzaTxt={s.fuerza} puntos={s.puntuacion} /> : motivo(s?.motivo_neutral)}
+                            </span>
+                          </article>
+                        );
+                      })}
+                  </div>
                 )}
               </div>
             </div>

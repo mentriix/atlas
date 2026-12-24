@@ -70,10 +70,10 @@ export function SkeletonTabla({ rows = 8 }: { rows?: number }) {
     <div className="skel-table" data-testid="skeleton-table">
       {Array.from({ length: rows }).map((_, i) => (
         <div className="skel-row" key={i}>
+          <Skeleton className="skel-head" w="22%" h={16} />
           <Skeleton w={72} h={14} />
-          <Skeleton className="skel-head" w="28%" h={16} />
           <Skeleton w={64} h={14} />
-          <Skeleton w="22%" h={14} />
+          <Skeleton w="28%" h={14} />
         </div>
       ))}
     </div>
@@ -82,10 +82,10 @@ export function SkeletonTabla({ rows = 8 }: { rows?: number }) {
 
 export function SkeletonKpis() {
   return (
-    <div className="island kpi-row">
-      <Skeleton h={64} r={12} />
-      <Skeleton h={64} r={12} />
-      <Skeleton h={64} r={12} />
+    <div className="kpi-row">
+      <Skeleton h={86} r={14} />
+      <Skeleton h={86} r={14} />
+      <Skeleton h={86} r={14} />
     </div>
   );
 }

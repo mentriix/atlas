@@ -26,12 +26,14 @@ function etiqueta(
   const h = 20;
   const top = y - h / 2;
   const sl = texto === "SL";
-  ctx.fillStyle = sl ? "#3A2426" : "#33373C";
+  const entrada = texto === "Entrada";
+  const tp = texto === "TP";
+  ctx.fillStyle = sl ? "#3A2422" : entrada ? "#3A2A18" : tp ? "#1C3326" : "#2C2722";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6B6B" : "#4A5058";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF8A00" : tp ? "#3DDC84" : "#4E463C";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = sl ? "#FFD0D0" : color;
+  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF8A00" : color;
   ctx.fillText(texto, x + padX, y + 4);
   return w;
 }
@@ -65,6 +67,11 @@ function pintarZonas(
     .filter((z) => !z.rota && z.toques <= 1 && (z.tier === "A+" || z.tier === "A" || z.tier === "B"))
     .sort((a, b) => b.calidad - a.calidad)
     .slice(0, 8);
+  const etiquetadas = new Set(
+    ["demanda", "oferta"]
+      .map((tipo) => visibles.find((z) => z.tipo === tipo))
+      .filter(Boolean),
+  );
 
   for (const z of visibles) {
     const x1 = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
@@ -76,11 +83,17 @@ function pintarZonas(
     const width = Math.max(8, Math.abs(x2 - x1));
     const top = Math.min(yP, yD);
     const height = Math.max(3, Math.abs(yD - yP));
-    ctx.fillStyle = z.tipo === "demanda" ? "rgba(61,220,132,0.20)" : "rgba(255,107,107,0.20)";
-    ctx.strokeStyle = z.tipo === "demanda" ? "#3DDC84" : "#FF6B6B";
+    ctx.fillStyle = z.tipo === "demanda" ? "rgba(61,220,132,0.34)" : "rgba(255,111,97,0.34)";
+    ctx.strokeStyle = z.tipo === "demanda" ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1.5;
     ctx.fillRect(left, top, width, height);
     ctx.strokeRect(left, top, width, height);
+    if (etiquetadas.has(z) && width >= 72) {
+      ctx.font = "600 10px IBM Plex Sans, sans-serif";
+      ctx.fillStyle = z.tipo === "demanda" ? "#C8F5DC" : "#FFD2CC";
+      const labelY = height >= 16 ? top + 13 : Math.max(12, top - 4);
+      ctx.fillText(z.tipo === "demanda" ? "Demanda" : "Oferta", left + 8, labelY);
+    }
   }
 
   if (!setup) return;
@@ -92,8 +105,8 @@ function pintarZonas(
   const escala = chart.priceScale("right").width() || 72;
   const xFin = Math.max(40, w - escala - 2);
   const marcas = [
-    { y: Number(yE), texto: "Entrada", color: "#F7F4EF" },
-    { y: Number(yS), texto: "SL", color: "#FF6B6B" },
+    { y: Number(yE), texto: "Entrada", color: "#FF8A00" },
+    { y: Number(yS), texto: "SL", color: "#FF6F61" },
     { y: Number(yT), texto: "TP", color: "#3DDC84" },
   ];
   const ultimo = velas[velas.length - 1];
@@ -168,30 +181,30 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#282B2F" },
-        textColor: "#C8CCD1",
+        background: { type: ColorType.Solid, color: "#14110E" },
+        textColor: "#D6CDBF",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: "#32363B" },
-        horzLines: { color: "#32363B" },
+        vertLines: { visible: false, color: "#1C1814" },
+        horzLines: { color: "#1C1814" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#636A73", width: 1, style: 2, labelBackgroundColor: "#33373C" },
-        horzLine: { color: "#636A73", width: 1, style: 2, labelBackgroundColor: "#33373C" },
+        vertLine: { color: "#6E6458", width: 1, style: 2, labelBackgroundColor: "#2C2722" },
+        horzLine: { color: "#6E6458", width: 1, style: 2, labelBackgroundColor: "#2C2722" },
       },
-      rightPriceScale: { borderColor: "#4A5058" },
-      timeScale: { borderColor: "#4A5058", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#4E463C" },
+      timeScale: { borderColor: "#4E463C", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
       upColor: "#3DDC84",
-      downColor: "#FF6B6B",
+      downColor: "#FF6F61",
       wickUpColor: "#3DDC84",
-      wickDownColor: "#FF6B6B",
+      wickDownColor: "#FF6F61",
       borderVisible: false,
       priceLineVisible: false,
       lastValueVisible: true,
