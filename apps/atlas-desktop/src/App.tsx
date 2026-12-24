@@ -58,7 +58,7 @@ function useSnapRows(enabled: boolean, rev = 0) {
       void el.offsetHeight;
       const rowNodes = [...el.querySelectorAll(".asset-tile, .skel-tile")];
       const gap = 8;
-      const cols = 3;
+      const cols = 4;
       const row = Math.max(72, ...rowNodes.map((node) => node.getBoundingClientRect().height));
       const shellStyle = getComputedStyle(shell);
       const pad = parseFloat(shellStyle.paddingTop) + parseFloat(shellStyle.paddingBottom);
@@ -393,25 +393,31 @@ export default function App() {
               {DEMO || cargandoSesgos ? <SkeletonSesgos /> : sesgos && (
                 <>
                   <div className="sesgos-scroll">
-                    <div className="bias-board">
+                    <div className="bias-matrix">
+                      <div className="bias-cols" aria-hidden>
+                        <span>Activo</span>
+                        <span>COT</span>
+                        <span>Estacionalidad</span>
+                        <span>Valoración</span>
+                        <span>Fuerza</span>
+                        <span>Sesgo</span>
+                      </div>
                       {sesgos.activos.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}`}
-                          className="bias-row"
+                          className="bias-line"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <div className="bias-factors">
-                            <div><span>COT</span><b>{frase(factor(f.cot))}</b></div>
-                            <div><span>Estacionalidad</span><b>{frase(factor(f.estacionalidad))}</b></div>
-                            <div><span>Valoración</span><b>{frase(factor(f.valoracion))}</b></div>
-                          </div>
+                          <b>{frase(factor(f.cot))}</b>
+                          <b>{frase(factor(f.estacionalidad))}</b>
+                          <b>{frase(factor(f.valoracion))}</b>
                           <div className="bias-score">
                             <span>{f.fuerza ? fuerza(f.fuerza) : "Sin fuerza"}</span>
-                            <b>{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "—"}</b>
+                            <strong className="score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "—"}</strong>
                           </div>
                           <Dir d={f.sesgo} />
                         </article>
@@ -419,18 +425,16 @@ export default function App() {
                       {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}-n`}
-                          className="bias-row"
+                          className="bias-line"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <div className="bias-factors">
-                            <div><span>COT</span><b>{frase(factor(f.cot))}</b></div>
-                            <div><span>Estacionalidad</span><b>{frase(factor(f.estacionalidad))}</b></div>
-                            <div><span>Valoración</span><b>{frase(factor(f.valoracion))}</b></div>
-                          </div>
+                          <b>{frase(factor(f.cot))}</b>
+                          <b>{frase(factor(f.estacionalidad))}</b>
+                          <b>{frase(factor(f.valoracion))}</b>
                           <div className="bias-score">
                             <span>{motivo(f.motivo_neutral)}</span>
                           </div>
@@ -536,38 +540,45 @@ export default function App() {
                   <div className="status-kpi"><span>Precios</span><b>{salud.precios ?? "Caché local"}</b></div>
                   <div className="status-kpi"><span>Activos</span><b>{universo.length || "—"}</b></div>
                 </div>
-                <div className="adv-grid">
-                  <section className="island adv-card">
-                    <h2>Reglas</h2>
-                    <div className="rule-list">
-                      <div className="rule-row"><em>Paso 1</em><div><b>Sesgo</b><span>COT, estacionalidad y valoración</span></div></div>
-                      <div className="rule-row"><em>Paso 2</em><div><b>Zonas</b><span>Oferta y demanda</span></div></div>
-                      <div className="rule-row"><em>Frescura</em><div><b>Sin toques</b><span>La zona se opera primero</span></div></div>
-                      <div className="rule-row"><em>Margen</em><div><b>1:3</b><span>Mínimo de recompensa</span></div></div>
-                      <div className="rule-row"><em>Llegada</em><div><b>1:2</b><span>Mínimo hasta la zona</span></div></div>
-                      <div className="rule-row"><em>Neutral</em><div><b>Sin operar</b><span>Un sesgo neutral no entra</span></div></div>
+                <div className="adv-stages">
+                  <section className="island stage">
+                    <em>Paso 1</em>
+                    <h2>Sesgo</h2>
+                    <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
+                    <div className="stage-rules">
+                      <div><b>1:3</b><span>Margen mínimo</span></div>
+                      <div><b>1:2</b><span>Llegada mínima</span></div>
                     </div>
                   </section>
-                  <section className="island adv-card">
-                    <h2>Mercados</h2>
-                    <div className="market-list">
-                      <div className="market-row"><em>Futuros</em><div><b>Catálogo con COT</b></div></div>
-                      <div className="market-row"><em>Hyperliquid</em><div><b>Perpetuos</b></div></div>
-                      <div className="market-row"><em>Cruces</em><div><b>Pares de divisas</b></div></div>
-                      <div className="market-row"><em>CFD</em><div><b>Ejecución en CFD</b></div></div>
-                      <div className="market-row"><em>Sin COT</em><div><b>Sin informe COT</b></div></div>
-                    </div>
-                  </section>
-                  <section className="island adv-card adv-wide">
-                    <h2>Histórico</h2>
-                    <div className="spec-row">
-                      <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
-                      <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
-                      <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
-                      <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
+                  <section className="island stage">
+                    <em>Paso 2</em>
+                    <h2>Zonas</h2>
+                    <p>Oferta y demanda frescas. La zona se opera en el primer toque.</p>
+                    <div className="stage-rules">
+                      <div><b>Sin toques</b><span>Frescura</span></div>
+                      <div><b>A y A+</b><span>Calidad operable</span></div>
                     </div>
                   </section>
                 </div>
+                <section className="island coverage">
+                  <h2>Cobertura</h2>
+                  <div className="coverage-grid">
+                    <div><em>Futuros</em><b>Catálogo con COT</b></div>
+                    <div><em>Hyperliquid</em><b>Perpetuos</b></div>
+                    <div><em>Cruces</em><b>Pares de divisas</b></div>
+                    <div><em>CFD</em><b>Ejecución en CFD</b></div>
+                    <div><em>Sin COT</em><b>Sin informe COT</b></div>
+                  </div>
+                </section>
+                <section className="island history">
+                  <h2>Histórico</h2>
+                  <div className="history-track">
+                    <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
+                    <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
+                    <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
+                    <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
+                  </div>
+                </section>
               </div>
             )}
           </div>
