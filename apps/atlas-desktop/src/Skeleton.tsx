@@ -28,8 +28,11 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
             <Skeleton w={72} h={16} />
             <Skeleton w={56} h={16} />
           </div>
+          <div className="skel-line">
+            <Skeleton w={56} h={12} />
+            <Skeleton className="skel-head" w={88} h={20} />
+          </div>
           <div className="skel-metrics">
-            <Skeleton h={34} r={6} />
             <Skeleton h={34} r={6} />
             <Skeleton h={34} r={6} />
             <Skeleton h={34} r={6} />
@@ -87,7 +90,7 @@ export function SkeletonGrafico() {
   );
 }
 
-export function SkeletonTabla({ rows = 12 }: { rows?: number }) {
+export function SkeletonTabla({ rows = 20 }: { rows?: number }) {
   return (
     <div className="skel-table" data-testid="skeleton-table">
       {Array.from({ length: rows }).map((_, i) => (
@@ -97,9 +100,9 @@ export function SkeletonTabla({ rows = 12 }: { rows?: number }) {
             <Skeleton w={64} h={18} />
           </div>
           <div className="skel-line">
-            <Skeleton w="28%" h={28} r={6} />
-            <Skeleton w="28%" h={28} r={6} />
-            <Skeleton w="28%" h={28} r={6} />
+            <Skeleton w="36%" h={12} />
+            <Skeleton w="28%" h={12} />
+            <Skeleton w={28} h={12} />
           </div>
         </div>
       ))}
@@ -123,9 +126,9 @@ export function SkeletonSesgos({ rows = 5 }: { rows?: number }) {
             <Skeleton className="skel-head" w={120} h={18} />
             <Skeleton w={64} h={12} />
           </div>
-          <Skeleton h={46} r={6} />
-          <Skeleton h={46} r={6} />
-          <Skeleton h={46} r={6} />
+          <Skeleton h={42} r={6} />
+          <Skeleton h={42} r={6} />
+          <Skeleton h={42} r={6} />
           <Skeleton w={72} h={22} />
         </div>
       ))}

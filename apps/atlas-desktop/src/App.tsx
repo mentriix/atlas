@@ -47,11 +47,11 @@ function tonoFactor(valor: string) {
   return "flat";
 }
 
-function Factor({ nombre, valor }: { nombre: string; valor: string }) {
+function Factor({ nombre, valor, soloValor = false }: { nombre: string; valor: string; soloValor?: boolean }) {
   const texto = frase(valor);
   return (
-    <div className={`factor-tile ${tonoFactor(texto)}`}>
-      <span>{nombre}</span>
+    <div className={`factor-tile ${tonoFactor(texto)}`} aria-label={soloValor ? `${nombre}: ${texto || "Sin dato"}` : undefined}>
+      {!soloValor && <span>{nombre}</span>}
       <b>{texto || "Sin dato"}</b>
     </div>
   );
@@ -90,8 +90,13 @@ function useSnapRows(enabled: boolean, selector: string, cols: number, rev = 0) 
       const fit = Math.max(1, Math.floor((room - headH + gap) / (row + gap)));
       const present = Math.ceil(rowNodes.length / cols);
       const rows = present > 0 && present <= fit ? present : fit;
-      const rowH = row;
-      const target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
+      let rowH = row;
+      let target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
+      const leftover = room - target;
+      if (leftover > 6 && leftover < row + gap && rows > 0) {
+        rowH = row + leftover / rows;
+        target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
+      }
       el.style.setProperty("--row-h", `${rowH}px`);
       el.style.height = `${target}px`;
       el.style.maxHeight = `${target}px`;
@@ -125,10 +130,11 @@ export default function App() {
   const [salud, setSalud] = useState<{
     ok: boolean;
     datos: boolean;
+    alDia: boolean;
     cot?: string | null;
     precios?: string | null;
     motivo?: string | null;
-  }>({ ok: false, datos: false });
+  }>({ ok: false, datos: false, alDia: false });
   const [saludLista, setSaludLista] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(!DEMO);
@@ -136,7 +142,7 @@ export default function App() {
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [neutrosAbiertos, setNeutrosAbiertos] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
-  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos, ".instrument", 3);
+  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos, ".instrument", 4);
   const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos, ".bias-board-row", 1);
 
   const refrescarSalud = useCallback(() => {
@@ -147,12 +153,13 @@ export default function App() {
         setSalud({
           ok: Boolean(h.ok),
           datos: Boolean(h.datos_cargados ?? (cot && precios)),
+          alDia: Boolean(h.al_dia),
           cot,
           precios,
           motivo: h.ok ? null : "la API no responde",
         });
       })
-      .catch(() => setSalud({ ok: false, datos: false, motivo: "la API no responde" }))
+      .catch(() => setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" }))
       .finally(() => setSaludLista(true));
   }, []);
 
@@ -205,6 +212,16 @@ export default function App() {
 
   const setupSel = useMemo(() => setups.find((s) => s.activo === sel) ?? null, [setups, sel]);
   const grupos = useMemo(() => ["Todos", ...Array.from(new Set(universo.map((u) => u.grupo))).sort()], [universo]);
+  const conteoClase = useMemo(() => {
+    const m = new Map<Clase, number>();
+    for (const u of universo) m.set(u.clase, (m.get(u.clase) ?? 0) + 1);
+    return m;
+  }, [universo]);
+  const conteoGrupo = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const u of universo) m.set(u.grupo, (m.get(u.grupo) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [universo]);
   const sesgoPorActivo = useMemo(() => {
     const m = new Map<string, FilaSesgo>();
     for (const f of [...(sesgos?.activos ?? []), ...(sesgos?.neutrales_filas ?? [])]) {
@@ -299,8 +316,11 @@ export default function App() {
                       <ClasePill clase={s.clase} />
                       <Dir d={s.direccion} />
                     </div>
+                    <div className="setup-entry">
+                      <span>Entrada</span>
+                      <b className="mono">{precio(s.entrada)}</b>
+                    </div>
                     <div className="metrics mono">
-                      <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
                       <div><span>SL</span><b className="sl">{precio(s.stop)}</b></div>
                       <div><span>TP</span><b className="tp">{precio(s.objetivo)}</b></div>
                       <div><span>R:R</span><b className="rr">{rr(s.rr)}</b></div>
@@ -389,7 +409,7 @@ export default function App() {
         )}
 
         {vista === "sesgos" && (
-          <div className="page-island page-wrap">
+          <div className="page-island page-wrap page-wide">
             <header className="view-head">
               <div>
                 <h1>Sesgos</h1>
@@ -432,12 +452,12 @@ export default function App() {
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <Factor nombre="COT" valor={factor(f.cot)} />
-                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
-                          <Factor nombre="Valoración" valor={factor(f.valoracion)} />
+                          <Factor nombre="COT" valor={factor(f.cot)} soloValor />
+                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} soloValor />
+                          <Factor nombre="Valoración" valor={factor(f.valoracion)} soloValor />
                           <div className="bias-verdict">
                             <span>{f.fuerza ? fuerza(f.fuerza) : "Sin fuerza"}</span>
-                            <strong className="score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "—"}</strong>
+                            <strong className="score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "Sin dato"}</strong>
                             <Dir d={f.sesgo} />
                           </div>
                         </article>
@@ -452,9 +472,9 @@ export default function App() {
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <Factor nombre="COT" valor={factor(f.cot)} />
-                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
-                          <Factor nombre="Valoración" valor={factor(f.valoracion)} />
+                          <Factor nombre="COT" valor={factor(f.cot)} soloValor />
+                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} soloValor />
+                          <Factor nombre="Valoración" valor={factor(f.valoracion)} soloValor />
                           <div className="bias-verdict">
                             <span>{motivo(f.motivo_neutral)}</span>
                             <Dir d="NEUTRAL" />
@@ -474,7 +494,7 @@ export default function App() {
         )}
 
         {vista === "activos" && (
-          <div className="page-island page-wrap">
+          <div className="page-island page-wrap page-wide">
             <header className="view-head">
               <div>
                 <h1>Activos</h1>
@@ -497,7 +517,7 @@ export default function App() {
             </div>
             <div className="island table-shell activos-table">
               <div className="table-wrap" ref={activosScrollRef}>
-                {DEMO || cargandoActivos ? <SkeletonTabla rows={10} /> : (
+                {DEMO || cargandoActivos ? <SkeletonTabla rows={20} /> : (
                   <div className="instrument-grid">
                     {universo
                       .filter((u) => (clase === "Todos" || u.clase === clase)
@@ -516,15 +536,12 @@ export default function App() {
                               <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
                               <Dir d={s?.sesgo ?? "NEUTRAL"} />
                             </div>
-                            <div className="instrument-meta">
-                              <div><span>Mercado</span><b>{etiquetaClase(u.clase)}</b></div>
-                              <div><span>Grupo</span><b>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</b></div>
-                              <div>
-                                <span>Puntuación</span>
-                                {operable ? (
-                                  <b className="score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
-                                ) : <b>Sin sesgo</b>}
-                              </div>
+                            <div className="instrument-line">
+                              <span>{etiquetaClase(u.clase)}</span>
+                              <span>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</span>
+                              {operable ? (
+                                <b className="score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
+                              ) : <b>Sin sesgo</b>}
                             </div>
                           </article>
                         );
@@ -548,17 +565,22 @@ export default function App() {
               )}
             </header>
             {DEMO ? (
-              <>
+              <div className="skel-adv">
                 <SkeletonKpis />
-                <SkeletonTabla rows={6} />
-              </>
+                <Skeleton h={92} r={8} />
+                <Skeleton h={92} r={8} />
+                <div className="skel-adv-fill">
+                  <Skeleton h="100%" r={8} />
+                  <Skeleton h="100%" r={8} />
+                </div>
+              </div>
             ) : (
               <div className="adv-board">
                 <div className="status-strip">
                   <div className={`status-kpi ${salud.ok ? "ok" : ""}`}><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
                   <div className="status-kpi"><span>COT</span><b>{salud.cot ?? "Sin datos"}</b></div>
                   <div className="status-kpi"><span>Precios</span><b>{salud.precios ?? "Caché local"}</b></div>
-                  <div className="status-kpi"><span>Activos</span><b>{universo.length || "—"}</b></div>
+                  <div className="status-kpi"><span>Activos</span><b>{universo.length || "Sin dato"}</b></div>
                 </div>
                 <div className="adv-stages">
                   <section className="island stage">
@@ -587,11 +609,11 @@ export default function App() {
                 <section className="island coverage">
                   <h2>Cobertura</h2>
                   <div className="coverage-grid">
-                    <div><em>Futuros</em><b>Catálogo con COT</b></div>
-                    <div><em>Hyperliquid</em><b>Perpetuos</b></div>
-                    <div><em>Cruces</em><b>Pares de divisas</b></div>
-                    <div><em>CFD</em><b>Ejecución en CFD</b></div>
-                    <div><em>Sin COT</em><b>Sin informe COT</b></div>
+                    <div><em>Futuros</em><b>{conteoClase.get("FUT") ?? 0}</b><span>Catálogo con COT</span></div>
+                    <div><em>Hyperliquid</em><b>{conteoClase.get("HL") ?? 0}</b><span>Perpetuos</span></div>
+                    <div><em>Cruces</em><b>{conteoClase.get("CRZ") ?? 0}</b><span>Pares de divisas</span></div>
+                    <div><em>CFD</em><b>{conteoClase.get("CFD") ?? 0}</b><span>Ejecución en CFD</span></div>
+                    <div><em>Sin COT</em><b>{conteoClase.get("S/COT") ?? 0}</b><span>Sin informe COT</span></div>
                   </div>
                 </section>
                 <section className="island history">
@@ -603,6 +625,35 @@ export default function App() {
                     <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
                   </div>
                 </section>
+                <div className="adv-fill">
+                  <section className="island universe-board">
+                    <h2>Universo por grupo</h2>
+                    <div className="universe-groups">
+                      {conteoGrupo.map(([grupoNombre, n]) => (
+                        <div key={grupoNombre}>
+                          <em>{grupoNombre.charAt(0).toUpperCase() + grupoNombre.slice(1)}</em>
+                          <b>{n}</b>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                  <section className="island rules-board">
+                    <h2>Para operar</h2>
+                    <ol>
+                      <li><b>Sesgo alineado</b><span>Neutral no se opera.</span></li>
+                      <li><b>Zona fresca</b><span>Se opera el primer toque.</span></li>
+                      <li><b>Calidad A o A+</b><span>Solo zonas operables.</span></li>
+                      <li><b>Margen 1:3</b><span>Tres veces el riesgo.</span></li>
+                      <li><b>Llegada 1:2</b><span>Recorrido mínimo al objetivo.</span></li>
+                      <li><b>Sin órdenes</b><span>ATLAS no envía órdenes.</span></li>
+                    </ol>
+                    <div className="adv-note">
+                      <b>{salud.alDia ? "Datos al día" : "Hay datos pendientes"}</b>
+                      <span>COT {salud.cot ?? "sin fecha"}</span>
+                      <span>Precios {salud.precios ?? "sin fecha"}</span>
+                    </div>
+                  </section>
+                </div>
               </div>
             )}
           </div>
