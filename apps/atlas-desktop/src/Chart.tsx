@@ -7,11 +7,24 @@ import {
   type ISeriesApi,
   type UTCTimestamp,
 } from "lightweight-charts";
-import type { ChartPayload, Vela, Zona } from "./types";
+import type { ChartPayload, Marco, Vela, Zona } from "./types";
 
 interface Props {
   data: ChartPayload | null;
+  marco: Marco;
 }
+
+const LOOKBACK: Record<Marco, number> = {
+  "1W": 78,
+  "4D": 110,
+  "2D": 130,
+  "1D": 140,
+  "4H": 180,
+  "1H": 200,
+  "30m": 220,
+  "10m": 240,
+  "5m": 260,
+};
 
 function etiqueta(
   ctx: CanvasRenderingContext2D,
@@ -28,14 +41,21 @@ function etiqueta(
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#3A2422" : entrada ? "#3A2A18" : tp ? "#1C3326" : "#383633";
+  ctx.fillStyle = sl ? "#3A2422" : entrada ? "#3A2A18" : tp ? "#1C3326" : "#323232";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF8A00" : tp ? "#3DDC84" : "#4C4A46";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#525252";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF8A00" : color;
+  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
   ctx.fillText(texto, x + padX, y + 4);
   return w;
+}
+
+function cajaSolapa(
+  a: { left: number; right: number; top: number; bottom: number },
+  b: { left: number; right: number; top: number; bottom: number },
+) {
+  return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
 }
 
 function pintarZonas(
@@ -73,19 +93,24 @@ function pintarZonas(
       .filter(Boolean),
   );
 
-  const zonasCajas: Array<{ top: number; bottom: number }> = [];
+  const zonasCajas: Array<{ top: number; bottom: number; left: number; right: number }> = [];
+  const escala = chart.priceScale("right").width() || 72;
+  const xFin = Math.max(40, w - escala - 2);
 
   for (const z of visibles) {
-    const x1 = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
-    const x2 = chart.timeScale().timeToCoordinate(t1 as UTCTimestamp);
+    const x1raw = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
+    const x2raw = chart.timeScale().timeToCoordinate(t1 as UTCTimestamp);
     const yP = series.priceToCoordinate(z.proximal);
     const yD = series.priceToCoordinate(z.distal);
-    if (x1 == null || x2 == null || yP == null || yD == null) continue;
-    const left = Math.min(x1, x2);
-    const width = Math.max(8, Math.abs(x2 - x1));
+    if (yP == null || yD == null) continue;
+    const x1 = x1raw == null ? 8 : x1raw;
+    const x2 = x2raw == null ? xFin : x2raw;
+    const left = Math.max(0, Math.min(x1, x2));
+    const right = Math.min(xFin, Math.max(x1, x2));
+    const width = Math.max(8, right - left);
     const top = Math.min(yP, yD);
     const height = Math.max(3, Math.abs(yD - yP));
-    zonasCajas.push({ top, bottom: top + height });
+    zonasCajas.push({ top, bottom: top + height, left, right: left + width });
     ctx.fillStyle = z.tipo === "demanda" ? "rgba(61,220,132,0.34)" : "rgba(255,111,97,0.34)";
     ctx.strokeStyle = z.tipo === "demanda" ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1.5;
@@ -94,7 +119,7 @@ function pintarZonas(
     if (etiquetadas.has(z) && width >= 72) {
       ctx.font = "600 10px IBM Plex Sans, sans-serif";
       ctx.fillStyle = z.tipo === "demanda" ? "#C8F5DC" : "#FFD2CC";
-      const labelY = height >= 16 ? top + 13 : Math.max(12, top - 4);
+      const labelY = height >= 18 ? top + 13 : Math.max(12, top - 6);
       ctx.fillText(z.tipo === "demanda" ? "Demanda" : "Oferta", left + 8, labelY);
     }
   }
@@ -105,10 +130,8 @@ function pintarZonas(
   const yT = series.priceToCoordinate(setup.objetivo);
   if (yE == null || yS == null || yT == null) return;
 
-  const escala = chart.priceScale("right").width() || 72;
-  const xFin = Math.max(40, w - escala - 2);
   const marcas = [
-    { y: Number(yE), texto: "Entrada", color: "#FF8A00" },
+    { y: Number(yE), texto: "Entrada", color: "#FF9A1A" },
     { y: Number(yS), texto: "SL", color: "#FF6F61" },
     { y: Number(yT), texto: "TP", color: "#3DDC84" },
   ];
@@ -117,20 +140,42 @@ function pintarZonas(
 
   ctx.font = "600 11px IBM Plex Mono, IBM Plex Sans, monospace";
   const pillH = 20;
-  const minSep = pillH + 6;
-  const entrada = marcas.find((m) => m.texto === "Entrada")!;
-  const sl = marcas.find((m) => m.texto === "SL")!;
-  const slALaIzquierda = Math.abs(sl.y - entrada.y) < minSep;
-  const colocadas = marcas.map((m) => {
-    let yy = Math.max(12, Math.min(h - 12, m.y));
-    const zona = zonasCajas.find((z) => m.y >= z.top - 8 && m.y <= z.bottom + 8);
-    if (zona) yy = Math.max(12, Math.min(h - 12, zona.top - 14));
+  const colocadas: Array<{ y: number; texto: string; color: string; yy: number; x: number; ancho: number }> = [];
+
+  for (const m of marcas) {
     const ancho = ctx.measureText(m.texto).width + 16;
     const cercaDelPrecio = yPrecio != null && Math.abs(m.y - Number(yPrecio)) < 20;
     const derecha = Math.max(10, xFin - ancho - (cercaDelPrecio ? 86 : 14));
-    const x = m.texto === "SL" && slALaIzquierda ? 10 : derecha;
-    return { ...m, yy, x, ancho };
-  });
+    let x = derecha;
+    let yy = Math.max(14, Math.min(h - 14, m.y));
+
+    const caja = () => ({ left: x - 2, right: x + ancho + 2, top: yy - 12, bottom: yy + 12 });
+    const zona = zonasCajas.find((z) => cajaSolapa(caja(), { ...z, top: z.top - 6, bottom: z.bottom + 6 }));
+    if (zona) {
+      const debajo = m.texto === "SL" || m.y >= (zona.top + zona.bottom) / 2;
+      const arriba = zona.top - 18;
+      const abajo = zona.bottom + 18;
+      if (debajo && abajo <= h - 14) yy = abajo;
+      else if (arriba >= 14) yy = arriba;
+      else yy = Math.min(h - 14, abajo);
+    }
+
+    for (const prev of colocadas) {
+      if (Math.abs(yy - prev.yy) < pillH + 6 && Math.abs(x - prev.x) < 90) {
+        const candidato = m.texto === "SL" ? prev.yy + pillH + 8 : prev.yy - (pillH + 8);
+        yy = candidato;
+      }
+    }
+    yy = Math.max(14, Math.min(h - 14, yy));
+
+    const sigueDentro = zonasCajas.some((z) => cajaSolapa(caja(), { ...z, top: z.top - 2, bottom: z.bottom + 2 }));
+    if (sigueDentro) {
+      const zonaCerca = zonasCajas.find((z) => m.y >= z.top - 24 && m.y <= z.bottom + 24);
+      if (zonaCerca) yy = m.texto === "SL" ? Math.min(h - 14, zonaCerca.bottom + 18) : Math.max(14, zonaCerca.top - 18);
+    }
+
+    colocadas.push({ ...m, yy, x, ancho });
+  }
 
   const cajas = colocadas.map((m) => ({
     left: m.x - 3,
@@ -170,13 +215,25 @@ function pintarZonas(
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    if (Math.abs(m.yy - m.y) > 4) {
+      ctx.beginPath();
+      ctx.moveTo(m.x + m.ancho / 2, m.yy + (m.yy < m.y ? 10 : -10));
+      ctx.lineTo(m.x + m.ancho / 2, m.y);
+      ctx.stroke();
+    }
   }
   for (const m of colocadas) {
     etiqueta(ctx, m.texto, m.x, m.yy, m.color);
   }
 }
 
-export default function Chart({ data }: Props) {
+function preciosEscala(data: ChartPayload): number[] {
+  if (!data.setup) return [];
+  return [data.setup.entrada, data.setup.stop, data.setup.objetivo, data.setup.proximal, data.setup.distal]
+    .filter((n) => Number.isFinite(n));
+}
+
+export default function Chart({ data, marco }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -186,23 +243,23 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#302F2C" },
-        textColor: "#D0CBC2",
+        background: { type: ColorType.Solid, color: "#222222" },
+        textColor: "#D4CFC6",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#3A3834" },
-        horzLines: { color: "#3A3834" },
+        vertLines: { visible: false, color: "#2C2C2C" },
+        horzLines: { color: "#2C2C2C" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#5E5B56", width: 1, style: 2, labelBackgroundColor: "#383633" },
-        horzLine: { color: "#5E5B56", width: 1, style: 2, labelBackgroundColor: "#383633" },
+        vertLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#323232" },
+        horzLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#323232" },
       },
-      rightPriceScale: { borderColor: "#4C4A46", scaleMargins: { top: 0.06, bottom: 0.08 } },
-      timeScale: { borderColor: "#4C4A46", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#3F3F3F", scaleMargins: { top: 0.05, bottom: 0.06 } },
+      timeScale: { borderColor: "#3F3F3F", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
@@ -244,11 +301,24 @@ export default function Chart({ data }: Props) {
       close: v.close,
     }));
     series.setData(velas);
-    chart.timeScale().fitContent();
+    const extra = preciosEscala(data);
+    series.applyOptions({
+      autoscaleInfoProvider: (original: () => { priceRange: { minValue: number; maxValue: number } } | null) => {
+        const base = original();
+        if (!base || extra.length === 0) return base;
+        const minValue = Math.min(base.priceRange.minValue, ...extra);
+        const maxValue = Math.max(base.priceRange.maxValue, ...extra);
+        const pad = Math.max((maxValue - minValue) * 0.04, 1);
+        return { priceRange: { minValue: minValue - pad, maxValue: maxValue + pad } };
+      },
+    });
+    const lookback = LOOKBACK[marco] ?? 140;
+    const from = Math.max(0, velas.length - lookback);
+    chart.timeScale().setVisibleLogicalRange({ from: from - 0.5, to: velas.length + 2 });
     if (overlay.current) {
       pintarZonas(overlay.current, chart, series, data.zonas, data.setup, data.velas);
     }
-  }, [data]);
+  }, [data, marco]);
 
   return (
     <div className="chart-wrap" data-testid="chart">
