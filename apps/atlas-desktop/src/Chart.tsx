@@ -28,9 +28,9 @@ function etiqueta(
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#3A2422" : entrada ? "#3A2A18" : tp ? "#1C3326" : "#2C2722";
+  ctx.fillStyle = sl ? "#3A2422" : entrada ? "#3A2A18" : tp ? "#1C3326" : "#383633";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF8A00" : tp ? "#3DDC84" : "#4E463C";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF8A00" : tp ? "#3DDC84" : "#4C4A46";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF8A00" : color;
@@ -73,6 +73,8 @@ function pintarZonas(
       .filter(Boolean),
   );
 
+  const zonasCajas: Array<{ top: number; bottom: number }> = [];
+
   for (const z of visibles) {
     const x1 = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
     const x2 = chart.timeScale().timeToCoordinate(t1 as UTCTimestamp);
@@ -83,6 +85,7 @@ function pintarZonas(
     const width = Math.max(8, Math.abs(x2 - x1));
     const top = Math.min(yP, yD);
     const height = Math.max(3, Math.abs(yD - yP));
+    zonasCajas.push({ top, bottom: top + height });
     ctx.fillStyle = z.tipo === "demanda" ? "rgba(61,220,132,0.34)" : "rgba(255,111,97,0.34)";
     ctx.strokeStyle = z.tipo === "demanda" ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1.5;
@@ -119,7 +122,9 @@ function pintarZonas(
   const sl = marcas.find((m) => m.texto === "SL")!;
   const slALaIzquierda = Math.abs(sl.y - entrada.y) < minSep;
   const colocadas = marcas.map((m) => {
-    const yy = Math.max(12, Math.min(h - 12, m.y));
+    let yy = Math.max(12, Math.min(h - 12, m.y));
+    const zona = zonasCajas.find((z) => m.y >= z.top - 8 && m.y <= z.bottom + 8);
+    if (zona) yy = Math.max(12, Math.min(h - 12, zona.top - 14));
     const ancho = ctx.measureText(m.texto).width + 16;
     const cercaDelPrecio = yPrecio != null && Math.abs(m.y - Number(yPrecio)) < 20;
     const derecha = Math.max(10, xFin - ancho - (cercaDelPrecio ? 86 : 14));
@@ -181,23 +186,23 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#14110E" },
-        textColor: "#D6CDBF",
+        background: { type: ColorType.Solid, color: "#302F2C" },
+        textColor: "#D0CBC2",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#1C1814" },
-        horzLines: { color: "#1C1814" },
+        vertLines: { visible: false, color: "#3A3834" },
+        horzLines: { color: "#3A3834" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#6E6458", width: 1, style: 2, labelBackgroundColor: "#2C2722" },
-        horzLine: { color: "#6E6458", width: 1, style: 2, labelBackgroundColor: "#2C2722" },
+        vertLine: { color: "#5E5B56", width: 1, style: 2, labelBackgroundColor: "#383633" },
+        horzLine: { color: "#5E5B56", width: 1, style: 2, labelBackgroundColor: "#383633" },
       },
-      rightPriceScale: { borderColor: "#4E463C" },
-      timeScale: { borderColor: "#4E463C", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#4C4A46", scaleMargins: { top: 0.06, bottom: 0.08 } },
+      timeScale: { borderColor: "#4C4A46", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
