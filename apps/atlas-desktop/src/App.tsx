@@ -424,7 +424,7 @@ export default function App() {
                       {sesgos.activos.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}`}
-                          className="bias-board-row list-row"
+                          className={`bias-board-row list-row ${f.sesgo === "ALCISTA" ? "alcista" : f.sesgo === "BAJISTA" ? "bajista" : "neutral"}`}
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
@@ -516,7 +516,7 @@ export default function App() {
                         return (
                           <article
                             key={`${u.clase}-${u.simbolo}`}
-                            className="bias-board-row activos-row list-row"
+                            className={`bias-board-row activos-row list-row ${s?.sesgo === "ALCISTA" ? "alcista" : s?.sesgo === "BAJISTA" ? "bajista" : "neutral"}`}
                             onClick={() => abrir(u.simbolo)}
                           >
                             <div className="bias-id">
@@ -590,7 +590,7 @@ export default function App() {
                     <p>Oferta y demanda frescas. La zona se opera en el primer toque. Calidad operable A y A+.</p>
                   </section>
                 </div>
-                <div className="adv-main">
+                <div className="adv-grid">
                   <section className="island coverage">
                     <h2>Cobertura</h2>
                     <div className="plain-list">
@@ -623,28 +623,28 @@ export default function App() {
                       <span>Precios {salud.precios ?? "sin fecha"}</span>
                     </div>
                   </section>
-                </div>
-                <div className="adv-side">
-                  <section className="island history">
-                    <h2>Histórico</h2>
-                    <div className="plain-list">
-                      <div><span>1W 4D 2D 1D</span><em>Diario real</em></div>
-                      <div><span>4H 1H</span><em>Yahoo 60m, 730 días</em></div>
-                      <div><span>30m 10m 5m</span><em>Yahoo, 60 días</em></div>
-                      <div><span>Intradía</span><em>Yahoo 1H 30m 5m</em></div>
-                    </div>
-                  </section>
-                  <section className="island universe-board">
-                    <h2>Universo por grupo</h2>
-                    <div className="plain-list">
-                      {conteoGrupo.map(([grupoNombre, n]) => (
-                        <div key={grupoNombre}>
-                          <span>{etiquetaGrupo(grupoNombre)}</span>
-                          <b>{n}</b>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
+                  <div className="adv-side">
+                    <section className="island history">
+                      <h2>Histórico</h2>
+                      <div className="plain-list">
+                        <div><span>1W 4D 2D 1D</span><em>Diario real</em></div>
+                        <div><span>4H 1H</span><em>Yahoo 60m, 730 días</em></div>
+                        <div><span>30m 10m 5m</span><em>Yahoo, 60 días</em></div>
+                        <div><span>Intradía</span><em>Yahoo 1H 30m 5m</em></div>
+                      </div>
+                    </section>
+                    <section className="island universe-board">
+                      <h2>Universo por grupo</h2>
+                      <div className="plain-list universe-list">
+                        {conteoGrupo.map(([grupoNombre, n]) => (
+                          <div key={grupoNombre}>
+                            <span>{etiquetaGrupo(grupoNombre)}</span>
+                            <b>{n}</b>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  </div>
                 </div>
               </div>
             )}

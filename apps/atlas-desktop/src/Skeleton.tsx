@@ -76,7 +76,7 @@ export function SkeletonGrafico() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div className="skel-level-cell" key={i}>
               <Skeleton w={56} h={10} />
-              <Skeleton className="skel-head" w={88} h={18} />
+              <Skeleton className="skel-head" w={108} h={26} />
             </div>
           ))}
         </div>
@@ -150,7 +150,7 @@ export function SkeletonTabla({ rows = 16 }: { rows?: number }) {
   );
 }
 
-export function SkeletonSesgos({ rows = 10 }: { rows?: number }) {
+export function SkeletonSesgos({ rows = 12 }: { rows?: number }) {
   return (
     <div className="skel-sesgos" data-testid="skeleton-sesgos">
       <div className="bias-board-head" aria-hidden>
