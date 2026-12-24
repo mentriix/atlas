@@ -4,7 +4,7 @@ import Chart from "./Chart";
 import Dropdown from "./Dropdown";
 import { IconActivos, IconAvanzado, IconSearch, IconSesgos, IconSetups } from "./icons";
 import { Skeleton, SkeletonGrafico, SkeletonKpis, SkeletonLista, SkeletonSesgos, SkeletonTabla } from "./Skeleton";
-import { contextoSetup, etiquetaClase, etiquetaDir, factor, fuerza, motivo, nombreCorto, precio, rr } from "./traducir";
+import { contextoSetup, etiquetaClase, etiquetaDir, etiquetaGrupo, factor, fuerza, motivo, nombreCorto, precio, rr } from "./traducir";
 import {
   MARCOS,
   type ChartPayload,
@@ -321,11 +321,9 @@ export default function App() {
                   >
                     <div className="setup-card-top">
                       <div className="setup-id">{nombreCorto(s.activo, s.nombre)}</div>
-                      <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
-                    </div>
-                    <div className="setup-meta">
                       <ClasePill clase={s.clase} />
                       <Dir d={s.direccion} />
+                      <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
                     </div>
                     <div className="metrics mono">
                       <div><span>Entrada</span><b className="entry">{precio(s.entrada)}</b></div>
@@ -441,6 +439,13 @@ export default function App() {
                 <>
                   <div className="sesgos-scroll" ref={sesgosScrollRef}>
                     <div className="bias-board">
+                      <div className="bias-board-head" aria-hidden>
+                        <span>Activo</span>
+                        <span>COT</span>
+                        <span>Estacionalidad</span>
+                        <span>Valoración</span>
+                        <span>Sesgo</span>
+                      </div>
                       {sesgos.activos.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}`}
@@ -451,15 +456,13 @@ export default function App() {
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
+                          <Factor nombre="COT" valor={factor(f.cot)} soloValor />
+                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} soloValor />
+                          <Factor nombre="Valoración" valor={factor(f.valoracion)} soloValor />
                           <div className="bias-verdict">
                             <span>{f.fuerza ? fuerza(f.fuerza) : "Sin fuerza"}</span>
                             <strong className="bias-score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "Sin dato"}</strong>
                             <Dir d={f.sesgo} />
-                          </div>
-                          <div className="bias-factors">
-                            <Factor nombre="COT" valor={factor(f.cot)} />
-                            <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
-                            <Factor nombre="Valoración" valor={factor(f.valoracion)} />
                           </div>
                         </article>
                       ))}
@@ -473,14 +476,12 @@ export default function App() {
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
+                          <Factor nombre="COT" valor={factor(f.cot)} soloValor />
+                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} soloValor />
+                          <Factor nombre="Valoración" valor={factor(f.valoracion)} soloValor />
                           <div className="bias-verdict">
                             <span>{motivo(f.motivo_neutral)}</span>
                             <Dir d="NEUTRAL" />
-                          </div>
-                          <div className="bias-factors">
-                            <Factor nombre="COT" valor={factor(f.cot)} />
-                            <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
-                            <Factor nombre="Valoración" valor={factor(f.valoracion)} />
                           </div>
                         </article>
                       ))}
@@ -509,7 +510,7 @@ export default function App() {
               <Dropdown
                 label="Grupo"
                 value={grupo}
-                options={grupos.map((g) => ({ id: g, label: g === "Todos" ? "Todos" : g.charAt(0).toUpperCase() + g.slice(1) }))}
+                options={grupos.map((g) => ({ id: g, label: g === "Todos" ? "Todos" : etiquetaGrupo(g) }))}
                 onChange={setGrupo}
                 testid="dd-grupo"
               />
@@ -547,12 +548,25 @@ export default function App() {
                                       <Dir d={s?.sesgo ?? "NEUTRAL"} />
                                     </div>
                                     <div className="instrument-meta">
-                                      <span>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</span>
-                                    </div>
-                                    <div className="instrument-line">
+                                      <span>{etiquetaGrupo(u.grupo)}</span>
+                                      {s?.fuerza ? <span>{fuerza(s.fuerza)}</span> : <span>Sin fuerza</span>}
                                       {operable ? (
                                         <b className="instrument-score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
                                       ) : <b>Sin sesgo</b>}
+                                    </div>
+                                    <div className="instrument-factors">
+                                      <div>
+                                        <em>COT</em>
+                                        <span className={tonoFactor(frase(factor(s?.cot)))}>{frase(factor(s?.cot)) || "Sin dato"}</span>
+                                      </div>
+                                      <div>
+                                        <em>Estacionalidad</em>
+                                        <span className={tonoFactor(frase(factor(s?.estacionalidad)))}>{frase(factor(s?.estacionalidad)) || "Sin dato"}</span>
+                                      </div>
+                                      <div>
+                                        <em>Valoración</em>
+                                        <span className={tonoFactor(frase(factor(s?.valoracion)))}>{frase(factor(s?.valoracion)) || "Sin dato"}</span>
+                                      </div>
                                     </div>
                                   </article>
                                 );
@@ -670,7 +684,7 @@ export default function App() {
                     <div className="universe-groups">
                       {conteoGrupo.map(([grupoNombre, n]) => (
                         <div key={grupoNombre}>
-                          <em>{grupoNombre.charAt(0).toUpperCase() + grupoNombre.slice(1)}</em>
+                          <em>{etiquetaGrupo(grupoNombre)}</em>
                           <b>{n}</b>
                         </div>
                       ))}

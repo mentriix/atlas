@@ -26,7 +26,7 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-const GUTTER = 124;
+const GUTTER = 176;
 
 function etiqueta(
   ctx: CanvasRenderingContext2D,
@@ -35,21 +35,21 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "600 10px IBM Plex Sans, sans-serif";
+  ctx.font = "650 11px IBM Plex Sans, sans-serif";
   const padX = 6;
   const w = ctx.measureText(texto).width + padX * 2;
-  const h = 16;
+  const h = 18;
   const top = y - h / 2;
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#3A2C2C" : entrada ? "#303030" : tp ? "#2A3830" : "#303030";
+  ctx.fillStyle = sl ? "#4A3532" : entrada ? "#413D39" : tp ? "#314038" : "#413D39";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#4C4C4C";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#5C574F";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
-  ctx.fillText(texto, x + padX, y + 3.5);
+  ctx.fillText(texto, x + padX, y + 4);
   return w;
 }
 
@@ -134,7 +134,7 @@ function pintarZonas(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "#121212";
+  ctx.fillStyle = "#252321";
   ctx.fillRect(plotW, 0, w - plotW, h);
 
   const velas = data.velas;
@@ -191,7 +191,7 @@ function pintarZonas(
     if (!setupZona && ocupadas.some((caja) => cajasSolapan({ x: lx, y: ly, w: tw, h: th }, caja))) continue;
     if (ly + th > plotBottom) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
-    ctx.fillStyle = "#303030";
+    ctx.fillStyle = "#413D39";
     ctx.fillRect(lx, ly, tw, th);
     ctx.strokeStyle = demanda ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1;
@@ -211,17 +211,29 @@ function pintarZonas(
         { y: Number(yS), texto: "SL", color: "#FF6F61" },
         { y: Number(yT), texto: "TP", color: "#3DDC84" },
       ];
-      const xLabel = plotW + 10;
+      ctx.font = "650 11px IBM Plex Sans, sans-serif";
+      const colocadas: Array<{ y: number; texto: string; color: string; x: number; w: number }> = [];
       for (const m of marcas) {
+        const wLabel = ctx.measureText(m.texto).width + 12;
+        let x = plotW + 10;
+        for (const prev of colocadas) {
+          if (Math.abs(prev.y - m.y) < 56 && x < prev.x + prev.w + 8) {
+            x = prev.x + prev.w + 8;
+          }
+        }
+        if (x + wLabel > w - 8) x = Math.max(plotW + 10, w - wLabel - 8);
+        colocadas.push({ ...m, x, w: wLabel });
+      }
+      for (const m of colocadas) {
         ctx.strokeStyle = m.color;
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
         ctx.moveTo(0, m.y);
-        ctx.lineTo(xLabel, m.y);
+        ctx.lineTo(m.x, m.y);
         ctx.stroke();
         ctx.setLineDash([]);
-        etiqueta(ctx, m.texto, xLabel, m.y, m.color);
+        etiqueta(ctx, m.texto, m.x, m.y, m.color);
       }
     }
   }
@@ -260,23 +272,23 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#181818" },
-        textColor: "#C8C8C8",
+        background: { type: ColorType.Solid, color: "#2B2926" },
+        textColor: "#D4CEC4",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 12,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#303030" },
-        horzLines: { color: "#2C2C2C" },
+        vertLines: { visible: false, color: "#413D39" },
+        horzLines: { color: "#3A3632" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#303030" },
-        horzLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#303030" },
+        vertLine: { color: "#7A746A", width: 1, style: 2, labelBackgroundColor: "#413D39" },
+        horzLine: { color: "#7A746A", width: 1, style: 2, labelBackgroundColor: "#413D39" },
       },
-      rightPriceScale: { borderColor: "#545454", scaleMargins: { top: 0.03, bottom: 0.05 } },
-      timeScale: { borderColor: "#545454", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#5C574F", scaleMargins: { top: 0.03, bottom: 0.05 } },
+      timeScale: { borderColor: "#5C574F", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
@@ -286,7 +298,7 @@ export default function Chart({ data, marco }: Props) {
       wickDownColor: "#FF6F61",
       borderVisible: false,
       priceLineVisible: false,
-      lastValueVisible: true,
+      lastValueVisible: false,
     });
     chartRef.current = chart;
     seriesRef.current = series;

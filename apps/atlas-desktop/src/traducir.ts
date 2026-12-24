@@ -123,6 +123,22 @@ export function etiquetaClase(c: string): string {
   return c;
 }
 
+const GRUPOS: Record<string, string> = {
+  acciones: "Acciones",
+  agricolas: "Agrícolas",
+  bonos: "Bonos",
+  cripto: "Cripto",
+  divisas: "Divisas",
+  energia: "Energía",
+  indices: "Índices",
+  metales: "Metales",
+};
+
+export function etiquetaGrupo(g: string): string {
+  if (!g) return g;
+  return GRUPOS[g] ?? g.charAt(0).toUpperCase() + g.slice(1);
+}
+
 export function rr(n: number | null | undefined): string {
   if (n == null || Number.isNaN(n)) return "—";
   return `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}R`;

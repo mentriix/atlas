@@ -29,10 +29,10 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
             <Skeleton w={56} h={16} />
           </div>
           <div className="skel-metrics">
-            <Skeleton h={32} r={4} />
-            <Skeleton h={32} r={4} />
-            <Skeleton h={32} r={4} />
-            <Skeleton h={32} r={4} />
+            <Skeleton h={38} r={4} />
+            <Skeleton h={38} r={4} />
+            <Skeleton h={38} r={4} />
+            <Skeleton h={38} r={4} />
           </div>
           <Skeleton w="58%" h={12} />
         </div>
@@ -121,8 +121,14 @@ export function SkeletonTabla({ rows = 20 }: { rows?: number }) {
             <Skeleton w={64} h={18} />
           </div>
           <div className="skel-line">
-            <Skeleton w="36%" h={12} />
             <Skeleton w="28%" h={12} />
+            <Skeleton w="22%" h={12} />
+            <Skeleton w={28} h={16} />
+          </div>
+          <div className="skel-line">
+            <Skeleton w="26%" h={22} />
+            <Skeleton w="26%" h={22} />
+            <Skeleton w="26%" h={22} />
           </div>
         </div>
       ))}
@@ -133,18 +139,23 @@ export function SkeletonTabla({ rows = 20 }: { rows?: number }) {
 export function SkeletonSesgos({ rows = 8 }: { rows?: number }) {
   return (
     <div className="skel-sesgos" data-testid="skeleton-sesgos">
+      <div className="bias-board-head" aria-hidden>
+        <Skeleton w={56} h={10} />
+        <Skeleton w={36} h={10} />
+        <Skeleton w={88} h={10} />
+        <Skeleton w={72} h={10} />
+        <Skeleton w={44} h={10} />
+      </div>
       {Array.from({ length: rows }).map((_, i) => (
         <div className="bias-board-row skel-bias" key={i}>
           <div className="bias-id">
             <Skeleton className="skel-head" w={140} h={18} />
             <Skeleton w={64} h={12} />
           </div>
+          <Skeleton h={16} r={3} />
+          <Skeleton h={16} r={3} />
+          <Skeleton h={16} r={3} />
           <Skeleton w={72} h={22} />
-          <div className="bias-factors">
-            <Skeleton h={42} r={8} />
-            <Skeleton h={42} r={8} />
-            <Skeleton h={42} r={8} />
-          </div>
         </div>
       ))}
     </div>
