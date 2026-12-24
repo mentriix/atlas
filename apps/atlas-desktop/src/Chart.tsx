@@ -20,15 +20,22 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "600 12px Inter Tight, Inter, sans-serif";
+  ctx.font = "600 12px IBM Plex Sans, Segoe UI, sans-serif";
   const padX = 8;
   const w = ctx.measureText(texto).width + padX * 2;
-  const h = 20;
+  const h = 22;
   const top = y - h / 2;
-  ctx.fillStyle = "#3C3530";
+  const sl = texto === "SL";
+  ctx.fillStyle = sl ? "#3A2426" : "#33373C";
   roundRect(ctx, x, top, w, h, 6);
   ctx.fill();
-  ctx.fillStyle = color;
+  if (sl) {
+    ctx.strokeStyle = "#FF6B6B";
+    ctx.lineWidth = 1;
+    roundRect(ctx, x + 0.5, top + 0.5, w - 1, h - 1, 6);
+    ctx.stroke();
+  }
+  ctx.fillStyle = sl ? "#FFD0D0" : color;
   ctx.fillText(texto, x + padX, y + 4);
   return w;
 }
@@ -113,7 +120,7 @@ function pintarZonas(
   const ultimo = velas[velas.length - 1];
   const yPrecio = ultimo ? series.priceToCoordinate(ultimo.close) : null;
 
-  ctx.font = "600 12px Inter Tight, Inter, sans-serif";
+  ctx.font = "600 12px IBM Plex Sans, Segoe UI, sans-serif";
   const pillH = 20;
   const minSep = pillH + 6;
   const entrada = marcas.find((m) => m.texto === "Entrada")!;
@@ -158,23 +165,23 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#2A2521" },
-        textColor: "#DDD6CD",
-        fontFamily: "Inter Tight, Inter, sans-serif",
+        background: { type: ColorType.Solid, color: "#23262A" },
+        textColor: "#C8CCD1",
+        fontFamily: "IBM Plex Sans, Segoe UI, sans-serif",
         fontSize: 12,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: "#3C3530" },
-        horzLines: { color: "#3C3530" },
+        vertLines: { color: "#2E3237" },
+        horzLines: { color: "#2E3237" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#73685D", width: 1, style: 2, labelBackgroundColor: "#3C3530" },
-        horzLine: { color: "#73685D", width: 1, style: 2, labelBackgroundColor: "#3C3530" },
+        vertLine: { color: "#636A73", width: 1, style: 2, labelBackgroundColor: "#33373C" },
+        horzLine: { color: "#636A73", width: 1, style: 2, labelBackgroundColor: "#33373C" },
       },
-      rightPriceScale: { borderColor: "#5C534A" },
-      timeScale: { borderColor: "#5C534A", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#4A5058" },
+      timeScale: { borderColor: "#4A5058", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({

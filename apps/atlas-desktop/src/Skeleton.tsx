@@ -46,15 +46,17 @@ export function SkeletonGrafico() {
     <div className="skel-chart" data-testid="skeleton-chart">
       <div className="skel-line">
         <Skeleton className="skel-head" w={160} h={28} />
+      </div>
+      <div className="skel-metrics">
+        <Skeleton h={68} r={12} />
+        <Skeleton h={68} r={12} />
+        <Skeleton h={68} r={12} />
+        <Skeleton h={68} r={12} />
+      </div>
+      <div className="skel-line" style={{ justifyContent: "flex-end" }}>
         <Skeleton w={72} h={36} r={11} />
         <Skeleton w={128} h={36} r={11} />
         <Skeleton w={112} h={36} r={11} />
-      </div>
-      <div className="skel-metrics">
-        <Skeleton h={48} r={8} />
-        <Skeleton h={48} r={8} />
-        <Skeleton h={48} r={8} />
-        <Skeleton h={48} r={8} />
       </div>
       <Skeleton className="skel-plot" h="100%" r={14} />
       <div className="paso1-grid">
