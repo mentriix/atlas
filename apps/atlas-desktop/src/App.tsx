@@ -89,11 +89,12 @@ function useSnapRows(enabled: boolean, selector: string, cols: number, rev = 0) 
       const room = shell.clientHeight - pad - siblings;
       const fit = Math.max(1, Math.floor((room - headH + gap) / (row + gap)));
       const present = Math.ceil(rowNodes.length / cols);
-      const rows = present > 0 && present <= fit ? present : fit;
+      const fills = present > 0 && present <= fit;
+      const rows = fills ? present : fit;
       let rowH = row;
       let target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
       const leftover = room - target;
-      if (leftover > 6 && leftover < row + gap && rows > 0) {
+      if (fills && leftover > 6 && rows > 0) {
         rowH = row + leftover / rows;
         target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
       }
@@ -140,10 +141,40 @@ export default function App() {
   const [cargando, setCargando] = useState(!DEMO);
   const [cargandoSesgos, setCargandoSesgos] = useState(false);
   const [cargandoActivos, setCargandoActivos] = useState(false);
-  const [neutrosAbiertos, setNeutrosAbiertos] = useState(false);
+  const [neutrosAbiertos, setNeutrosAbiertos] = useState(true);
   const [detalle, setDetalle] = useState<string | null>(null);
   const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos, ".instrument", 4);
-  const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos, ".bias-board-row", 1);
+  const sesgosScrollRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = sesgosScrollRef.current;
+    if (!el || vista !== "sesgos" || DEMO || cargandoSesgos || !sesgos) return;
+    const snap = () => {
+      el.style.height = "";
+      el.style.maxHeight = "";
+      void el.offsetHeight;
+      const top = el.getBoundingClientRect().top;
+      const limit = el.getBoundingClientRect().bottom;
+      const blocks = [...el.querySelectorAll(".bias-board-head, .bias-section, .bias-board-row")] as HTMLElement[];
+      let lastFull = top;
+      for (const block of blocks) {
+        const box = block.getBoundingClientRect();
+        if (box.bottom <= limit + 0.5) lastFull = box.bottom;
+        else break;
+      }
+      const last = blocks.find((block) => Math.abs(block.getBoundingClientRect().bottom - lastFull) < 1);
+      if (last?.classList.contains("bias-section") || last?.classList.contains("bias-board-head")) {
+        lastFull = last.getBoundingClientRect().top;
+      }
+      const height = Math.max(120, Math.round(lastFull - top));
+      el.style.height = `${height}px`;
+      el.style.maxHeight = `${height}px`;
+    };
+    snap();
+    const ro = new ResizeObserver(snap);
+    ro.observe(el.parentElement ?? el);
+    return () => ro.disconnect();
+  }, [vista, sesgos, cargandoSesgos, neutrosAbiertos, clase, q]);
 
   const refrescarSalud = useCallback(() => {
     api.health()
@@ -244,6 +275,7 @@ export default function App() {
     <div className="app">
       <header className="island topbar">
         <div className="wordmark">
+          <span className="wordmark-mark" aria-hidden />
           <span className="wordmark-text">ATLAS</span>
         </div>
         <nav className="nav">
@@ -316,7 +348,7 @@ export default function App() {
                       <Dir d={s.direccion} />
                     </div>
                     <div className="metrics mono">
-                      <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
+                      <div><span>Entrada</span><b className="entry">{precio(s.entrada)}</b></div>
                       <div><span>SL</span><b className="sl">{precio(s.stop)}</b></div>
                       <div><span>TP</span><b className="tp">{precio(s.objetivo)}</b></div>
                       <div><span>R:R</span><b className="rr">{rr(s.rr)}</b></div>
@@ -458,10 +490,13 @@ export default function App() {
                           </div>
                         </article>
                       ))}
+                      {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).length > 0 && (
+                        <div className="bias-section">Neutrales</div>
+                      )}
                       {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}-n`}
-                          className="bias-board-row"
+                          className="bias-board-row neutral"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
@@ -563,17 +598,19 @@ export default function App() {
             {DEMO ? (
               <div className="skel-adv">
                 <div className="skel-status">
-                  <Skeleton h={68} r={0} />
-                  <Skeleton h={68} r={0} />
-                  <Skeleton h={68} r={0} />
-                  <Skeleton h={68} r={0} />
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div className="skel-status-cell" key={i}>
+                      <Skeleton w={56} h={10} />
+                      <Skeleton className="skel-head" w={96} h={22} />
+                    </div>
+                  ))}
                 </div>
-                <Skeleton h={108} r={6} />
-                <Skeleton h={92} r={6} />
-                <Skeleton h={84} r={6} />
+                <Skeleton h={108} r={8} />
+                <Skeleton h={92} r={8} />
+                <Skeleton h={84} r={8} />
                 <div className="skel-adv-fill">
-                  <Skeleton h="100%" r={6} />
-                  <Skeleton h="100%" r={6} />
+                  <Skeleton h="100%" r={8} />
+                  <Skeleton h="100%" r={8} />
                 </div>
               </div>
             ) : (

@@ -43,12 +43,12 @@ function etiqueta(
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#3A2C2A" : entrada ? "#FF9A1A" : tp ? "#24382C" : "#2A2E2B";
+  ctx.fillStyle = sl ? "#4A3430" : entrada ? "#403C37" : tp ? "#2F3D34" : "#403C37";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#4E544F";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#5C564E";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#1A1208" : color;
+  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
   ctx.fillText(texto, x + padX, y + 4);
   return w;
 }
@@ -113,7 +113,7 @@ function pintarZonas(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "#121413";
+  ctx.fillStyle = "#262422";
   ctx.fillRect(plotW, 0, w - plotW, h);
 
   const t1 = velas[velas.length - 1]?.time;
@@ -271,7 +271,7 @@ function pintarZonas(
     }
     if (elegida.l >= plotW) gutterOcupado.push(elegida);
     ocupadas.push(elegida);
-    ctx.fillStyle = "#2A2E2B";
+    ctx.fillStyle = "#403C37";
     ctx.fillRect(elegida.l, elegida.t, ancho, alto);
     ctx.strokeStyle = zona.tipo === "demanda" ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1;
@@ -281,10 +281,29 @@ function pintarZonas(
   }
 }
 
-function preciosEscala(data: ChartPayload): number[] {
-  if (!data.setup) return [];
-  return [data.setup.entrada, data.setup.stop, data.setup.objetivo, data.setup.proximal, data.setup.distal]
-    .filter((n) => Number.isFinite(n));
+function zonasVisibles(zonas: Zona[]): Zona[] {
+  return zonas
+    .filter((z) => !z.rota && z.toques <= 1 && (z.tier === "A+" || z.tier === "A" || z.tier === "B"))
+    .sort((a, b) => b.calidad - a.calidad)
+    .slice(0, 8);
+}
+
+function preciosEscala(data: ChartPayload, marco: Marco): number[] {
+  const lookback = LOOKBACK[marco] ?? 140;
+  const velas = data.velas.slice(-lookback);
+  const desde = velas[0]?.time ?? 0;
+  const precios: number[] = [];
+  for (const vela of velas) {
+    precios.push(vela.high, vela.low);
+  }
+  for (const zona of zonasVisibles(data.zonas)) {
+    if (zona.unix_fin < desde) continue;
+    precios.push(zona.proximal, zona.distal);
+  }
+  if (data.setup) {
+    precios.push(data.setup.entrada, data.setup.stop, data.setup.objetivo, data.setup.proximal, data.setup.distal);
+  }
+  return precios.filter((n) => Number.isFinite(n));
 }
 
 export default function Chart({ data, marco }: Props) {
@@ -298,23 +317,23 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#171A18" },
-        textColor: "#DDD8CF",
+        background: { type: ColorType.Solid, color: "#2C2926" },
+        textColor: "#DDD6CB",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 12,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#2A2E2B" },
-        horzLines: { color: "#2F342F" },
+        vertLines: { visible: false, color: "#3A3632" },
+        horzLines: { color: "#3A3632" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#8E948C", width: 1, style: 2, labelBackgroundColor: "#2A2E2B" },
-        horzLine: { color: "#8E948C", width: 1, style: 2, labelBackgroundColor: "#2A2E2B" },
+        vertLine: { color: "#8A8378", width: 1, style: 2, labelBackgroundColor: "#403C37" },
+        horzLine: { color: "#8A8378", width: 1, style: 2, labelBackgroundColor: "#403C37" },
       },
-      rightPriceScale: { borderColor: "#4E544F", scaleMargins: { top: 0.08, bottom: 0.16 } },
-      timeScale: { borderColor: "#4E544F", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#5C564E", scaleMargins: { top: 0.03, bottom: 0.06 } },
+      timeScale: { borderColor: "#5C564E", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
@@ -357,14 +376,13 @@ export default function Chart({ data, marco }: Props) {
       close: v.close,
     }));
     series.setData(velas);
-    const extra = preciosEscala(data);
+    const extra = preciosEscala(data, marco);
     series.applyOptions({
-      autoscaleInfoProvider: (original: () => { priceRange: { minValue: number; maxValue: number } } | null) => {
-        const base = original();
-        if (!base || extra.length === 0) return base;
-        const minValue = Math.min(base.priceRange.minValue, ...extra);
-        const maxValue = Math.max(base.priceRange.maxValue, ...extra);
-        const pad = Math.max((maxValue - minValue) * 0.05, 1);
+      autoscaleInfoProvider: () => {
+        if (extra.length === 0) return null;
+        const minValue = Math.min(...extra);
+        const maxValue = Math.max(...extra);
+        const pad = Math.max((maxValue - minValue) * 0.015, 0.5);
         return { priceRange: { minValue: minValue - pad, maxValue: maxValue + pad } };
       },
     });
