@@ -51,6 +51,12 @@ export function motivo(codigo: string | null | undefined): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+export function factorCorto(codigo: string | null | undefined): string {
+  const texto = factor(codigo);
+  if (texto === "sin evidencia válida") return "sin evidencia";
+  return texto;
+}
+
 export function factor(codigo: string | null | undefined): string {
   if (vacio(codigo)) return "sin dato";
   const raw = String(codigo).trim();

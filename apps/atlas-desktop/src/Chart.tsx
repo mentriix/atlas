@@ -26,7 +26,7 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-const GUTTER = 176;
+const GUTTER = 92;
 
 function etiqueta(
   ctx: CanvasRenderingContext2D,
@@ -35,10 +35,10 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "650 11px IBM Plex Sans, sans-serif";
-  const padX = 6;
+  ctx.font = "650 10px IBM Plex Sans, sans-serif";
+  const padX = 5;
   const w = ctx.measureText(texto).width + padX * 2;
-  const h = 18;
+  const h = 16;
   const top = y - h / 2;
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
@@ -49,7 +49,7 @@ function etiqueta(
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
-  ctx.fillText(texto, x + padX, y + 4);
+  ctx.fillText(texto, x + padX, y + 3.5);
   return w;
 }
 
@@ -211,17 +211,17 @@ function pintarZonas(
         { y: Number(yS), texto: "SL", color: "#FF6F61" },
         { y: Number(yT), texto: "TP", color: "#3DDC84" },
       ];
-      ctx.font = "650 11px IBM Plex Sans, sans-serif";
+      ctx.font = "650 10px IBM Plex Sans, sans-serif";
       const colocadas: Array<{ y: number; texto: string; color: string; x: number; w: number }> = [];
       for (const m of marcas) {
-        const wLabel = ctx.measureText(m.texto).width + 12;
-        let x = plotW + 10;
+        const wLabel = ctx.measureText(m.texto).width + 10;
+        let x = plotW + 6;
         for (const prev of colocadas) {
-          if (Math.abs(prev.y - m.y) < 56 && x < prev.x + prev.w + 8) {
-            x = prev.x + prev.w + 8;
+          if (Math.abs(prev.y - m.y) < 22 && x < prev.x + prev.w + 4) {
+            x = prev.x + prev.w + 4;
           }
         }
-        if (x + wLabel > w - 8) x = Math.max(plotW + 10, w - wLabel - 8);
+        if (x + wLabel > w - 4) x = Math.max(plotW + 6, w - wLabel - 4);
         colocadas.push({ ...m, x, w: wLabel });
       }
       for (const m of colocadas) {

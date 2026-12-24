@@ -16,8 +16,8 @@
   --bear: #FF6F61;
   --bull-ink: #102016;
   --bear-ink: #2A1010;
-  --skel: #4A4641;
-  --skel-head: #5E5952;
+  --skel: #6F695F;
+  --skel-head: #8A8378;
   --r: 16px;
   --r-sm: 10px;
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
@@ -59,7 +59,7 @@ button { cursor: pointer; }
 
 .island {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r);
 }
 
@@ -78,8 +78,8 @@ button { cursor: pointer; }
   gap: 10px;
 }
 .wordmark-mark {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   background: var(--accent);
   border-radius: 3px;
   flex: none;
@@ -136,9 +136,9 @@ button { cursor: pointer; }
 .view-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 0 4px; }
 .view-head h1 {
   margin: 0;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   line-height: 1;
 }
 .view-head p { margin: 4px 0 0; color: var(--sec); font-size: 13px; }
@@ -284,7 +284,7 @@ button { cursor: pointer; }
 }
 .chart-bar, .chart-title { display: flex; align-items: center; gap: 10px; }
 .chart-bar { justify-content: space-between; align-items: flex-end; }
-.chart-title strong { font-size: 34px; font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+.chart-title strong { font-size: 36px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
 .chart-kicker {
   color: var(--accent);
   font-size: 12px;
@@ -336,7 +336,7 @@ button { cursor: pointer; }
   background: var(--chart);
   border: 1px solid var(--line-strong);
 }
-.chart-host { position: absolute; inset: 0 176px 0 0; }
+.chart-host { position: absolute; inset: 0 92px 0 0; }
 .chart-wrap canvas.overlay { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .chart-gutter-mark { display: none; }
 
@@ -438,7 +438,7 @@ button { cursor: pointer; }
 .status-strip { grid-template-columns: repeat(4, 1fr); }
 .kpi, .status-kpi {
   background: var(--panel);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--r);
   padding: 10px 14px 10px;
 }
@@ -490,19 +490,19 @@ button { cursor: pointer; }
   grid-template-columns: minmax(180px, 1.3fr) 1fr 1.25fr 1fr 150px;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
-  min-height: 58px;
+  padding: 7px 14px;
+  min-height: 46px;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   cursor: pointer;
 }
 .bias-board-row:hover { background: var(--elev); }
 .bias-board-row.neutral { opacity: 1; }
-.bias-id { display: flex; flex-direction: column; justify-content: center; }
-.bias-id strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.035em; }
-.bias-board-row .factor-tile b { font-size: 16px; }
-.bias-id span { display: block; margin-top: 4px; color: var(--ter); font-size: 12px; }
+.bias-id { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.bias-id strong { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.035em; }
+.bias-board-row .factor-tile b { font-size: 15px; }
+.bias-id span { display: block; color: var(--ter); font-size: 12px; }
 .factor-tile {
   display: flex;
   flex-direction: column;
@@ -533,10 +533,10 @@ button { cursor: pointer; }
 }
 .bias-verdict {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 6px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .bias-verdict span { color: var(--sec); font-size: 12px; text-align: right; }
 .bias-verdict strong { color: var(--accent); font-size: 16px; }
@@ -554,21 +554,21 @@ button { cursor: pointer; }
 .instrument {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px 11px;
+  border-radius: 10px;
+  padding: 8px 10px 9px;
   cursor: pointer;
   min-width: 0;
-  min-height: var(--row-h, 108px);
+  min-height: 86px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 7px;
+  gap: 5px;
 }
 .instrument:hover { background: var(--elev); }
 .instrument.live { border-color: var(--accent); }
 .instrument-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; min-width: 0; }
 .instrument-top strong {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.15;
@@ -604,10 +604,12 @@ button { cursor: pointer; }
 .instrument-factors span {
   display: block;
   color: var(--sec);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 650;
   line-height: 1.2;
-  white-space: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .instrument-factors .up { color: var(--bull); }
 .instrument-factors .down { color: var(--bear); }
@@ -839,7 +841,7 @@ button { cursor: pointer; }
 .skel-candles {
   position: absolute;
   left: 18px;
-  right: 196px;
+  right: 112px;
   top: 28px;
   bottom: 42px;
 }
@@ -852,7 +854,7 @@ button { cursor: pointer; }
 .skel-band {
   position: absolute;
   left: 18px;
-  right: 196px;
+  right: 112px;
   height: 18px;
   border-radius: 3px;
   background: #4A4641;
@@ -866,25 +868,25 @@ button { cursor: pointer; }
   top: 0;
   right: 0;
   bottom: 0;
-  width: 176px;
+  width: 92px;
   background: var(--gutter);
   border-left: 1px solid var(--line);
 }
 .skel-gutter-tag {
   position: absolute;
-  right: 12px;
-  width: 58px;
+  right: 8px;
+  width: 52px;
   height: 16px;
   background: var(--card);
   border-radius: 3px;
 }
 .skel-gutter-tag.entrada { top: 52%; background: var(--accent); }
-.skel-gutter-tag.sl { top: 78%; background: #5A3A38; }
+.skel-gutter-tag.sl { top: 58%; right: 62px; width: 24px; background: #5A3A38; }
 .skel-gutter-tag.tp { top: 18%; background: #2F4638; }
 .skel-axis {
   position: absolute;
   top: 18px;
-  right: 184px;
+  right: 100px;
   bottom: 36px;
   width: 28px;
   display: flex;
@@ -894,7 +896,7 @@ button { cursor: pointer; }
 .skel-time {
   position: absolute;
   left: 18px;
-  right: 196px;
+  right: 112px;
   bottom: 12px;
   display: flex;
   justify-content: space-between;

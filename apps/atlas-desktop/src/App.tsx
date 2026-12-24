@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import Chart from "./Chart";
 import Dropdown from "./Dropdown";
 import { IconActivos, IconAvanzado, IconSearch, IconSesgos, IconSetups } from "./icons";
 import { Skeleton, SkeletonGrafico, SkeletonKpis, SkeletonLista, SkeletonSesgos, SkeletonTabla } from "./Skeleton";
-import { contextoSetup, etiquetaClase, etiquetaDir, etiquetaGrupo, factor, fuerza, motivo, nombreCorto, precio, rr } from "./traducir";
+import { contextoSetup, etiquetaClase, etiquetaDir, etiquetaGrupo, factor, factorCorto, fuerza, motivo, nombreCorto, precio, rr } from "./traducir";
 import {
   MARCOS,
   type ChartPayload,
@@ -62,37 +62,6 @@ function Dir({ d }: { d: string }) {
   return <span className={`dir ${key}`}>{etiquetaDir(d)}</span>;
 }
 
-function useSnapRows(enabled: boolean, selector: string, cols: number, rev = 0) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const shell = el?.parentElement;
-    if (!el || !shell || !enabled) return;
-    const snap = () => {
-      el.style.height = "";
-      el.style.maxHeight = "";
-      el.style.removeProperty("--row-h");
-      void el.offsetHeight;
-      const top = el.getBoundingClientRect().top;
-      const limit = top + el.clientHeight;
-      const nodes = [...el.querySelectorAll(selector)] as HTMLElement[];
-      let lastFull = top;
-      for (const node of nodes) {
-        const box = node.getBoundingClientRect();
-        if (box.bottom <= limit + 0.5) lastFull = Math.max(lastFull, box.bottom);
-      }
-      const height = Math.max(120, Math.round(lastFull - top));
-      el.style.height = `${height}px`;
-      el.style.maxHeight = `${height}px`;
-    };
-    snap();
-    const ro = new ResizeObserver(snap);
-    ro.observe(shell);
-    return () => ro.disconnect();
-  }, [enabled, selector, cols, rev]);
-  return ref;
-}
-
 export default function App() {
   const [vista, setVista] = useState<Vista>("setups");
   const [tf, setTf] = useState<Marco>("1D");
@@ -126,35 +95,8 @@ export default function App() {
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [neutrosAbiertos, setNeutrosAbiertos] = useState(true);
   const [detalle, setDetalle] = useState<string | null>(null);
-  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos, ".instrument", 4);
+  const activosScrollRef = useRef<HTMLDivElement>(null);
   const sesgosScrollRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = sesgosScrollRef.current;
-    if (!el || vista !== "sesgos" || DEMO || cargandoSesgos || !sesgos) return;
-    const snap = () => {
-      el.style.height = "";
-      el.style.maxHeight = "";
-      void el.offsetHeight;
-      const top = el.getBoundingClientRect().top;
-      const limit = el.getBoundingClientRect().bottom;
-      const cards = [...el.querySelectorAll(".bias-board-row")] as HTMLElement[];
-      let lastFull = top;
-      for (const card of cards) {
-        const box = card.getBoundingClientRect();
-        if (box.bottom <= limit + 0.5) lastFull = Math.max(lastFull, box.bottom);
-      }
-      if (lastFull > top + 40) {
-        const height = Math.round(lastFull - top);
-        el.style.height = `${height}px`;
-        el.style.maxHeight = `${height}px`;
-      }
-    };
-    snap();
-    const ro = new ResizeObserver(snap);
-    ro.observe(el.parentElement ?? el);
-    return () => ro.disconnect();
-  }, [vista, sesgos, cargandoSesgos, neutrosAbiertos, clase, q]);
 
   const refrescarSalud = useCallback(() => {
     api.health()
@@ -557,15 +499,15 @@ export default function App() {
                                     <div className="instrument-factors">
                                       <div>
                                         <em>COT</em>
-                                        <span className={tonoFactor(frase(factor(s?.cot)))}>{frase(factor(s?.cot)) || "Sin dato"}</span>
+                                        <span className={tonoFactor(frase(factorCorto(s?.cot)))}>{frase(factorCorto(s?.cot)) || "Sin dato"}</span>
                                       </div>
                                       <div>
                                         <em>Estacionalidad</em>
-                                        <span className={tonoFactor(frase(factor(s?.estacionalidad)))}>{frase(factor(s?.estacionalidad)) || "Sin dato"}</span>
+                                        <span className={tonoFactor(frase(factorCorto(s?.estacionalidad)))}>{frase(factorCorto(s?.estacionalidad)) || "Sin dato"}</span>
                                       </div>
                                       <div>
                                         <em>Valoración</em>
-                                        <span className={tonoFactor(frase(factor(s?.valoracion)))}>{frase(factor(s?.valoracion)) || "Sin dato"}</span>
+                                        <span className={tonoFactor(frase(factorCorto(s?.valoracion)))}>{frase(factorCorto(s?.valoracion)) || "Sin dato"}</span>
                                       </div>
                                     </div>
                                   </article>
