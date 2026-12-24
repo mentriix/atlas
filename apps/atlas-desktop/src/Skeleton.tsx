@@ -15,16 +15,17 @@ export function Skeleton({ className = "", w, h = 14, r = 8 }: Props) {
   );
 }
 
-export function SkeletonLista({ n = 3 }: { n?: number }) {
+export function SkeletonLista({ n = 4 }: { n?: number }) {
   return (
     <div className="skel-list" data-testid="skeleton-setups">
       {Array.from({ length: n }).map((_, i) => (
         <div className="setup-card skel-card" key={i}>
           <div className="skel-line">
-            <Skeleton className="skel-head" w={148} h={18} />
+            <Skeleton className="skel-head" w={120} h={18} />
+            <Skeleton w={72} h={22} r={999} />
+            <Skeleton w={64} h={22} r={999} />
             <Skeleton w={42} h={22} r={999} />
           </div>
-          <Skeleton w="46%" h={14} />
           <div className="skel-metrics">
             <Skeleton h={48} r={10} />
             <Skeleton h={48} r={10} />

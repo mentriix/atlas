@@ -25,7 +25,7 @@ function etiqueta(
   const w = ctx.measureText(texto).width + padX * 2;
   const h = 16;
   const top = y - h / 2;
-  ctx.fillStyle = "#121212";
+  ctx.fillStyle = "#222222";
   ctx.strokeStyle = color;
   ctx.lineWidth = 1;
   roundRect(ctx, x, top, w, h, 6);
@@ -126,28 +126,20 @@ function pintarZonas(
     { y: Number(yE), texto: "Entrada", color: "#F5F5F5" },
     { y: Number(yS), texto: "SL", color: "#EF4444" },
     { y: Number(yT), texto: "TP", color: "#22C55E" },
-  ].sort((a, b) => a.y - b.y);
+  ];
 
-  const minSep = 26;
-  for (let i = 1; i < marcas.length; i++) {
-    if (marcas[i].y - marcas[i - 1].y < minSep) {
-      marcas[i].y = marcas[i - 1].y + minSep;
-    }
-  }
-  const last = velas[velas.length - 1];
-  const yLast = last ? series.priceToCoordinate(last.close) : null;
-  const tp = marcas.find((m) => m.texto === "TP");
+  ctx.font = "13px Inter Tight, Inter, sans-serif";
   const pillH = 16;
-  const gapPx = 3;
-  if (tp && yLast != null) {
-    const minDist = pillH / 2 + gapPx;
-    if (Math.abs(tp.y - Number(yLast)) < minDist) {
-      tp.y = Number(yLast) + (tp.y >= Number(yLast) ? minDist : -minDist);
-    }
-  }
+  const minSep = pillH + 6;
+  const entrada = marcas.find((m) => m.texto === "Entrada")!;
+  const sl = marcas.find((m) => m.texto === "SL")!;
+  const slALaIzquierda = Math.abs(sl.y - entrada.y) < minSep;
   for (const m of marcas) {
     const yy = Math.max(12, Math.min(h - 12, m.y));
-    etiqueta(ctx, m.texto, 10, yy, m.color);
+    const ancho = ctx.measureText(m.texto).width + 12;
+    const derecha = Math.max(10, xFin - ancho - 8);
+    const x = m.texto === "SL" && slALaIzquierda ? 10 : derecha;
+    etiqueta(ctx, m.texto, x, yy, m.color);
   }
 }
 
@@ -161,17 +153,17 @@ export default function Chart({ data }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#121212" },
-        textColor: "#D6D6D6",
+        background: { type: ColorType.Solid, color: "#222222" },
+        textColor: "#E4E4E4",
         fontFamily: "Inter Tight, Inter, sans-serif",
       },
       grid: {
-        vertLines: { color: "rgba(255,255,255,0.018)" },
-        horzLines: { color: "rgba(255,255,255,0.018)" },
+        vertLines: { color: "#3A3A3A" },
+        horzLines: { color: "#3A3A3A" },
       },
       crosshair: { mode: CrosshairMode.Normal },
-      rightPriceScale: { borderColor: "#3A3A3A" },
-      timeScale: { borderColor: "#3A3A3A", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#4A4A4A" },
+      timeScale: { borderColor: "#4A4A4A", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({

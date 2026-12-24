@@ -62,7 +62,12 @@ function useSnapRows(enabled: boolean) {
       }, 0);
       const room = shell.clientHeight - pad - siblings;
       const rows = Math.max(1, Math.floor((room - header) / row));
-      const target = Math.round(header + rows * row);
+      const fill = shell.classList.contains("activos-table");
+      const target = fill ? Math.round(room) : Math.round(header + rows * row);
+      if (fill) {
+        const rowH = Math.max(row, (room - header) / rows);
+        el.style.setProperty("--row-h", `${rowH}px`);
+      }
       el.style.height = `${target}px`;
       el.style.maxHeight = `${target}px`;
     };
@@ -258,11 +263,11 @@ export default function App() {
                   >
                     <div className="setup-card-top">
                       <div className="setup-id">{nombreCorto(s.activo, s.nombre)}</div>
+                      <div className="setup-meta">
+                        <ClasePill clase={s.clase} />
+                        <Dir d={s.direccion} />
+                      </div>
                       <span className={`badge ${s.tier === "A+" ? "ap" : s.tier === "A" ? "a" : "b"}`}>{s.tier}</span>
-                    </div>
-                    <div className="setup-meta">
-                      <ClasePill clase={s.clase} />
-                      <Dir d={s.direccion} />
                     </div>
                     <div className="metrics mono">
                       <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
@@ -488,7 +493,7 @@ export default function App() {
                   <section className="island adv-card">
                     <h2>Reglas</h2>
                     <div className="rule-grid">
-                      <div><b>Paso 1</b><span>COT, estación y valor</span></div>
+                      <div><b>Paso 1</b><span>COT, estacionalidad y valoración</span></div>
                       <div><b>Paso 2</b><span>Zonas de oferta y demanda</span></div>
                       <div><b>Frescura</b><span>Sin toques primero</span></div>
                       <div><b>Margen</b><span>Mínimo 1:3</span></div>
@@ -507,15 +512,12 @@ export default function App() {
                   </section>
                   <section className="island adv-card">
                     <h2>Mercados</h2>
-                    <div className="market-stack">
-                      <div className="market-pills">
-                        <ClasePill clase="FUT" />
-                        <ClasePill clase="HL" />
-                        <ClasePill clase="CRZ" />
-                        <ClasePill clase="CFD" />
-                        <ClasePill clase="S/COT" />
-                      </div>
-                      <p className="adv-note">Sin órdenes ni bróker. Si falta intradía, ATLAS lo declara.</p>
+                    <div className="market-grid">
+                      <div><b>Futuros</b><span>Catálogo con COT</span></div>
+                      <div><b>Hyperliquid</b><span>Perpetuos</span></div>
+                      <div><b>Cruces</b><span>Pares de divisas</span></div>
+                      <div><b>CFD</b><span>Ejecución en CFD</span></div>
+                      <div className="market-span"><b>Sin COT</b><span>Sin informe COT</span></div>
                     </div>
                   </section>
                 </div>
