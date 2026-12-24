@@ -56,7 +56,7 @@
   }
 
   .setups-grid {
-    grid-template-columns: 368px minmax(0, 1fr);
+    grid-template-columns: 356px minmax(0, 1fr);
   }
 
   .error-toast {

@@ -94,16 +94,29 @@ export function razonSesgo(f: {
   return partes.length ? partes.join(", ") : motivo(f.motivo_neutral);
 }
 
+const FUERZAS: Record<string, string> = {
+  fuerte: "Fuerte",
+  moderado: "Moderado",
+  moderada: "Moderado",
+  debil: "Débil",
+  débil: "Débil",
+};
+
 export function fuerza(txt: string | null | undefined): string {
   if (!txt) return "";
-  return txt;
+  const clave = txt.trim().toLowerCase();
+  return FUERZAS[clave] ?? (txt.charAt(0).toUpperCase() + txt.slice(1));
+}
+
+export function decimalEs(n: number, dec: number): string {
+  return n.toFixed(dec).replace(".", ",");
 }
 
 export function precio(n: number | null | undefined): string {
   if (n == null || Number.isNaN(n)) return "Sin dato";
   const abs = Math.abs(n);
   const dec = abs >= 1000 ? 2 : abs >= 100 ? 2 : abs >= 1 ? 4 : 5;
-  return n.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return decimalEs(n, dec);
 }
 
 export function etiquetaDir(d: string): string {
@@ -112,13 +125,29 @@ export function etiquetaDir(d: string): string {
   return "Neutral";
 }
 
+const NOMBRES: Record<string, string> = {
+  HO: "Gasóleo ULSD",
+  GF: "Ganado de engorde",
+  AAPL: "Apple",
+  BTC: "Bitcoin CME",
+  ETH: "Ether CME",
+  LE: "Ganado vivo",
+  HE: "Cerdo magro",
+  RB: "Gasolina RBOB",
+  NG: "Gas natural",
+};
+
 export function nombreCorto(simbolo: string, nombre?: string | null): string {
+  if (NOMBRES[simbolo]) return NOMBRES[simbolo];
   if (simbolo === "xyz:GOLD") return "Oro perpetuo";
   if (simbolo.startsWith("xyz:")) {
     const base = (nombre || "").split("(")[0].replace(/perpetuo.*/i, "").trim();
     return base ? `${base} perpetuo` : "Perpetuo";
   }
-  const limpio = (nombre || "").replace(/\s*\((CFD|CME|[A-Z]{3})\)\s*/gi, "").trim();
+  const bruto = (nombre || "").trim();
+  if (/heating oil/i.test(bruto)) return "Gasóleo ULSD";
+  if (/feeder cattle/i.test(bruto)) return "Ganado de engorde";
+  const limpio = bruto.replace(/\s*\((CFD|CME|[A-Z]{3})\)\s*/gi, "").trim();
   return limpio || simbolo;
 }
 
@@ -149,7 +178,7 @@ export function etiquetaGrupo(g: string): string {
 
 export function rr(n: number | null | undefined): string {
   if (n == null || Number.isNaN(n)) return "Sin dato";
-  return `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}R`;
+  return `${decimalEs(n, 2)}R`;
 }
 
 export function etiquetaPatron(patron?: string | null): string {
@@ -174,7 +203,7 @@ export function contextoSetup(s: {
   const dist = s.en_zona
     ? "en zona"
     : s.distancia_pct != null
-      ? `a ${s.distancia_pct.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% de entrada`
+      ? `a ${decimalEs(s.distancia_pct, 1)}% de entrada`
       : "distancia no disponible";
   return [zona, frescura, dist].filter(Boolean).join(" ");
 }

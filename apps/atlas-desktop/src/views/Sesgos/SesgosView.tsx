@@ -61,6 +61,9 @@ export default function SesgosView({ sesgos, clase, query, loading, demo, onClas
           </div>
         </div>
         <div className="summary-filters">
+          <span className="count-total">
+            {sesgos ? `${sesgos.alcistas + sesgos.bajistas + sesgos.neutrales} sesgos` : ""}
+          </span>
           <Dropdown label="Mercados" value={clase} options={MERCADOS} onChange={onClase} testid="dd-mercado-sesgos" />
           <SearchField value={query} onChange={onQuery} compact />
         </div>

@@ -44,7 +44,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  padding: 0 12px;
+  margin: 0 8px;
+  padding: 0 12px 0 14px;
   gap: 8px;
 }
 
@@ -164,6 +165,7 @@
   color: var(--text-3);
   font-size: 12px;
   line-height: 16px;
+  border-top: 1px solid var(--line);
 }
 
 .list-foot .num {
@@ -394,11 +396,11 @@
 }
 
 .sesgos-grid {
-  grid-template-columns: minmax(180px, 1.4fr) 1fr 1.2fr 1.1fr minmax(180px, 1fr);
+  grid-template-columns: minmax(220px, 1.35fr) minmax(120px, 1fr) minmax(140px, 1.15fr) minmax(140px, 1.15fr) minmax(200px, 1.2fr);
 }
 
 .activos-grid {
-  grid-template-columns: minmax(180px, 1.4fr) 0.8fr 1fr 1.2fr 1.1fr minmax(180px, 1fr);
+  grid-template-columns: minmax(220px, 1.3fr) minmax(90px, 0.8fr) minmax(120px, 1fr) minmax(140px, 1.15fr) minmax(140px, 1.15fr) minmax(200px, 1.15fr);
 }
 
 .asset-cell {
@@ -489,11 +491,18 @@
   padding: 0 16px;
 }
 
+.adv-page {
+  flex: 1;
+  min-height: 0;
+}
+
 .adv-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 .adv-panel {
@@ -501,6 +510,23 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  height: 100%;
+}
+
+.adv-grid .adv-panel {
+  justify-content: space-between;
+}
+
+.adv-method-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  flex: none;
+}
+
+.adv-method-row .adv-panel {
+  height: auto;
 }
 
 .adv-panel h2 {
@@ -562,7 +588,8 @@
   border-top: 1px solid var(--line);
 }
 
-.method-block p {
+.method-block p,
+.method-copy {
   margin: 0;
   font-size: 12px;
   line-height: 16px;
@@ -583,17 +610,16 @@
 
 .skel-row {
   height: 64px;
-  padding: 10px 12px;
+  padding: 10px 12px 10px 14px;
   background: var(--raised);
   border-radius: var(--r-row);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
 }
 
-.skel-row-top,
-.skel-row-prices {
+.skel-row-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -603,10 +629,23 @@
 .skel-row-prices {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.skel-row-prices .skel {
-  justify-self: end;
+.skel-row-prices span {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.skel-tf {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.skel-tf .skel {
+  width: 36px;
+  height: 26px;
 }
 
 .skel-chart {
@@ -670,7 +709,7 @@
   position: absolute;
   top: 16px;
   right: 8px;
-  bottom: 28px;
+  bottom: 36px;
   width: 36px;
   display: flex;
   flex-direction: column;
@@ -681,8 +720,9 @@
 .skel-time {
   position: absolute;
   left: 12px;
-  right: 48px;
+  right: 52px;
   bottom: 8px;
+  height: 11px;
   display: flex;
   justify-content: space-between;
 }

@@ -32,7 +32,7 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
   });
 
   return (
-    <div className="page">
+    <div className="page adv-page">
       <div className="island adv-status">
         <div className="adv-cell">
           <span className="label">API</span>
@@ -76,12 +76,12 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
         </section>
         <section className="island adv-panel">
           <h2>Para operar</h2>
-          <div className="plain-row"><span>Sesgo alineado</span></div>
-          <div className="plain-row"><span>Zona fresca</span></div>
-          <div className="plain-row"><span>Calidad A o A+</span></div>
-          <div className="plain-row"><span>Margen 1:3</span></div>
-          <div className="plain-row"><span>Llegada 1:2</span></div>
-          <div className="plain-row"><span>Sin órdenes</span></div>
+          <div className="plain-row"><span>Sesgo</span><b>Alineado</b></div>
+          <div className="plain-row"><span>Zona</span><b>Fresca</b></div>
+          <div className="plain-row"><span>Calidad</span><b>A / A+</b></div>
+          <div className="plain-row"><span>Margen mín.</span><b className="num">1:3</b></div>
+          <div className="plain-row"><span>Llegada mín.</span><b className="num">1:2</b></div>
+          <div className="plain-row"><span>Ejecución</span><b>Sin órdenes</b></div>
         </section>
         <section className="island adv-panel">
           <h2>Histórico</h2>
@@ -89,12 +89,6 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
           <div className="plain-row"><span>4H 1H</span><b>730 días</b></div>
           <div className="plain-row"><span>30m 10m 5m</span><b>60 días</b></div>
           <div className="plain-row"><span>Intradía</span><b>1H 30m 5m</b></div>
-          <div className="method-block">
-            <div className="plain-row"><span>Paso 1: Sesgo</span></div>
-            <p>COT, estacionalidad y valoración definen si el activo se puede operar.</p>
-            <div className="plain-row"><span>Paso 2: Zonas</span></div>
-            <p>Solo zonas frescas de demanda u oferta con margen y llegada suficientes.</p>
-          </div>
         </section>
         <section className="island adv-panel">
           <h2>Universo por grupo</h2>
@@ -106,6 +100,22 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
               </div>
             ))}
           </div>
+        </section>
+      </div>
+      <div className="adv-method-row">
+        <section className="island adv-panel">
+          <h2>Paso 1: Sesgo</h2>
+          <p className="method-copy">COT, estacionalidad y valoración definen si el activo se puede operar.</p>
+          <div className="plain-row"><span>COT</span><b>Extremo válido</b></div>
+          <div className="plain-row"><span>Estacionalidad</span><b>No decide sola</b></div>
+          <div className="plain-row"><span>Valoración</span><b>Confirma o avisa</b></div>
+        </section>
+        <section className="island adv-panel">
+          <h2>Paso 2: Zonas</h2>
+          <p className="method-copy">Solo zonas frescas de demanda u oferta con margen y llegada suficientes.</p>
+          <div className="plain-row"><span>Frescura</span><b>Sin toques</b></div>
+          <div className="plain-row"><span>Margen</span><b className="num">1:3</b></div>
+          <div className="plain-row"><span>Llegada</span><b className="num">1:2</b></div>
         </section>
       </div>
     </div>

@@ -56,6 +56,10 @@
 }
 
 .nav-tab.is-active:hover {
+  background: var(--accent);
+}
+
+.nav-tab.is-active:active {
   background: var(--accent-alt);
 }
 

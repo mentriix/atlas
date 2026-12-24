@@ -28,11 +28,11 @@ export function SkeletonLista({ n = 8 }: { n?: number }) {
               <Skeleton w={22} h={12} />
             </div>
           </div>
-          <div className="skel-row-prices">
-            <Skeleton w={64} h={13} />
-            <Skeleton w={64} h={13} />
-            <Skeleton w={64} h={13} />
-            <Skeleton w={40} h={13} />
+          <div className="setup-prices skel-row-prices">
+            <span><Skeleton w={64} h={13} /></span>
+            <span><Skeleton w={64} h={13} /></span>
+            <span><Skeleton w={64} h={13} /></span>
+            <span><Skeleton w={40} h={13} /></span>
           </div>
         </div>
       ))}
@@ -66,7 +66,11 @@ export function SkeletonGrafico() {
         ))}
       </div>
       <div className="chart-toolbar">
-        <Skeleton w={320} h={26} />
+        <div className="skel-tf">
+          {Array.from({ length: 9 }).map((_, i) => (
+            <Skeleton key={i} w={36} h={26} />
+          ))}
+        </div>
         <div className="chart-filters">
           <Skeleton w={108} h={30} />
           <Skeleton w={92} h={30} />
@@ -95,7 +99,7 @@ export function SkeletonGrafico() {
           ))}
         </div>
         <span className="skel-axis">
-          {Array.from({ length: 6 }).map((_, i) => (
+          {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} w={28} h={11} />
           ))}
         </span>

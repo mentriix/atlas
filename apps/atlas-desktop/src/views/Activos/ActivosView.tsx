@@ -76,7 +76,7 @@ export default function ActivosView({
           />
           <SearchField value={query} onChange={onQuery} compact />
         </div>
-        <span className="count-total">{filas.length}</span>
+        <span className="count-total">{filas.length} activos</span>
       </div>
       <section className="island table-island">
         <div className="table-scroll" ref={scrollRef}>
