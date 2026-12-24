@@ -26,8 +26,6 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-const GUTTER = 92;
-
 function etiqueta(
   ctx: CanvasRenderingContext2D,
   texto: string,
@@ -43,14 +41,21 @@ function etiqueta(
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#4A3532" : entrada ? "#413D39" : tp ? "#314038" : "#413D39";
+  const precio = texto !== "SL" && texto !== "Entrada" && texto !== "TP";
+  ctx.fillStyle = sl ? "#4A3532" : entrada ? "#413D39" : tp ? "#314038" : "#3A3632";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#5C574F";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#7A746A";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
+  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : precio ? "#F4F0E8" : color;
   ctx.fillText(texto, x + padX, y + 3.5);
   return w;
+}
+
+function formatoPrecio(n: number) {
+  const abs = Math.abs(n);
+  const dec = abs >= 1000 ? 2 : abs >= 100 ? 2 : abs >= 1 ? 4 : 5;
+  return n.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 
 function mismaZonaSetup(z: Zona, setup: ChartPayload["setup"]) {
@@ -134,9 +139,6 @@ function pintarZonas(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "#252321";
-  ctx.fillRect(plotW, 0, w - plotW, h);
-
   const velas = data.velas;
   const t1 = velas[velas.length - 1]?.time;
   if (t1 == null) return;
@@ -183,12 +185,17 @@ function pintarZonas(
       ? "700 10px IBM Plex Sans, sans-serif"
       : "600 10px IBM Plex Sans, sans-serif";
     const tw = ctx.measureText(nombre).width + 12;
-    const th = 16;
-    const ly = height >= th + 6 ? top + 4 : Math.max(4, top - th - 3);
-    const choca = ocupadas.some((caja) => ly < caja.y + caja.h + 8 && ly + th + 8 > caja.y);
-    if (!setupZona && choca) continue;
-    let lx = setupZona ? left + 6 : Math.max(left + 6, xFin - tw - 8);
-    if (!setupZona && ocupadas.some((caja) => cajasSolapan({ x: lx, y: ly, w: tw, h: th }, caja))) continue;
+    const th = 15;
+    const lx = left + 8;
+    let ly = Math.max(4, Math.min(top + (height - th) / 2, plotBottom - th));
+    const choca = () => ocupadas.some((caja) => cajasSolapan({ x: lx, y: ly, w: tw, h: th }, caja));
+    if (choca()) {
+      const abajo = Math.min(plotBottom - th, top + height + 2);
+      const arriba = Math.max(4, top - th - 2);
+      if (!ocupadas.some((caja) => cajasSolapan({ x: lx, y: abajo, w: tw, h: th }, caja)) && abajo >= top - 2) ly = abajo;
+      else if (!ocupadas.some((caja) => cajasSolapan({ x: lx, y: arriba, w: tw, h: th }, caja))) ly = arriba;
+      else continue;
+    }
     if (ly + th > plotBottom) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
     ctx.fillStyle = "#413D39";
@@ -197,44 +204,49 @@ function pintarZonas(
     ctx.lineWidth = 1;
     ctx.strokeRect(lx + 0.5, ly + 0.5, tw - 1, th - 1);
     ctx.fillStyle = demanda ? "#C8F5DC" : "#FFD2CC";
-    ctx.fillText(nombre, lx + 6, ly + 12);
+    ctx.fillText(nombre, lx + 6, ly + 11);
   }
 
+  const last = velas[velas.length - 1];
+  const yC = last ? series.priceToCoordinate(last.close) : null;
   const setup = data.setup;
+  const marcas: Array<{ y: number; texto: string; color: string }> = [];
   if (setup) {
     const yE = series.priceToCoordinate(setup.entrada);
     const yS = series.priceToCoordinate(setup.stop);
     const yT = series.priceToCoordinate(setup.objetivo);
-    if (yE != null && yS != null && yT != null) {
-      const marcas = [
-        { y: Number(yE), texto: "Entrada", color: "#FF9A1A" },
-        { y: Number(yS), texto: "SL", color: "#FF6F61" },
-        { y: Number(yT), texto: "TP", color: "#3DDC84" },
-      ];
-      ctx.font = "650 10px IBM Plex Sans, sans-serif";
-      const colocadas: Array<{ y: number; texto: string; color: string; x: number; w: number }> = [];
-      for (const m of marcas) {
-        const wLabel = ctx.measureText(m.texto).width + 10;
-        let x = plotW + 6;
-        for (const prev of colocadas) {
-          if (Math.abs(prev.y - m.y) < 22 && x < prev.x + prev.w + 4) {
-            x = prev.x + prev.w + 4;
-          }
+    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: "#FF9A1A" });
+    if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: "#FF6F61" });
+    if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: "#3DDC84" });
+  }
+  if (yC != null && last) {
+    marcas.push({ y: Number(yC), texto: formatoPrecio(last.close), color: "#D4CEC4" });
+  }
+  if (marcas.length) {
+    ctx.font = "650 10px IBM Plex Sans, sans-serif";
+    const axisLeft = plotW - escala;
+    const colocadas: Array<{ y: number; texto: string; color: string; x: number; w: number }> = [];
+    for (const m of marcas) {
+      const wLabel = ctx.measureText(m.texto).width + 10;
+      let x = axisLeft - wLabel - 6;
+      for (const prev of colocadas) {
+        if (Math.abs(prev.y - m.y) < 18 && x + wLabel + 4 > prev.x) {
+          x = prev.x - wLabel - 4;
         }
-        if (x + wLabel > w - 4) x = Math.max(plotW + 6, w - wLabel - 4);
-        colocadas.push({ ...m, x, w: wLabel });
       }
-      for (const m of colocadas) {
-        ctx.strokeStyle = m.color;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.moveTo(0, m.y);
-        ctx.lineTo(m.x, m.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        etiqueta(ctx, m.texto, m.x, m.y, m.color);
-      }
+      if (x < 8) x = 8;
+      colocadas.push({ ...m, x, w: wLabel });
+    }
+    for (const m of colocadas) {
+      ctx.strokeStyle = m.color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, m.y);
+      ctx.lineTo(axisLeft, m.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      etiqueta(ctx, m.texto, m.x, m.y, m.color);
     }
   }
 }
@@ -353,7 +365,6 @@ export default function Chart({ data, marco }: Props) {
     <div className="chart-wrap" data-testid="chart" ref={wrap}>
       <div ref={host} className="chart-host" />
       <canvas ref={overlay} className="overlay" data-testid="chart-overlay" />
-      <span className="chart-gutter-mark" aria-hidden style={{ width: GUTTER }} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import Chart from "./Chart";
 import Dropdown from "./Dropdown";
@@ -62,6 +62,38 @@ function Dir({ d }: { d: string }) {
   return <span className={`dir ${key}`}>{etiquetaDir(d)}</span>;
 }
 
+function useSnapRows(enabled: boolean, selector: string) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const shell = el?.parentElement;
+    if (!el || !shell || !enabled) return;
+    const snap = () => {
+      el.style.height = "";
+      el.style.maxHeight = "";
+      void el.offsetHeight;
+      const top = el.getBoundingClientRect().top;
+      const limit = top + el.clientHeight;
+      const nodes = [...el.querySelectorAll(selector)] as HTMLElement[];
+      let lastFull = top;
+      for (const node of nodes) {
+        const box = node.getBoundingClientRect();
+        if (box.bottom <= limit + 0.5) lastFull = Math.max(lastFull, box.bottom);
+      }
+      if (lastFull > top + 40) {
+        const height = Math.round(lastFull - top);
+        el.style.height = `${height}px`;
+        el.style.maxHeight = `${height}px`;
+      }
+    };
+    snap();
+    const ro = new ResizeObserver(snap);
+    ro.observe(shell);
+    return () => ro.disconnect();
+  }, [enabled, selector]);
+  return ref;
+}
+
 export default function App() {
   const [vista, setVista] = useState<Vista>("setups");
   const [tf, setTf] = useState<Marco>("1D");
@@ -95,8 +127,8 @@ export default function App() {
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [neutrosAbiertos, setNeutrosAbiertos] = useState(true);
   const [detalle, setDetalle] = useState<string | null>(null);
-  const activosScrollRef = useRef<HTMLDivElement>(null);
-  const sesgosScrollRef = useRef<HTMLDivElement>(null);
+  const activosScrollRef = useSnapRows(vista === "activos" && !DEMO && !cargandoActivos && !cargandoSesgos, ".list-row");
+  const sesgosScrollRef = useSnapRows(vista === "sesgos" && !DEMO && !cargandoSesgos && Boolean(sesgos), ".list-row");
 
   const refrescarSalud = useCallback(() => {
     api.health()
@@ -225,10 +257,10 @@ export default function App() {
           <div className="status-pill">
             <div className="status-copy">
               <b>
-                {salud.ok && salud.datos
+                {salud.ok && salud.alDia
                   ? "Datos al día"
                   : salud.ok
-                    ? "Faltan datos"
+                    ? "Hay datos pendientes"
                     : (salud.motivo ?? "API no disponible")}
               </b>
               {salud.cot ? <span className="status-date">COT {salud.cot}</span> : null}
@@ -295,51 +327,52 @@ export default function App() {
             <section className="island chart-island">
               {DEMO ? <SkeletonGrafico /> : (
                 <>
-                  <div className="chart-bar">
+                  <div className="chart-head">
                     <div className="chart-title">
                       <strong>{nombreCorto(setupSel?.activo ?? chart?.activo ?? "", setupSel?.nombre ?? chart?.nombre)}</strong>
                       {setupSel && <span className={`badge ${setupSel.tier === "A+" ? "ap" : setupSel.tier === "A" ? "a" : "b"}`}>{setupSel.tier}</span>}
                       {setupSel && <Dir d={setupSel.direccion} />}
                     </div>
-                    {setupSel && <div className="chart-kicker">{etiquetaClase(setupSel.clase)}</div>}
+                    {chart?.paso1 && (
+                      <div className="chart-factors">
+                        <span>COT <b className={tonoFactor(frase(factor(chart.paso1.cot)))}>{frase(factor(chart.paso1.cot))}</b></span>
+                        <span>Estacionalidad <b className={tonoFactor(frase(factor(chart.paso1.estacionalidad)))}>{frase(factor(chart.paso1.estacionalidad))}</b></span>
+                        <span>Valoración <b className={tonoFactor(frase(factor(chart.paso1.valoracion)))}>{frase(factor(chart.paso1.valoracion))}</b></span>
+                      </div>
+                    )}
                   </div>
-                  {chart?.paso1 && (
-                    <div className="paso1-grid">
-                      <Factor nombre="COT" valor={factor(chart.paso1.cot)} />
-                      <Factor nombre="Estacionalidad" valor={factor(chart.paso1.estacionalidad)} />
-                      <Factor nombre="Valoración" valor={factor(chart.paso1.valoracion)} />
+                  <div className="chart-plan">
+                    {setupSel && (
+                      <div className="levels">
+                        <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
+                        <div className="level-pill sl"><span>SL</span><b className="mono">{precio(setupSel.stop)}</b></div>
+                        <div className="level-pill tp"><span>TP</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
+                        <div className="level-pill rr"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
+                      </div>
+                    )}
+                    <div className="chart-filters">
+                      <Dropdown
+                        label=""
+                        value={tf}
+                        options={MARCOS.map((m) => ({ id: m, label: m }))}
+                        onChange={(id) => setTf(id as Marco)}
+                        testid="dd-tf"
+                      />
+                      <Dropdown
+                        label="Mercados"
+                        value={clase}
+                        options={MERCADOS}
+                        onChange={setClase}
+                        testid="dd-mercado"
+                      />
+                      <Dropdown
+                        label="Sesgo"
+                        value={dir}
+                        options={SESGOS_FILTRO}
+                        onChange={setDir}
+                        testid="dd-sesgo"
+                      />
                     </div>
-                  )}
-                  {setupSel && (
-                    <div className="levels">
-                      <div className="level-pill"><span>Entrada</span><b className="mono">{precio(setupSel.entrada)}</b></div>
-                      <div className="level-pill sl"><span>SL</span><b className="mono">{precio(setupSel.stop)}</b></div>
-                      <div className="level-pill tp"><span>TP</span><b className="mono">{precio(setupSel.objetivo)}</b></div>
-                      <div className="level-pill rr"><span>R:R</span><b className="mono">{rr(setupSel.rr)}</b></div>
-                    </div>
-                  )}
-                  <div className="chart-filters">
-                    <Dropdown
-                      label=""
-                      value={tf}
-                      options={MARCOS.map((m) => ({ id: m, label: m }))}
-                      onChange={(id) => setTf(id as Marco)}
-                      testid="dd-tf"
-                    />
-                    <Dropdown
-                      label="Mercados"
-                      value={clase}
-                      options={MERCADOS}
-                      onChange={setClase}
-                      testid="dd-mercado"
-                    />
-                    <Dropdown
-                      label="Sesgo"
-                      value={dir}
-                      options={SESGOS_FILTRO}
-                      onChange={setDir}
-                      testid="dd-sesgo"
-                    />
                   </div>
                   {chart && !chart.disponibilidad.disponible && (
                     <div className="empty warn">
@@ -381,7 +414,7 @@ export default function App() {
                 <>
                   <div className="sesgos-scroll" ref={sesgosScrollRef}>
                     <div className="bias-board">
-                      <div className="bias-board-head" aria-hidden>
+                      <div className="bias-board-head list-head-row" aria-hidden>
                         <span>Activo</span>
                         <span>COT</span>
                         <span>Estacionalidad</span>
@@ -391,7 +424,7 @@ export default function App() {
                       {sesgos.activos.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}`}
-                          className="bias-board-row"
+                          className="bias-board-row list-row"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
@@ -411,7 +444,7 @@ export default function App() {
                       {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}-n`}
-                          className="bias-board-row neutral"
+                          className="bias-board-row list-row neutral"
                           onClick={() => abrir(f.activo)}
                         >
                           <div className="bias-id">
@@ -463,58 +496,44 @@ export default function App() {
             </div>
             <div className="island table-shell activos-table">
               <div className="table-wrap" ref={activosScrollRef}>
-                {DEMO || cargandoActivos ? <SkeletonTabla rows={20} /> : (
-                  <div className="instrument-board">
-                    {(["FUT", "HL", "CRZ", "CFD", "S/COT"] as Clase[])
-                      .filter((c) => clase === "Todos" || clase === c)
-                      .map((c) => {
-                        const filas = universo.filter((u) => u.clase === c
-                          && (grupo === "Todos" || u.grupo === grupo)
-                          && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())));
-                        if (!filas.length) return null;
+                {DEMO || cargandoActivos || cargandoSesgos ? <SkeletonTabla rows={16} /> : (
+                  <div className="bias-board activos-board">
+                    <div className="bias-board-head activos-head list-head-row" aria-hidden>
+                      <span>Activo</span>
+                      <span>Grupo</span>
+                      <span>COT</span>
+                      <span>Estacionalidad</span>
+                      <span>Valoración</span>
+                      <span>Sesgo</span>
+                    </div>
+                    {universo
+                      .filter((u) => (clase === "Todos" || u.clase === clase)
+                        && (grupo === "Todos" || u.grupo === grupo)
+                        && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())))
+                      .map((u) => {
+                        const s = sesgoPorActivo.get(u.simbolo);
+                        const operable = s?.sesgo === "ALCISTA" || s?.sesgo === "BAJISTA";
                         return (
-                          <section className="instrument-section" key={c}>
-                            <h2>{etiquetaClase(c)}</h2>
-                            <div className="instrument-grid">
-                              {filas.map((u) => {
-                                const s = sesgoPorActivo.get(u.simbolo);
-                                const operable = s?.sesgo === "ALCISTA" || s?.sesgo === "BAJISTA";
-                                return (
-                                  <article
-                                    key={`${u.clase}-${u.simbolo}`}
-                                    className={`instrument ${operable ? "live" : ""}`}
-                                    onClick={() => abrir(u.simbolo)}
-                                  >
-                                    <div className="instrument-top">
-                                      <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
-                                      <Dir d={s?.sesgo ?? "NEUTRAL"} />
-                                    </div>
-                                    <div className="instrument-meta">
-                                      <span>{etiquetaGrupo(u.grupo)}</span>
-                                      {s?.fuerza ? <span>{fuerza(s.fuerza)}</span> : <span>Sin fuerza</span>}
-                                      {operable ? (
-                                        <b className="instrument-score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
-                                      ) : <b>Sin sesgo</b>}
-                                    </div>
-                                    <div className="instrument-factors">
-                                      <div>
-                                        <em>COT</em>
-                                        <span className={tonoFactor(frase(factorCorto(s?.cot)))}>{frase(factorCorto(s?.cot)) || "Sin dato"}</span>
-                                      </div>
-                                      <div>
-                                        <em>Estacionalidad</em>
-                                        <span className={tonoFactor(frase(factorCorto(s?.estacionalidad)))}>{frase(factorCorto(s?.estacionalidad)) || "Sin dato"}</span>
-                                      </div>
-                                      <div>
-                                        <em>Valoración</em>
-                                        <span className={tonoFactor(frase(factorCorto(s?.valoracion)))}>{frase(factorCorto(s?.valoracion)) || "Sin dato"}</span>
-                                      </div>
-                                    </div>
-                                  </article>
-                                );
-                              })}
+                          <article
+                            key={`${u.clase}-${u.simbolo}`}
+                            className="bias-board-row activos-row list-row"
+                            onClick={() => abrir(u.simbolo)}
+                          >
+                            <div className="bias-id">
+                              <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
+                              <span>{etiquetaClase(u.clase)}</span>
                             </div>
-                          </section>
+                            <span className="activo-grupo">{etiquetaGrupo(u.grupo)}</span>
+                            <Factor nombre="COT" valor={factorCorto(s?.cot)} soloValor />
+                            <Factor nombre="Estacionalidad" valor={factorCorto(s?.estacionalidad)} soloValor />
+                            <Factor nombre="Valoración" valor={factorCorto(s?.valoracion)} soloValor />
+                            <div className="bias-verdict">
+                              {operable ? (
+                                <strong className="bias-score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</strong>
+                              ) : <span>Sin sesgo</span>}
+                              <Dir d={s?.sesgo ?? "NEUTRAL"} />
+                            </div>
+                          </article>
                         );
                       })}
                   </div>
@@ -532,7 +551,7 @@ export default function App() {
                 <p>Estado del motor y cobertura.</p>
               </div>
               {!DEMO && (
-                <button className="btn accent" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
+                <button className="btn" onClick={() => { refrescarSalud(); void cargarSetups(); }}>Actualizar datos</button>
               )}
             </header>
             {DEMO ? (
@@ -561,51 +580,45 @@ export default function App() {
                 </div>
                 <div className="island adv-method">
                   <section>
-                    <div>
-                      <em>Paso 1</em>
-                      <h2>Sesgo</h2>
-                      <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
-                    </div>
-                    <div className="method-metrics">
-                      <div><b>1:3</b><span>Margen mínimo</span></div>
-                      <div><b>1:2</b><span>Llegada mínima</span></div>
-                    </div>
+                    <em>Paso 1</em>
+                    <h2>Sesgo</h2>
+                    <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera. Margen mínimo 1:3. Llegada mínima 1:2.</p>
                   </section>
                   <section>
-                    <div>
-                      <em>Paso 2</em>
-                      <h2>Zonas</h2>
-                      <p>Oferta y demanda frescas. La zona se opera en el primer toque.</p>
-                    </div>
-                    <div className="method-metrics">
-                      <div><b>Sin toques</b><span>Frescura</span></div>
-                      <div><b>A y A+</b><span>Calidad operable</span></div>
-                    </div>
+                    <em>Paso 2</em>
+                    <h2>Zonas</h2>
+                    <p>Oferta y demanda frescas. La zona se opera en el primer toque. Calidad operable A y A+.</p>
                   </section>
                 </div>
                 <div className="adv-main">
                   <section className="island coverage">
                     <h2>Cobertura</h2>
-                    <div className="coverage-grid">
-                      <div><em>Futuros</em><b>{conteoClase.get("FUT") ?? 0}</b><span>Catálogo con COT</span></div>
-                      <div><em>Hyperliquid</em><b>{conteoClase.get("HL") ?? 0}</b><span>Perpetuos</span></div>
-                      <div><em>Cruces</em><b>{conteoClase.get("CRZ") ?? 0}</b><span>Pares de divisas</span></div>
-                      <div><em>CFD</em><b>{conteoClase.get("CFD") ?? 0}</b><span>Ejecución en CFD</span></div>
-                      <div><em>Sin COT</em><b>{conteoClase.get("S/COT") ?? 0}</b><span>Sin informe COT</span></div>
+                    <div className="plain-list">
+                      <div><span>Futuros</span><b>{conteoClase.get("FUT") ?? 0}</b><em>Catálogo con COT</em></div>
+                      <div><span>Hyperliquid</span><b>{conteoClase.get("HL") ?? 0}</b><em>Perpetuos</em></div>
+                      <div><span>Cruces</span><b>{conteoClase.get("CRZ") ?? 0}</b><em>Pares de divisas</em></div>
+                      <div><span>CFD</span><b>{conteoClase.get("CFD") ?? 0}</b><em>Ejecución en CFD</em></div>
+                      <div><span>Sin COT</span><b>{conteoClase.get("S/COT") ?? 0}</b><em>Sin informe COT</em></div>
                     </div>
                   </section>
                   <section className="island rules-board">
                     <h2>Para operar</h2>
-                    <ol>
-                      <li><b>Sesgo alineado</b><span>Neutral no se opera.</span></li>
-                      <li><b>Zona fresca</b><span>Se opera el primer toque.</span></li>
-                      <li><b>Calidad A o A+</b><span>Solo zonas operables.</span></li>
-                      <li><b>Margen 1:3</b><span>Tres veces el riesgo.</span></li>
-                      <li><b>Llegada 1:2</b><span>Recorrido mínimo al objetivo.</span></li>
-                      <li><b>Sin órdenes</b><span>ATLAS no envía órdenes.</span></li>
-                    </ol>
+                    <div className="plain-list">
+                      <div><span>Sesgo alineado</span><em>Neutral no se opera.</em></div>
+                      <div><span>Zona fresca</span><em>Se opera el primer toque.</em></div>
+                      <div><span>Calidad A o A+</span><em>Solo zonas operables.</em></div>
+                      <div><span>Margen 1:3</span><em>Tres veces el riesgo.</em></div>
+                      <div><span>Llegada 1:2</span><em>Recorrido mínimo al objetivo.</em></div>
+                      <div><span>Sin órdenes</span><em>ATLAS no envía órdenes.</em></div>
+                    </div>
                     <div className="adv-note">
-                      <b>{salud.alDia ? "Datos al día" : "Hay datos pendientes"}</b>
+                      <b>
+                        {salud.ok && salud.alDia
+                          ? "Datos al día"
+                          : salud.ok
+                            ? "Hay datos pendientes"
+                            : (salud.motivo ?? "API no disponible")}
+                      </b>
                       <span>COT {salud.cot ?? "sin fecha"}</span>
                       <span>Precios {salud.precios ?? "sin fecha"}</span>
                     </div>
@@ -614,19 +627,19 @@ export default function App() {
                 <div className="adv-side">
                   <section className="island history">
                     <h2>Histórico</h2>
-                    <div className="history-track">
-                      <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
-                      <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
-                      <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
-                      <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
+                    <div className="plain-list">
+                      <div><span>1W 4D 2D 1D</span><em>Diario real</em></div>
+                      <div><span>4H 1H</span><em>Yahoo 60m, 730 días</em></div>
+                      <div><span>30m 10m 5m</span><em>Yahoo, 60 días</em></div>
+                      <div><span>Intradía</span><em>Yahoo 1H 30m 5m</em></div>
                     </div>
                   </section>
                   <section className="island universe-board">
                     <h2>Universo por grupo</h2>
-                    <div className="universe-groups">
+                    <div className="plain-list">
                       {conteoGrupo.map(([grupoNombre, n]) => (
                         <div key={grupoNombre}>
-                          <em>{etiquetaGrupo(grupoNombre)}</em>
+                          <span>{etiquetaGrupo(grupoNombre)}</span>
                           <b>{n}</b>
                         </div>
                       ))}
