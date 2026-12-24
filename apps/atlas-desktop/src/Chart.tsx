@@ -7,7 +7,7 @@ import {
   type ISeriesApi,
   type UTCTimestamp,
 } from "lightweight-charts";
-import type { ChartPayload, Marco, Vela, Zona } from "./types";
+import type { ChartPayload, Marco, Zona } from "./types";
 
 interface Props {
   data: ChartPayload | null;
@@ -18,7 +18,7 @@ const LOOKBACK: Record<Marco, number> = {
   "1W": 78,
   "4D": 110,
   "2D": 130,
-  "1D": 140,
+  "1D": 72,
   "4H": 180,
   "1H": 200,
   "30m": 220,
@@ -26,7 +26,7 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-const GUTTER = 132;
+const GUTTER = 124;
 
 function etiqueta(
   ctx: CanvasRenderingContext2D,
@@ -35,7 +35,7 @@ function etiqueta(
   y: number,
   color: string,
 ) {
-  ctx.font = "600 10px IBM Plex Mono, IBM Plex Sans, monospace";
+  ctx.font = "600 10px IBM Plex Sans, sans-serif";
   const padX = 6;
   const w = ctx.measureText(texto).width + padX * 2;
   const h = 16;
@@ -43,9 +43,9 @@ function etiqueta(
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#3F302C" : entrada ? "#3A3733" : tp ? "#2C3830" : "#3A3733";
+  ctx.fillStyle = sl ? "#3A2C2C" : entrada ? "#303030" : tp ? "#2A3830" : "#303030";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#6F675C";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#4C4C4C";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
@@ -62,23 +62,62 @@ function mismaZonaSetup(z: Zona, setup: ChartPayload["setup"]) {
     && Math.abs(z.distal - setup.distal) < 1e-4;
 }
 
-function zonasVisibles(zonas: Zona[], setup: ChartPayload["setup"]): Zona[] {
+function zonasCandidatas(zonas: Zona[], setup: ChartPayload["setup"]): Zona[] {
   const base = zonas
     .filter((z) => !z.rota && z.toques <= 1 && (z.tier === "A+" || z.tier === "A" || z.tier === "B"))
     .sort((a, b) => b.calidad - a.calidad)
-    .slice(0, 8);
+    .slice(0, 10);
   const setupZona = zonas.find((z) => mismaZonaSetup(z, setup));
-  if (setupZona && !base.includes(setupZona)) return [setupZona, ...base.slice(0, 7)];
+  if (setupZona && !base.includes(setupZona)) return [setupZona, ...base.slice(0, 9)];
   return base;
+}
+
+function rangoBase(data: ChartPayload, marco: Marco): { min: number; max: number } | null {
+  const lookback = LOOKBACK[marco] ?? 140;
+  const velas = data.velas.slice(-lookback);
+  const precios: number[] = [];
+  for (const vela of velas) precios.push(vela.high, vela.low);
+  if (data.setup) {
+    precios.push(
+      data.setup.entrada,
+      data.setup.stop,
+      data.setup.objetivo,
+      data.setup.proximal,
+      data.setup.distal,
+    );
+  }
+  const finitos = precios.filter((n) => Number.isFinite(n));
+  if (!finitos.length) return null;
+  return { min: Math.min(...finitos), max: Math.max(...finitos) };
+}
+
+function zonaEnRango(z: Zona, min: number, max: number) {
+  const lo = Math.min(z.proximal, z.distal);
+  const hi = Math.max(z.proximal, z.distal);
+  return hi >= min && lo <= max;
+}
+
+function zonasVisibles(data: ChartPayload, marco: Marco): Zona[] {
+  const rango = rangoBase(data, marco);
+  const candidatas = zonasCandidatas(data.zonas, data.setup);
+  if (!rango) return candidatas;
+  const pad = Math.max((rango.max - rango.min) * 0.04, 0.2);
+  return candidatas.filter((z) => mismaZonaSetup(z, data.setup) || zonaEnRango(z, rango.min - pad, rango.max + pad));
+}
+
+function cajasSolapan(
+  a: { x: number; y: number; w: number; h: number },
+  b: { x: number; y: number; w: number; h: number },
+) {
+  return a.x < b.x + b.w + 4 && a.x + a.w + 4 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
 }
 
 function pintarZonas(
   canvas: HTMLCanvasElement,
   chart: IChartApi,
   series: ISeriesApi<"Candlestick">,
-  zonas: Zona[],
-  setup: ChartPayload["setup"],
-  velas: Vela[],
+  data: ChartPayload,
+  marco: Marco,
   plotW: number,
 ) {
   const ctx = canvas.getContext("2d");
@@ -95,19 +134,27 @@ function pintarZonas(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "#232120";
+  ctx.fillStyle = "#121212";
   ctx.fillRect(plotW, 0, w - plotW, h);
 
+  const velas = data.velas;
   const t1 = velas[velas.length - 1]?.time;
   if (t1 == null) return;
 
-  const visibles = zonasVisibles(zonas, setup);
+  const visibles = zonasVisibles(data, marco);
   const escala = chart.priceScale("right").width() || 72;
   const xFin = Math.max(40, plotW - escala - 2);
   const plotBottom = h - 28;
+  const ocupadas: Array<{ x: number; y: number; w: number; h: number }> = [];
 
-  for (const z of visibles) {
-    const setupZona = mismaZonaSetup(z, setup);
+  const ordenadas = [...visibles].sort((a, b) => {
+    const as = mismaZonaSetup(a, data.setup) ? 1 : 0;
+    const bs = mismaZonaSetup(b, data.setup) ? 1 : 0;
+    return bs - as || b.calidad - a.calidad;
+  });
+
+  for (const z of ordenadas) {
+    const setupZona = mismaZonaSetup(z, data.setup);
     const x1raw = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
     const x2raw = chart.timeScale().timeToCoordinate(t1 as UTCTimestamp);
     const yP = series.priceToCoordinate(z.proximal);
@@ -137,11 +184,14 @@ function pintarZonas(
       : "600 10px IBM Plex Sans, sans-serif";
     const tw = ctx.measureText(nombre).width + 12;
     const th = 16;
-    let lx = left + 6;
-    let ly = top + 4;
-    if (ly + th > top + height - 2) ly = Math.max(4, top - th - 3);
-    if (lx + tw > xFin - 4) lx = Math.max(4, xFin - tw - 4);
-    ctx.fillStyle = "#3A3733";
+    const ly = height >= th + 6 ? top + 4 : Math.max(4, top - th - 3);
+    const choca = ocupadas.some((caja) => ly < caja.y + caja.h + 8 && ly + th + 8 > caja.y);
+    if (!setupZona && choca) continue;
+    let lx = setupZona ? left + 6 : Math.max(left + 6, xFin - tw - 8);
+    if (!setupZona && ocupadas.some((caja) => cajasSolapan({ x: lx, y: ly, w: tw, h: th }, caja))) continue;
+    if (ly + th > plotBottom) continue;
+    ocupadas.push({ x: lx, y: ly, w: tw, h: th });
+    ctx.fillStyle = "#303030";
     ctx.fillRect(lx, ly, tw, th);
     ctx.strokeStyle = demanda ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1;
@@ -150,6 +200,7 @@ function pintarZonas(
     ctx.fillText(nombre, lx + 6, ly + 12);
   }
 
+  const setup = data.setup;
   if (setup) {
     const yE = series.priceToCoordinate(setup.entrada);
     const yS = series.priceToCoordinate(setup.stop);
@@ -159,33 +210,18 @@ function pintarZonas(
         { y: Number(yE), texto: "Entrada", color: "#FF9A1A" },
         { y: Number(yS), texto: "SL", color: "#FF6F61" },
         { y: Number(yT), texto: "TP", color: "#3DDC84" },
-      ].sort((a, b) => a.y - b.y);
-      ctx.font = "600 10px IBM Plex Mono, IBM Plex Sans, monospace";
-      const colocadas: Array<{ y: number; texto: string; color: string; x: number; w: number }> = [];
+      ];
+      const xLabel = plotW + 10;
       for (const m of marcas) {
-        const wLabel = ctx.measureText(m.texto).width + 12;
-        let x = plotW + 8;
-        for (const prev of colocadas) {
-          if (Math.abs(prev.y - m.y) < 16 && x < prev.x + prev.w + 4) {
-            x = prev.x + prev.w + 4;
-          }
-        }
-        colocadas.push({ ...m, x, w: wLabel });
-      }
-      for (const m of colocadas) {
         ctx.strokeStyle = m.color;
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
         ctx.moveTo(0, m.y);
-        ctx.lineTo(plotW, m.y);
+        ctx.lineTo(xLabel, m.y);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.beginPath();
-        ctx.moveTo(plotW, m.y);
-        ctx.lineTo(m.x, m.y);
-        ctx.stroke();
-        etiqueta(ctx, m.texto, m.x, m.y, m.color);
+        etiqueta(ctx, m.texto, xLabel, m.y, m.color);
       }
     }
   }
@@ -194,13 +230,11 @@ function pintarZonas(
 function preciosEscala(data: ChartPayload, marco: Marco): number[] {
   const lookback = LOOKBACK[marco] ?? 140;
   const velas = data.velas.slice(-lookback);
-  const desde = velas[0]?.time ?? 0;
   const precios: number[] = [];
   for (const vela of velas) {
     precios.push(vela.high, vela.low);
   }
-  for (const zona of zonasVisibles(data.zonas, data.setup)) {
-    if (zona.unix_fin < desde) continue;
+  for (const zona of zonasVisibles(data, marco)) {
     precios.push(zona.proximal, zona.distal);
   }
   if (data.setup) {
@@ -226,23 +260,23 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#282624" },
-        textColor: "#DDD6CB",
+        background: { type: ColorType.Solid, color: "#181818" },
+        textColor: "#C8C8C8",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 12,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#3A3733" },
-        horzLines: { color: "#3A3733" },
+        vertLines: { visible: false, color: "#303030" },
+        horzLines: { color: "#2C2C2C" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#9A9184", width: 1, style: 2, labelBackgroundColor: "#3A3733" },
-        horzLine: { color: "#9A9184", width: 1, style: 2, labelBackgroundColor: "#3A3733" },
+        vertLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#303030" },
+        horzLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#303030" },
       },
-      rightPriceScale: { borderColor: "#6F675C", scaleMargins: { top: 0.02, bottom: 0.04 } },
-      timeScale: { borderColor: "#6F675C", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#545454", scaleMargins: { top: 0.03, bottom: 0.05 } },
+      timeScale: { borderColor: "#545454", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
@@ -259,7 +293,7 @@ export default function Chart({ data, marco }: Props) {
 
     const redraw = () => {
       if (!overlay.current || !host.current || !chartRef.current || !seriesRef.current || !data) return;
-      pintarZonas(overlay.current, chartRef.current, seriesRef.current, data.zonas, data.setup, data.velas, host.current.clientWidth);
+      pintarZonas(overlay.current, chartRef.current, seriesRef.current, data, marco, host.current.clientWidth);
     };
     chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
     const ro = new ResizeObserver(redraw);
@@ -271,7 +305,7 @@ export default function Chart({ data, marco }: Props) {
       chartRef.current = null;
       seriesRef.current = null;
     };
-  }, [data]);
+  }, [data, marco]);
 
   useEffect(() => {
     const series = seriesRef.current;
@@ -291,7 +325,7 @@ export default function Chart({ data, marco }: Props) {
         if (extra.length === 0) return null;
         const minValue = Math.min(...extra);
         const maxValue = Math.max(...extra);
-        const pad = Math.max((maxValue - minValue) * 0.08, 0.5);
+        const pad = Math.max((maxValue - minValue) * 0.04, 0.2);
         return { priceRange: { minValue: minValue - pad, maxValue: maxValue + pad } };
       },
     });
@@ -299,7 +333,7 @@ export default function Chart({ data, marco }: Props) {
     const from = Math.max(0, velas.length - lookback);
     chart.timeScale().setVisibleLogicalRange({ from: from - 0.5, to: velas.length + 2 });
     if (overlay.current) {
-      pintarZonas(overlay.current, chart, series, data.zonas, data.setup, data.velas, host.current.clientWidth);
+      pintarZonas(overlay.current, chart, series, data, marco, host.current.clientWidth);
     }
   }, [data, marco]);
 

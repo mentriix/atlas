@@ -73,34 +73,17 @@ function useSnapRows(enabled: boolean, selector: string, cols: number, rev = 0) 
       el.style.maxHeight = "";
       el.style.removeProperty("--row-h");
       void el.offsetHeight;
-      const rowNodes = [...el.querySelectorAll(selector)];
-      const gap = parseFloat(getComputedStyle(el.querySelector(".bias-board, .instrument-grid, .skel-table") || el).rowGap) || 8;
-      const row = Math.max(64, ...rowNodes.map((node) => node.getBoundingClientRect().height));
-      const head = el.querySelector(".bias-board-head") as HTMLElement | null;
-      const headH = head ? head.getBoundingClientRect().height + gap : 0;
-      const shellStyle = getComputedStyle(shell);
-      const pad = parseFloat(shellStyle.paddingTop) + parseFloat(shellStyle.paddingBottom);
-      const siblings = [...shell.children].reduce((sum, child) => {
-        if (child === el) return sum;
-        const node = child as HTMLElement;
-        const cs = getComputedStyle(node);
-        return sum + node.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
-      }, 0);
-      const room = shell.clientHeight - pad - siblings;
-      const fit = Math.max(1, Math.floor((room - headH + gap) / (row + gap)));
-      const present = Math.ceil(rowNodes.length / cols);
-      const fills = present > 0 && present <= fit;
-      const rows = fills ? present : fit;
-      let rowH = row;
-      let target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
-      const leftover = room - target;
-      if (fills && leftover > 6 && rows > 0) {
-        rowH = row + leftover / rows;
-        target = Math.round(headH + rows * rowH + gap * Math.max(0, rows - 1));
+      const top = el.getBoundingClientRect().top;
+      const limit = top + el.clientHeight;
+      const nodes = [...el.querySelectorAll(selector)] as HTMLElement[];
+      let lastFull = top;
+      for (const node of nodes) {
+        const box = node.getBoundingClientRect();
+        if (box.bottom <= limit + 0.5) lastFull = Math.max(lastFull, box.bottom);
       }
-      el.style.setProperty("--row-h", `${rowH}px`);
-      el.style.height = `${target}px`;
-      el.style.maxHeight = `${target}px`;
+      const height = Math.max(120, Math.round(lastFull - top));
+      el.style.height = `${height}px`;
+      el.style.maxHeight = `${height}px`;
     };
     snap();
     const ro = new ResizeObserver(snap);
@@ -155,20 +138,17 @@ export default function App() {
       void el.offsetHeight;
       const top = el.getBoundingClientRect().top;
       const limit = el.getBoundingClientRect().bottom;
-      const blocks = [...el.querySelectorAll(".bias-board-head, .bias-section, .bias-board-row")] as HTMLElement[];
+      const cards = [...el.querySelectorAll(".bias-board-row")] as HTMLElement[];
       let lastFull = top;
-      for (const block of blocks) {
-        const box = block.getBoundingClientRect();
-        if (box.bottom <= limit + 0.5) lastFull = box.bottom;
-        else break;
+      for (const card of cards) {
+        const box = card.getBoundingClientRect();
+        if (box.bottom <= limit + 0.5) lastFull = Math.max(lastFull, box.bottom);
       }
-      const last = blocks.find((block) => Math.abs(block.getBoundingClientRect().bottom - lastFull) < 1);
-      if (last?.classList.contains("bias-section") || last?.classList.contains("bias-board-head")) {
-        lastFull = last.getBoundingClientRect().top;
+      if (lastFull > top + 40) {
+        const height = Math.round(lastFull - top);
+        el.style.height = `${height}px`;
+        el.style.maxHeight = `${height}px`;
       }
-      const height = Math.max(120, Math.round(lastFull - top));
-      el.style.height = `${height}px`;
-      el.style.maxHeight = `${height}px`;
     };
     snap();
     const ro = new ResizeObserver(snap);
@@ -412,7 +392,6 @@ export default function App() {
                       options={MERCADOS}
                       onChange={setClase}
                       testid="dd-mercado"
-                      align="left"
                     />
                     <Dropdown
                       label="Sesgo"
@@ -420,7 +399,6 @@ export default function App() {
                       options={SESGOS_FILTRO}
                       onChange={setDir}
                       testid="dd-sesgo"
-                      align="left"
                     />
                   </div>
                   {chart && !chart.disponibilidad.disponible && (
@@ -463,13 +441,6 @@ export default function App() {
                 <>
                   <div className="sesgos-scroll" ref={sesgosScrollRef}>
                     <div className="bias-board">
-                      <div className="bias-board-head" aria-hidden>
-                        <span>Activo</span>
-                        <span>COT</span>
-                        <span>Estacionalidad</span>
-                        <span>Valoración</span>
-                        <span>Sesgo</span>
-                      </div>
                       {sesgos.activos.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}`}
@@ -480,19 +451,18 @@ export default function App() {
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <Factor nombre="COT" valor={factor(f.cot)} soloValor />
-                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} soloValor />
-                          <Factor nombre="Valoración" valor={factor(f.valoracion)} soloValor />
                           <div className="bias-verdict">
                             <span>{f.fuerza ? fuerza(f.fuerza) : "Sin fuerza"}</span>
-                            <strong className="score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "Sin dato"}</strong>
+                            <strong className="bias-score">{f.puntuacion != null ? (f.puntuacion > 0 ? `+${f.puntuacion}` : String(f.puntuacion)) : "Sin dato"}</strong>
                             <Dir d={f.sesgo} />
+                          </div>
+                          <div className="bias-factors">
+                            <Factor nombre="COT" valor={factor(f.cot)} />
+                            <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
+                            <Factor nombre="Valoración" valor={factor(f.valoracion)} />
                           </div>
                         </article>
                       ))}
-                      {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).length > 0 && (
-                        <div className="bias-section">Neutrales</div>
-                      )}
                       {neutrosAbiertos && sesgos.neutrales_filas.filter(filtrarFila).map((f) => (
                         <article
                           key={`${f.clase}-${f.activo}-n`}
@@ -503,12 +473,14 @@ export default function App() {
                             <strong>{nombreCorto(f.activo, f.nombre)}</strong>
                             <span>{etiquetaClase(f.clase)}</span>
                           </div>
-                          <Factor nombre="COT" valor={factor(f.cot)} soloValor />
-                          <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} soloValor />
-                          <Factor nombre="Valoración" valor={factor(f.valoracion)} soloValor />
                           <div className="bias-verdict">
                             <span>{motivo(f.motivo_neutral)}</span>
                             <Dir d="NEUTRAL" />
+                          </div>
+                          <div className="bias-factors">
+                            <Factor nombre="COT" valor={factor(f.cot)} />
+                            <Factor nombre="Estacionalidad" valor={factor(f.estacionalidad)} />
+                            <Factor nombre="Valoración" valor={factor(f.valoracion)} />
                           </div>
                         </article>
                       ))}
@@ -549,32 +521,44 @@ export default function App() {
             <div className="island table-shell activos-table">
               <div className="table-wrap" ref={activosScrollRef}>
                 {DEMO || cargandoActivos ? <SkeletonTabla rows={20} /> : (
-                  <div className="instrument-grid">
-                    {universo
-                      .filter((u) => (clase === "Todos" || u.clase === clase)
-                        && (grupo === "Todos" || u.grupo === grupo)
-                        && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())))
-                      .map((u) => {
-                        const s = sesgoPorActivo.get(u.simbolo);
-                        const operable = s?.sesgo === "ALCISTA" || s?.sesgo === "BAJISTA";
+                  <div className="instrument-board">
+                    {(["FUT", "HL", "CRZ", "CFD", "S/COT"] as Clase[])
+                      .filter((c) => clase === "Todos" || clase === c)
+                      .map((c) => {
+                        const filas = universo.filter((u) => u.clase === c
+                          && (grupo === "Todos" || u.grupo === grupo)
+                          && (!q || u.simbolo.toUpperCase().includes(q.toUpperCase()) || u.nombre.toUpperCase().includes(q.toUpperCase()) || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(q.toUpperCase())));
+                        if (!filas.length) return null;
                         return (
-                          <article
-                            key={`${u.clase}-${u.simbolo}`}
-                            className={`instrument ${operable ? "live" : ""}`}
-                            onClick={() => abrir(u.simbolo)}
-                          >
-                            <div className="instrument-top">
-                              <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
-                              <Dir d={s?.sesgo ?? "NEUTRAL"} />
+                          <section className="instrument-section" key={c}>
+                            <h2>{etiquetaClase(c)}</h2>
+                            <div className="instrument-grid">
+                              {filas.map((u) => {
+                                const s = sesgoPorActivo.get(u.simbolo);
+                                const operable = s?.sesgo === "ALCISTA" || s?.sesgo === "BAJISTA";
+                                return (
+                                  <article
+                                    key={`${u.clase}-${u.simbolo}`}
+                                    className={`instrument ${operable ? "live" : ""}`}
+                                    onClick={() => abrir(u.simbolo)}
+                                  >
+                                    <div className="instrument-top">
+                                      <strong>{nombreCorto(u.simbolo, u.nombre)}</strong>
+                                      <Dir d={s?.sesgo ?? "NEUTRAL"} />
+                                    </div>
+                                    <div className="instrument-meta">
+                                      <span>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</span>
+                                    </div>
+                                    <div className="instrument-line">
+                                      {operable ? (
+                                        <b className="instrument-score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
+                                      ) : <b>Sin sesgo</b>}
+                                    </div>
+                                  </article>
+                                );
+                              })}
                             </div>
-                            <div className="instrument-line">
-                              <span>{etiquetaClase(u.clase)}</span>
-                              <span>{u.grupo.charAt(0).toUpperCase() + u.grupo.slice(1)}</span>
-                              {operable ? (
-                                <b className="score">{s?.puntuacion != null ? (s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)) : "Sin dato"}</b>
-                              ) : <b>Sin sesgo</b>}
-                            </div>
-                          </article>
+                          </section>
                         );
                       })}
                   </div>
@@ -605,11 +589,11 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-                <Skeleton h={108} r={8} />
-                <Skeleton h={92} r={8} />
-                <Skeleton h={84} r={8} />
-                <Skeleton h={88} r={8} />
-                <Skeleton h="100%" r={8} />
+                <Skeleton h={108} r={16} />
+                <div className="skel-adv-fill">
+                  <Skeleton h="100%" r={16} />
+                  <Skeleton h="100%" r={16} />
+                </div>
               </div>
             ) : (
               <div className="adv-board">
@@ -643,52 +627,56 @@ export default function App() {
                     </div>
                   </section>
                 </div>
-                <section className="island coverage">
-                  <h2>Cobertura</h2>
-                  <div className="coverage-grid">
-                    <div><em>Futuros</em><b>{conteoClase.get("FUT") ?? 0}</b><span>Catálogo con COT</span></div>
-                    <div><em>Hyperliquid</em><b>{conteoClase.get("HL") ?? 0}</b><span>Perpetuos</span></div>
-                    <div><em>Cruces</em><b>{conteoClase.get("CRZ") ?? 0}</b><span>Pares de divisas</span></div>
-                    <div><em>CFD</em><b>{conteoClase.get("CFD") ?? 0}</b><span>Ejecución en CFD</span></div>
-                    <div><em>Sin COT</em><b>{conteoClase.get("S/COT") ?? 0}</b><span>Sin informe COT</span></div>
-                  </div>
-                </section>
-                <section className="island history">
-                  <h2>Histórico</h2>
-                  <div className="history-track">
-                    <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
-                    <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
-                    <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
-                    <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
-                  </div>
-                </section>
-                <section className="island rules-board">
-                  <h2>Para operar</h2>
-                  <ol>
-                    <li><b>Sesgo alineado</b><span>Neutral no se opera.</span></li>
-                    <li><b>Zona fresca</b><span>Se opera el primer toque.</span></li>
-                    <li><b>Calidad A o A+</b><span>Solo zonas operables.</span></li>
-                    <li><b>Margen 1:3</b><span>Tres veces el riesgo.</span></li>
-                    <li><b>Llegada 1:2</b><span>Recorrido mínimo al objetivo.</span></li>
-                    <li><b>Sin órdenes</b><span>ATLAS no envía órdenes.</span></li>
-                  </ol>
-                  <div className="adv-note">
-                    <b>{salud.alDia ? "Datos al día" : "Hay datos pendientes"}</b>
-                    <span>COT {salud.cot ?? "sin fecha"}</span>
-                    <span>Precios {salud.precios ?? "sin fecha"}</span>
-                  </div>
-                </section>
-                <section className="island universe-board">
-                  <h2>Universo por grupo</h2>
-                  <div className="universe-groups">
-                    {conteoGrupo.map(([grupoNombre, n]) => (
-                      <div key={grupoNombre}>
-                        <em>{grupoNombre.charAt(0).toUpperCase() + grupoNombre.slice(1)}</em>
-                        <b>{n}</b>
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                <div className="adv-main">
+                  <section className="island coverage">
+                    <h2>Cobertura</h2>
+                    <div className="coverage-grid">
+                      <div><em>Futuros</em><b>{conteoClase.get("FUT") ?? 0}</b><span>Catálogo con COT</span></div>
+                      <div><em>Hyperliquid</em><b>{conteoClase.get("HL") ?? 0}</b><span>Perpetuos</span></div>
+                      <div><em>Cruces</em><b>{conteoClase.get("CRZ") ?? 0}</b><span>Pares de divisas</span></div>
+                      <div><em>CFD</em><b>{conteoClase.get("CFD") ?? 0}</b><span>Ejecución en CFD</span></div>
+                      <div><em>Sin COT</em><b>{conteoClase.get("S/COT") ?? 0}</b><span>Sin informe COT</span></div>
+                    </div>
+                  </section>
+                  <section className="island rules-board">
+                    <h2>Para operar</h2>
+                    <ol>
+                      <li><b>Sesgo alineado</b><span>Neutral no se opera.</span></li>
+                      <li><b>Zona fresca</b><span>Se opera el primer toque.</span></li>
+                      <li><b>Calidad A o A+</b><span>Solo zonas operables.</span></li>
+                      <li><b>Margen 1:3</b><span>Tres veces el riesgo.</span></li>
+                      <li><b>Llegada 1:2</b><span>Recorrido mínimo al objetivo.</span></li>
+                      <li><b>Sin órdenes</b><span>ATLAS no envía órdenes.</span></li>
+                    </ol>
+                    <div className="adv-note">
+                      <b>{salud.alDia ? "Datos al día" : "Hay datos pendientes"}</b>
+                      <span>COT {salud.cot ?? "sin fecha"}</span>
+                      <span>Precios {salud.precios ?? "sin fecha"}</span>
+                    </div>
+                  </section>
+                </div>
+                <div className="adv-side">
+                  <section className="island history">
+                    <h2>Histórico</h2>
+                    <div className="history-track">
+                      <div><b>1W 4D 2D 1D</b><span>Diario real</span></div>
+                      <div><b>4H 1H</b><span>Yahoo 60m, 730 días</span></div>
+                      <div><b>30m 10m 5m</b><span>Yahoo, 60 días</span></div>
+                      <div><b>Intradía</b><span>Yahoo 1H 30m 5m</span></div>
+                    </div>
+                  </section>
+                  <section className="island universe-board">
+                    <h2>Universo por grupo</h2>
+                    <div className="universe-groups">
+                      {conteoGrupo.map(([grupoNombre, n]) => (
+                        <div key={grupoNombre}>
+                          <em>{grupoNombre.charAt(0).toUpperCase() + grupoNombre.slice(1)}</em>
+                          <b>{n}</b>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </div>
               </div>
             )}
           </div>

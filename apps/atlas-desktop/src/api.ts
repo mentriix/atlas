@@ -2,7 +2,7 @@ const BASE = import.meta.env.VITE_API_BASE ?? "";
 
 import type { ChartPayload } from "./types";
 
-async function get<T>(path: string, timeoutMs = 90000): Promise<T> {
+async function get<T>(path: string, timeoutMs = 300000): Promise<T> {
   const ctrl = new AbortController();
   const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
   try {
