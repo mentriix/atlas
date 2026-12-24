@@ -43,12 +43,12 @@ function etiqueta(
   const sl = texto === "SL";
   const entrada = texto === "Entrada";
   const tp = texto === "TP";
-  ctx.fillStyle = sl ? "#3A2C2A" : entrada ? "#3A3224" : tp ? "#2A3A30" : "#434744";
+  ctx.fillStyle = sl ? "#3A2C2A" : entrada ? "#FF9A1A" : tp ? "#24382C" : "#2A2E2B";
   ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#5C615C";
+  ctx.strokeStyle = sl ? "#FF6F61" : entrada ? "#FF9A1A" : tp ? "#3DDC84" : "#4E544F";
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#FF9A1A" : color;
+  ctx.fillStyle = sl ? "#FFD0CC" : entrada ? "#1A1208" : color;
   ctx.fillText(texto, x + padX, y + 4);
   return w;
 }
@@ -113,7 +113,7 @@ function pintarZonas(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "#1E201F";
+  ctx.fillStyle = "#121413";
   ctx.fillRect(plotW, 0, w - plotW, h);
 
   const t1 = velas[velas.length - 1]?.time;
@@ -271,7 +271,7 @@ function pintarZonas(
     }
     if (elegida.l >= plotW) gutterOcupado.push(elegida);
     ocupadas.push(elegida);
-    ctx.fillStyle = "#434744";
+    ctx.fillStyle = "#2A2E2B";
     ctx.fillRect(elegida.l, elegida.t, ancho, alto);
     ctx.strokeStyle = zona.tipo === "demanda" ? "#3DDC84" : "#FF6F61";
     ctx.lineWidth = 1;
@@ -298,23 +298,23 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#343734" },
-        textColor: "#E2DED6",
+        background: { type: ColorType.Solid, color: "#171A18" },
+        textColor: "#DDD8CF",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 12,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { visible: false, color: "#3A3E3B" },
-        horzLines: { color: "#454945" },
+        vertLines: { visible: false, color: "#2A2E2B" },
+        horzLines: { color: "#2F342F" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#90958E", width: 1, style: 2, labelBackgroundColor: "#434744" },
-        horzLine: { color: "#90958E", width: 1, style: 2, labelBackgroundColor: "#434744" },
+        vertLine: { color: "#8E948C", width: 1, style: 2, labelBackgroundColor: "#2A2E2B" },
+        horzLine: { color: "#8E948C", width: 1, style: 2, labelBackgroundColor: "#2A2E2B" },
       },
-      rightPriceScale: { borderColor: "#5C615C", scaleMargins: { top: 0.08, bottom: 0.16 } },
-      timeScale: { borderColor: "#5C615C", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#4E544F", scaleMargins: { top: 0.08, bottom: 0.16 } },
+      timeScale: { borderColor: "#4E544F", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({

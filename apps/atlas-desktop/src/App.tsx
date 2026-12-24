@@ -244,7 +244,6 @@ export default function App() {
     <div className="app">
       <header className="island topbar">
         <div className="wordmark">
-          <span className="wordmark-mark" aria-hidden />
           <span className="wordmark-text">ATLAS</span>
         </div>
         <nav className="nav">
@@ -316,11 +315,8 @@ export default function App() {
                       <ClasePill clase={s.clase} />
                       <Dir d={s.direccion} />
                     </div>
-                    <div className="setup-entry">
-                      <span>Entrada</span>
-                      <b className="mono">{precio(s.entrada)}</b>
-                    </div>
                     <div className="metrics mono">
+                      <div><span>Entrada</span><b>{precio(s.entrada)}</b></div>
                       <div><span>SL</span><b className="sl">{precio(s.stop)}</b></div>
                       <div><span>TP</span><b className="tp">{precio(s.objetivo)}</b></div>
                       <div><span>R:R</span><b className="rr">{rr(s.rr)}</b></div>
@@ -566,41 +562,47 @@ export default function App() {
             </header>
             {DEMO ? (
               <div className="skel-adv">
-                <SkeletonKpis />
-                <Skeleton h={92} r={8} />
-                <Skeleton h={92} r={8} />
+                <div className="skel-status">
+                  <Skeleton h={68} r={0} />
+                  <Skeleton h={68} r={0} />
+                  <Skeleton h={68} r={0} />
+                  <Skeleton h={68} r={0} />
+                </div>
+                <Skeleton h={108} r={6} />
+                <Skeleton h={92} r={6} />
+                <Skeleton h={84} r={6} />
                 <div className="skel-adv-fill">
-                  <Skeleton h="100%" r={8} />
-                  <Skeleton h="100%" r={8} />
+                  <Skeleton h="100%" r={6} />
+                  <Skeleton h="100%" r={6} />
                 </div>
               </div>
             ) : (
               <div className="adv-board">
-                <div className="status-strip">
-                  <div className={`status-kpi ${salud.ok ? "ok" : ""}`}><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
-                  <div className="status-kpi"><span>COT</span><b>{salud.cot ?? "Sin datos"}</b></div>
-                  <div className="status-kpi"><span>Precios</span><b>{salud.precios ?? "Caché local"}</b></div>
-                  <div className="status-kpi"><span>Activos</span><b>{universo.length || "Sin dato"}</b></div>
+                <div className="adv-status">
+                  <div className={salud.ok ? "ok" : ""}><span>API</span><b>{salud.ok ? "Conectada" : (salud.motivo ?? "Sin conexión")}</b></div>
+                  <div><span>COT</span><b>{salud.cot ?? "Sin datos"}</b></div>
+                  <div><span>Precios</span><b>{salud.precios ?? "Caché local"}</b></div>
+                  <div><span>Activos</span><b>{universo.length || "Sin dato"}</b></div>
                 </div>
-                <div className="adv-stages">
-                  <section className="island stage">
-                    <div className="stage-copy">
+                <div className="island adv-method">
+                  <section>
+                    <div>
                       <em>Paso 1</em>
                       <h2>Sesgo</h2>
                       <p>COT, estacionalidad y valoración. Un sesgo neutral no se opera.</p>
                     </div>
-                    <div className="stage-rules">
+                    <div className="method-metrics">
                       <div><b>1:3</b><span>Margen mínimo</span></div>
                       <div><b>1:2</b><span>Llegada mínima</span></div>
                     </div>
                   </section>
-                  <section className="island stage">
-                    <div className="stage-copy">
+                  <section>
+                    <div>
                       <em>Paso 2</em>
                       <h2>Zonas</h2>
                       <p>Oferta y demanda frescas. La zona se opera en el primer toque.</p>
                     </div>
-                    <div className="stage-rules">
+                    <div className="method-metrics">
                       <div><b>Sin toques</b><span>Frescura</span></div>
                       <div><b>A y A+</b><span>Calidad operable</span></div>
                     </div>

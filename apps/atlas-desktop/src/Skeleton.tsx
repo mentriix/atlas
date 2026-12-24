@@ -28,14 +28,11 @@ export function SkeletonLista({ n = 4 }: { n?: number }) {
             <Skeleton w={72} h={16} />
             <Skeleton w={56} h={16} />
           </div>
-          <div className="skel-line">
-            <Skeleton w={56} h={12} />
-            <Skeleton className="skel-head" w={88} h={20} />
-          </div>
           <div className="skel-metrics">
-            <Skeleton h={34} r={6} />
-            <Skeleton h={34} r={6} />
-            <Skeleton h={34} r={6} />
+            <Skeleton h={32} r={4} />
+            <Skeleton h={32} r={4} />
+            <Skeleton h={32} r={4} />
+            <Skeleton h={32} r={4} />
           </div>
           <Skeleton w="68%" h={12} />
         </div>
@@ -52,10 +49,10 @@ export function SkeletonGrafico() {
         <Skeleton w={72} h={12} />
       </div>
       <div className="skel-levels">
-        <Skeleton h={68} r={0} />
-        <Skeleton h={68} r={0} />
-        <Skeleton h={68} r={0} />
-        <Skeleton h={68} r={0} />
+        <Skeleton h={58} r={0} />
+        <Skeleton h={58} r={0} />
+        <Skeleton h={58} r={0} />
+        <Skeleton h={58} r={0} />
       </div>
       <div className="skel-line" style={{ justifyContent: "flex-end" }}>
         <Skeleton w={72} h={34} r={8} />
