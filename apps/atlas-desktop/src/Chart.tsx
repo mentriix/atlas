@@ -109,7 +109,10 @@ function pintarZonas(
     const right = Math.min(xFin, Math.max(x1, x2));
     const width = Math.max(8, right - left);
     const top = Math.min(yP, yD);
-    const height = Math.max(3, Math.abs(yD - yP));
+    const rawHeight = Math.max(3, Math.abs(yD - yP));
+    const plotBottom = h - 34;
+    if (top >= plotBottom) continue;
+    const height = Math.min(rawHeight, plotBottom - top);
     zonasCajas.push({ top, bottom: top + height, left, right: left + width });
     ctx.fillStyle = z.tipo === "demanda" ? "rgba(61,220,132,0.34)" : "rgba(255,111,97,0.34)";
     ctx.strokeStyle = z.tipo === "demanda" ? "#3DDC84" : "#FF6F61";
@@ -119,8 +122,11 @@ function pintarZonas(
     if (etiquetadas.has(z) && width >= 72) {
       ctx.font = "600 10px IBM Plex Sans, sans-serif";
       ctx.fillStyle = z.tipo === "demanda" ? "#C8F5DC" : "#FFD2CC";
-      const labelY = height >= 18 ? top + 13 : Math.max(12, top - 6);
-      ctx.fillText(z.tipo === "demanda" ? "Demanda" : "Oferta", left + 8, labelY);
+      const nombre = z.tipo === "demanda" ? "Demanda" : "Oferta";
+      const arriba = top - 6;
+      const abajo = top + height + 12;
+      const labelY = arriba >= 12 ? arriba : Math.min(h - 36, abajo);
+      ctx.fillText(nombre, left + 8, labelY);
     }
   }
 
@@ -136,7 +142,6 @@ function pintarZonas(
     { y: Number(yT), texto: "TP", color: "#3DDC84" },
   ];
   const ultimo = velas[velas.length - 1];
-  const yPrecio = ultimo ? series.priceToCoordinate(ultimo.close) : null;
 
   ctx.font = "600 11px IBM Plex Mono, IBM Plex Sans, monospace";
   const pillH = 20;
@@ -144,34 +149,39 @@ function pintarZonas(
 
   for (const m of marcas) {
     const ancho = ctx.measureText(m.texto).width + 16;
-    const cercaDelPrecio = yPrecio != null && Math.abs(m.y - Number(yPrecio)) < 20;
-    const derecha = Math.max(10, xFin - ancho - (cercaDelPrecio ? 86 : 14));
-    let x = derecha;
-    let yy = Math.max(14, Math.min(h - 14, m.y));
+    const xUltima = ultimo ? chart.timeScale().timeToCoordinate(ultimo.time as UTCTimestamp) : null;
+    let x = Math.max(10, xFin - ancho - 14);
+    if (m.texto === "TP" && xUltima != null) {
+      x = Math.max(10, Number(xUltima) - ancho - 18);
+    }
+    let yy = Math.max(16, Math.min(h - 40, m.y));
 
     const caja = () => ({ left: x - 2, right: x + ancho + 2, top: yy - 12, bottom: yy + 12 });
-    const zona = zonasCajas.find((z) => cajaSolapa(caja(), { ...z, top: z.top - 6, bottom: z.bottom + 6 }));
+    const zona = zonasCajas.find((z) => cajaSolapa(caja(), { ...z, top: z.top - 8, bottom: z.bottom + 8 }));
     if (zona) {
-      const debajo = m.texto === "SL" || m.y >= (zona.top + zona.bottom) / 2;
+      const debajo = m.texto === "SL" || m.y > zona.bottom - 2;
       const arriba = zona.top - 18;
       const abajo = zona.bottom + 18;
-      if (debajo && abajo <= h - 14) yy = abajo;
-      else if (arriba >= 14) yy = arriba;
-      else yy = Math.min(h - 14, abajo);
+      if (debajo && abajo <= h - 40) yy = abajo;
+      else if (arriba >= 16) yy = arriba;
+      else yy = Math.min(h - 40, abajo);
     }
 
     for (const prev of colocadas) {
       if (Math.abs(yy - prev.yy) < pillH + 6 && Math.abs(x - prev.x) < 90) {
-        const candidato = m.texto === "SL" ? prev.yy + pillH + 8 : prev.yy - (pillH + 8);
-        yy = candidato;
+        yy = m.texto === "SL" ? prev.yy + pillH + 8 : prev.yy - (pillH + 8);
       }
     }
-    yy = Math.max(14, Math.min(h - 14, yy));
+    yy = Math.max(16, Math.min(h - 40, yy));
 
-    const sigueDentro = zonasCajas.some((z) => cajaSolapa(caja(), { ...z, top: z.top - 2, bottom: z.bottom + 2 }));
+    const sigueDentro = zonasCajas.some((z) => cajaSolapa(caja(), { ...z, top: z.top - 4, bottom: z.bottom + 4 }));
     if (sigueDentro) {
-      const zonaCerca = zonasCajas.find((z) => m.y >= z.top - 24 && m.y <= z.bottom + 24);
-      if (zonaCerca) yy = m.texto === "SL" ? Math.min(h - 14, zonaCerca.bottom + 18) : Math.max(14, zonaCerca.top - 18);
+      const zonaCerca = zonasCajas.find((z) => cajaSolapa(caja(), { ...z, top: z.top - 4, bottom: z.bottom + 4 }));
+      if (zonaCerca) {
+        yy = m.texto === "SL"
+          ? Math.min(h - 40, zonaCerca.bottom + 18)
+          : Math.max(16, zonaCerca.top - 18);
+      }
     }
 
     colocadas.push({ ...m, yy, x, ancho });
@@ -243,23 +253,23 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#222222" },
-        textColor: "#D4CFC6",
+        background: { type: ColorType.Solid, color: "#1E1E1C" },
+        textColor: "#D8D2C6",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
         vertLines: { visible: false, color: "#2C2C2C" },
-        horzLines: { color: "#2C2C2C" },
+        horzLines: { color: "#2C2C2A" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#323232" },
-        horzLine: { color: "#6A6A6A", width: 1, style: 2, labelBackgroundColor: "#323232" },
+        vertLine: { color: "#6A6A64", width: 1, style: 2, labelBackgroundColor: "#2C2C28" },
+        horzLine: { color: "#6A6A64", width: 1, style: 2, labelBackgroundColor: "#2C2C28" },
       },
-      rightPriceScale: { borderColor: "#3F3F3F", scaleMargins: { top: 0.05, bottom: 0.06 } },
-      timeScale: { borderColor: "#3F3F3F", timeVisible: true, secondsVisible: false },
+      rightPriceScale: { borderColor: "#3A3A36", scaleMargins: { top: 0.08, bottom: 0.16 } },
+      timeScale: { borderColor: "#3A3A36", timeVisible: true, secondsVisible: false },
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
