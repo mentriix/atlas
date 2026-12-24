@@ -28,13 +28,13 @@ export default function SetupList({ setups, selected, query, marco, loading, dem
       <div className="list-search">
         <SearchField value={query} onChange={onQuery} />
       </div>
-      <div className="list-cols label" aria-hidden>
-        <span>Entrada</span>
-        <span>SL</span>
-        <span>TP</span>
-        <span>R:R</span>
-      </div>
       <div className="setup-scroll" ref={scrollRef}>
+        <div className="list-cols setup-prices label" aria-hidden>
+          <span>Entrada</span>
+          <span>SL</span>
+          <span>TP</span>
+          <span>R:R</span>
+        </div>
         {showSkeleton && <SkeletonLista />}
         {!showSkeleton && setups.length === 0 && (
           <div className="empty">Sin setups en {marco}. Hace falta sesgo alineado, zona fresca y R de al menos 1:3.</div>

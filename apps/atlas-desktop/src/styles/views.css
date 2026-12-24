@@ -44,9 +44,13 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
-  margin: 0 8px;
+  margin: 0;
   padding: 0 12px 0 14px;
   gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
 }
 
 .list-cols span {
@@ -501,21 +505,17 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
-  flex: 1;
-  min-height: 0;
+  flex: none;
 }
 
 .adv-panel {
   padding: 16px;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   gap: 12px;
   min-height: 0;
   height: 100%;
-}
-
-.adv-grid .adv-panel {
-  justify-content: space-between;
 }
 
 .adv-method-row {
@@ -599,7 +599,17 @@
 .universe-cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px 16px;
+  gap: 10px 16px;
+}
+
+.universe-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.universe-total {
+  margin-top: 4px;
 }
 
 .skel-list {
@@ -630,11 +640,13 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  justify-items: end;
 }
 
 .skel-row-prices span {
   display: flex;
   justify-content: flex-end;
+  width: 100%;
 }
 
 .skel-tf {
@@ -707,9 +719,9 @@
 
 .skel-axis {
   position: absolute;
-  top: 16px;
+  top: 20px;
   right: 8px;
-  bottom: 36px;
+  bottom: 48px;
   width: 36px;
   display: flex;
   flex-direction: column;
@@ -719,9 +731,9 @@
 
 .skel-time {
   position: absolute;
-  left: 12px;
-  right: 52px;
-  bottom: 8px;
+  left: 16px;
+  right: 56px;
+  bottom: 10px;
   height: 11px;
   display: flex;
   justify-content: space-between;

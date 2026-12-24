@@ -109,7 +109,9 @@ export function fuerza(txt: string | null | undefined): string {
 }
 
 export function decimalEs(n: number, dec: number): string {
-  return n.toFixed(dec).replace(".", ",");
+  const valor = typeof n === "number" ? n : Number(String(n).replace(",", "."));
+  if (!Number.isFinite(valor)) return String(n).replace(".", ",");
+  return valor.toFixed(dec).replace(".", ",");
 }
 
 export function precio(n: number | null | undefined): string {
@@ -203,7 +205,7 @@ export function contextoSetup(s: {
   const dist = s.en_zona
     ? "en zona"
     : s.distancia_pct != null
-      ? `a ${decimalEs(s.distancia_pct, 1)}% de entrada`
+      ? `a ${decimalEs(Number(s.distancia_pct), 1)}% de entrada`
       : "distancia no disponible";
   return [zona, frescura, dist].filter(Boolean).join(" ");
 }

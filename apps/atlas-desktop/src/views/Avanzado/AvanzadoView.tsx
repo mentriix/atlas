@@ -30,6 +30,7 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
     const hit = conteoGrupo.find(([nombre]) => nombre === g);
     return [g, hit?.[1] ?? 0] as [string, number];
   });
+  const maxGrupo = Math.max(...grupos.map(([, n]) => n), 1);
 
   return (
     <div className="page adv-page">
@@ -94,11 +95,20 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
           <h2>Universo por grupo</h2>
           <div className="universe-cols">
             {grupos.map(([nombre, n]) => (
-              <div className="plain-row" key={nombre}>
-                <span>{etiquetaGrupo(nombre)}</span>
-                <b className="num">{n}</b>
+              <div className="universe-item" key={nombre}>
+                <div className="plain-row">
+                  <span>{etiquetaGrupo(nombre)}</span>
+                  <b className="num">{n}</b>
+                </div>
+                <div className="cover-track">
+                  <div className="cover-fill" style={{ width: `${Math.round((n / maxGrupo) * 100)}%` }} />
+                </div>
               </div>
             ))}
+          </div>
+          <div className="plain-row universe-total">
+            <span>Total</span>
+            <b className="num">{universoCount}</b>
           </div>
         </section>
       </div>

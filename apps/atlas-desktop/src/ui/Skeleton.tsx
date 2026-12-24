@@ -99,7 +99,7 @@ export function SkeletonGrafico() {
           ))}
         </div>
         <span className="skel-axis">
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} w={28} h={11} />
           ))}
         </span>

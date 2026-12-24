@@ -34,10 +34,11 @@ function etiqueta(
   x: number,
   y: number,
   color: string,
+  anchoFijo?: number,
 ) {
   ctx.font = "500 11px IBM Plex Sans, sans-serif";
   const padX = 5;
-  const w = ctx.measureText(texto).width + padX * 2;
+  const w = anchoFijo ?? (ctx.measureText(texto).width + padX * 2);
   const h = 16;
   const top = y - h / 2;
   ctx.fillStyle = "#1B1B1B";
@@ -46,7 +47,8 @@ function etiqueta(
   ctx.lineWidth = 1;
   ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
   ctx.fillStyle = color;
-  ctx.fillText(texto, x + padX, y + 3.5);
+  const textX = anchoFijo ? x + Math.max(padX, (w - ctx.measureText(texto).width) / 2) : x + padX;
+  ctx.fillText(texto, textX, y + 3.5);
   return w;
 }
 
@@ -222,7 +224,7 @@ function pintarZonas(
         continue;
       }
     }
-    if (ly < 2 || ly + th > plotBottom) continue;
+    if (ly < 2 || ly + th > plotBottom || lx + tw > xFin) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
     ctx.fillStyle = "#1B1B1B";
     ctx.fillRect(lx, ly, tw, th);
@@ -254,10 +256,11 @@ function pintarZonas(
     const tagH = 16;
     const colocadas: Array<{ y: number; labelY: number; texto: string; color: string; x: number; w: number }> = [];
     const orden = [...marcas].sort((a, b) => a.y - b.y);
-    const minGap = tagH + 3;
+    const minGap = tagH + 6;
     for (const m of orden) {
-      const wLabel = Math.min(escala - 6, ctx.measureText(m.texto).width + 10);
-      const x = axisLeft + 3;
+      const precioActual = m.texto !== "Entrada" && m.texto !== "SL" && m.texto !== "TP";
+      const wLabel = precioActual ? escala : (ctx.measureText(m.texto).width + 10);
+      const x = precioActual ? axisLeft : Math.max(8, axisLeft - wLabel - 6);
       let labelY = m.y;
       if (colocadas.length) {
         const prev = colocadas[colocadas.length - 1];
@@ -283,7 +286,8 @@ function pintarZonas(
       ctx.lineTo(axisLeft, m.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      etiqueta(ctx, m.texto, m.x, m.labelY, m.color);
+      const precioActual = m.texto !== "Entrada" && m.texto !== "SL" && m.texto !== "TP";
+      etiqueta(ctx, m.texto, m.x, m.labelY, m.color, precioActual ? m.w : undefined);
     }
   }
 }
@@ -345,7 +349,7 @@ export default function Chart({ data, marco }: Props) {
         borderColor: "#2C2C2C",
         timeVisible: true,
         secondsVisible: false,
-        rightOffset: 8,
+        rightOffset: 14,
         tickMarkFormatter: (time: Time) => formatoEjeTiempo(time),
       },
       autoSize: true,
@@ -402,7 +406,7 @@ export default function Chart({ data, marco }: Props) {
     });
     const lookback = LOOKBACK[marco] ?? 140;
     const from = Math.max(0, velas.length - lookback);
-    chart.timeScale().setVisibleLogicalRange({ from: from - 0.5, to: velas.length + 2 });
+    chart.timeScale().setVisibleLogicalRange({ from: from - 2.5, to: velas.length + 14 });
     if (overlay.current) {
       pintarZonas(overlay.current, chart, series, data, marco, host.current.clientWidth);
     }
