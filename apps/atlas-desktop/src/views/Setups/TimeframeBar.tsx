@@ -18,19 +18,26 @@ const SESGOS_FILTRO = [
 ];
 
 export type ModoGrafico = "zonas" | "tradingview";
+export type Encuadre = "precio" | "setup";
 
 interface Props {
   marco: Marco;
   clase: string;
   dir: string;
   modo: ModoGrafico;
+  encuadre: Encuadre;
+  mostrarEncuadre: boolean;
   onMarco: (marco: Marco) => void;
   onClase: (clase: string) => void;
   onDir: (dir: string) => void;
   onModo: (modo: ModoGrafico) => void;
+  onEncuadre: (encuadre: Encuadre) => void;
 }
 
-export default function TimeframeBar({ marco, clase, dir, modo, onMarco, onClase, onDir, onModo }: Props) {
+export default function TimeframeBar({
+  marco, clase, dir, modo, encuadre, mostrarEncuadre,
+  onMarco, onClase, onDir, onModo, onEncuadre,
+}: Props) {
   return (
     <div className="chart-toolbar">
       <div className="chart-toolbar-left">
@@ -60,6 +67,24 @@ export default function TimeframeBar({ marco, clase, dir, modo, onMarco, onClase
             TradingView
           </button>
         </div>
+        {mostrarEncuadre ? (
+          <div className="frame-switch" role="tablist" data-testid="chart-frame">
+            <button
+              type="button"
+              className={`frame-btn ${encuadre === "precio" ? "is-active" : ""}`}
+              onClick={() => onEncuadre("precio")}
+            >
+              Precio
+            </button>
+            <button
+              type="button"
+              className={`frame-btn ${encuadre === "setup" ? "is-active" : ""}`}
+              onClick={() => onEncuadre("setup")}
+            >
+              Setup
+            </button>
+          </div>
+        ) : null}
       </div>
       <div className="chart-filters">
         <Dropdown label="Mercados" value={clase} options={MERCADOS} onChange={onClase} testid="dd-mercado" toolbar />

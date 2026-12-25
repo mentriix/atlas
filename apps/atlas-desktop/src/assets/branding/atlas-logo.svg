@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 64" width="196" height="64" fill="none" role="img" aria-label="ATLAS">
+  <title>ATLAS</title>
+  <g>
+    <path d="M32 7.5L10.5 56.5H18.4L32 24.4L38.3 38.8L45.1 35.8L34.7 12.1L32 7.5Z" fill="#8B83FF"/>
+    <path d="M47.6 41.4L40.8 44.4L45.6 56.5H53.5L47.6 41.4Z" fill="#8B83FF"/>
+    <path d="M12.5 44.2C24.2 38.2 38.8 33.4 55.2 28.4L53.6 33.6C38.6 38.2 25.4 42.6 14.8 48.2L12.5 44.2Z" fill="#B1AAFF"/>
+  </g>
+  <text x="76" y="42" fill="#F1F3F8" font-family="Geist, Geist Sans, sans-serif" font-size="28" font-weight="600" letter-spacing="0.16em">ATLAS</text>
+</svg>

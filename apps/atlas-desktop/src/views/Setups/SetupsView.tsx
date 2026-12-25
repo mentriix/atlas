@@ -14,6 +14,7 @@ interface Props {
   dir: string;
   loading: boolean;
   demo: boolean;
+  listWidth: number;
   onQuery: (value: string) => void;
   onSelect: (activo: string) => void;
   onClear?: () => void;
@@ -23,21 +24,22 @@ interface Props {
 }
 
 export default function SetupsView(props: Props) {
+  const emptySearch = !props.demo && !props.loading && props.setups.length === 0 && Boolean(props.query.trim());
   return (
-    <div className="setups-grid">
+    <div className="setups-grid" style={{ ["--list-w" as string]: `${props.listWidth}px` }}>
       <SetupList
         setups={props.setups}
         selected={props.selected}
         query={props.query}
-        marco={props.marco}
         loading={props.loading}
         demo={props.demo}
         onQuery={props.onQuery}
         onSelect={props.onSelect}
         onClear={props.onClear}
       />
+      <div className="split-handle" data-split-handle aria-hidden />
       {props.demo || (props.loading && props.setups.length === 0) ? (
-        <section className="island glass-panel chart-island">
+        <section className="panel chart-island">
           <SkeletonGrafico />
         </section>
       ) : (
@@ -47,6 +49,7 @@ export default function SetupsView(props: Props) {
           marco={props.marco}
           clase={props.clase}
           dir={props.dir}
+          emptySearch={emptySearch}
           onMarco={props.onMarco}
           onClase={props.onClase}
           onDir={props.onDir}

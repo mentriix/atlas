@@ -15,25 +15,26 @@ export function Skeleton({ className = "", w, h = 12, strong = false }: Props) {
   );
 }
 
-export function SkeletonLista({ n = 9 }: { n?: number }) {
+export function SkeletonLista({ n = 8 }: { n?: number }) {
   return (
     <div className="skel-list" data-testid="skeleton-setups">
       {Array.from({ length: n }).map((_, i) => (
         <div key={i}>
           {i === 0 ? <div className="setup-group"><Skeleton w={52} h={10} /></div> : null}
-          <div className={`skel-row ${i === 0 ? "is-selected" : ""}`}>
+          <div className="skel-row">
             <div className="skel-row-top">
               <Skeleton strong w={128} h={14} />
-              <div className="skel-row-top">
-                <Skeleton w={40} h={13} />
-                <Skeleton w={64} h={20} />
-                <Skeleton w={24} h={14} />
-              </div>
+              <Skeleton w={48} h={13} />
+            </div>
+            <div className="skel-row-top">
+              <Skeleton w={64} h={14} />
+              <Skeleton w={28} h={14} />
+              <Skeleton w={88} h={14} />
             </div>
             <div className="skel-row-metrics">
-              <Skeleton w={88} h={13} />
-              <Skeleton w={80} h={13} />
-              <Skeleton w={80} h={13} />
+              <Skeleton w={72} h={12} />
+              <Skeleton w={72} h={12} />
+              <Skeleton w={72} h={12} />
             </div>
           </div>
         </div>
@@ -48,22 +49,21 @@ const CANDLES = Array.from({ length: 52 }, (_, i) => {
   const mid = Math.max(18, Math.min(76, drift + wave));
   const body = 18 + (i % 5) * 6;
   const wick = body + 14 + (i % 4) * 4;
-  const width = 7;
-  return { mid, body, wick, width };
+  return { mid, body, wick, width: 7 };
 });
 
 export function SkeletonGrafico() {
   return (
     <div className="skel-chart" data-testid="skeleton-chart">
       <div className="chart-head">
-        <Skeleton strong w={168} h={22} />
+        <Skeleton strong w={168} h={26} />
         <Skeleton w={220} h={12} />
       </div>
       <div className="trade-plan">
         {Array.from({ length: 4 }).map((_, i) => (
           <div className="trade-cell" key={i}>
             <Skeleton w={56} h={11} />
-            <Skeleton strong w={96} h={22} />
+            <Skeleton strong w={96} h={26} />
           </div>
         ))}
       </div>
@@ -79,24 +79,14 @@ export function SkeletonGrafico() {
         </div>
       </div>
       <div className="skel-plot" aria-hidden>
-        <span className="skel-band" style={{ top: "14%" }}><i className="skel-band-base" /></span>
-        <span className="skel-band" style={{ top: "38%" }}><i className="skel-band-base" /></span>
-        <span className="skel-band" style={{ top: "78%" }}><i className="skel-band-base" /></span>
+        <span className="skel-band" style={{ top: "18%" }} />
+        <span className="skel-band" style={{ top: "46%" }} />
+        <span className="skel-band" style={{ top: "74%" }} />
         <div className="skel-candles">
           {CANDLES.map((c, i) => (
             <span className="skel-candle" key={i} style={{ width: c.width }}>
-              <span
-                className="skel-wick"
-                style={{ height: `${c.wick}px`, bottom: `calc(${c.mid}% - ${Math.round(c.wick / 2)}px)` }}
-              />
-              <span
-                className="skel-body"
-                style={{
-                  height: `${c.body}px`,
-                  width: `${c.width}px`,
-                  bottom: `calc(${c.mid}% - ${Math.round(c.body / 2)}px)`,
-                }}
-              />
+              <span className="skel-wick" style={{ height: `${c.wick}px`, bottom: `calc(${c.mid}% - ${Math.round(c.wick / 2)}px)` }} />
+              <span className="skel-body" style={{ height: `${c.body}px`, width: `${c.width}px`, bottom: `calc(${c.mid}% - ${Math.round(c.body / 2)}px)` }} />
             </span>
           ))}
         </div>

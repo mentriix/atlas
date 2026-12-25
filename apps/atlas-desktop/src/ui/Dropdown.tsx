@@ -1,3 +1,4 @@
+import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 interface Option {
@@ -17,17 +18,39 @@ interface Props {
 
 export default function Dropdown({ label, value, options, onChange, testid, align = "down", toolbar = false }: Props) {
   const [abierto, setAbierto] = useState(false);
+  const [foco, setFoco] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
   const actual = options.find((o) => o.id === value)?.label ?? value;
 
   useEffect(() => {
     if (!abierto) return;
+    const idx = Math.max(0, options.findIndex((o) => o.id === value));
+    setFoco(idx);
     const fuera = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setAbierto(false);
     };
     const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAbierto(false);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setAbierto(false);
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setFoco((i) => (i + 1) % options.length);
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setFoco((i) => (i - 1 + options.length) % options.length);
+      }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const opcion = options[foco];
+        if (opcion) {
+          onChange(opcion.id);
+          setAbierto(false);
+        }
+      }
     };
     document.addEventListener("mousedown", fuera);
     document.addEventListener("keydown", tecla);
@@ -35,7 +58,7 @@ export default function Dropdown({ label, value, options, onChange, testid, alig
       document.removeEventListener("mousedown", fuera);
       document.removeEventListener("keydown", tecla);
     };
-  }, [abierto]);
+  }, [abierto, foco, onChange, options, value]);
 
   return (
     <div className={`dd ${abierto ? "open" : ""} ${align === "left" ? "dd-left" : ""} ${toolbar ? "is-toolbar" : ""}`} ref={root}>
@@ -47,47 +70,38 @@ export default function Dropdown({ label, value, options, onChange, testid, alig
         aria-controls={id}
         data-testid={testid}
         onClick={() => setAbierto((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setAbierto(true);
+          }
+        }}
       >
         {label ? <span className="dd-k">{label}</span> : null}
         <span className="dd-v">{actual}</span>
-        <Chevron />
+        <ChevronDown size={14} strokeWidth={1.6} aria-hidden />
       </button>
       {abierto && (
         <div className="dd-menu" role="listbox" id={id} data-testid={testid ? `${testid}-menu` : undefined}>
-          {options.map((o) => (
+          {options.map((o, i) => (
             <button
               key={o.id}
               type="button"
               role="option"
               aria-selected={o.id === value}
-              className={o.id === value ? "on" : ""}
+              className={`${o.id === value ? "on" : ""} ${i === foco ? "is-focus" : ""}`.trim()}
+              onMouseEnter={() => setFoco(i)}
               onClick={() => {
                 onChange(o.id);
                 setAbierto(false);
               }}
             >
-              <Check />
+              <Check className="dd-check" size={12} strokeWidth={1.6} />
               {o.label}
             </button>
           ))}
         </div>
       )}
     </div>
-  );
-}
-
-function Chevron() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
-      <path d="M3 4.5 6 7.5 9 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Check() {
-  return (
-    <svg className="dd-check" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
-      <path d="M2.4 6.2 4.8 8.6 9.6 3.4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

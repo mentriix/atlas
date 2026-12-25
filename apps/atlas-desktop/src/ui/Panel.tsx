@@ -8,7 +8,7 @@ interface Props extends HTMLAttributes<HTMLElement> {
 export default function Panel({ children, as = "section", className = "", ...rest }: Props) {
   const Tag = as;
   return (
-    <Tag className={`island glass-panel ${className}`.trim()} {...rest}>
+    <Tag className={`panel ${className}`.trim()} {...rest}>
       {children}
     </Tag>
   );

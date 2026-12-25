@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
+import { DEMO_CHARTS, DEMO_SALUD, DEMO_SESGOS, DEMO_SETUPS, DEMO_UNIVERSO, demoMode } from "./demo";
 import TopBar from "./ui/TopBar";
 import ActivosView from "./views/Activos/ActivosView";
 import AvanzadoView from "./views/Avanzado/AvanzadoView";
@@ -14,7 +15,14 @@ import {
   type Vista,
 } from "./types";
 
-const DEMO = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo_loading") === "1";
+const DEMO = demoMode();
+const LIST_MIN = 280;
+const LIST_MAX = 420;
+const LIST_DEFAULT = 336;
+
+function esAborto(e: unknown) {
+  return e instanceof DOMException && e.name === "AbortError";
+}
 
 export default function App() {
   const [vista, setVista] = useState<Vista>("setups");
@@ -22,7 +30,7 @@ export default function App() {
   const [clase, setClase] = useState("Todos");
   const [dir, setDir] = useState("Todos");
   const [grupo, setGrupo] = useState("Todos");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(DEMO === "empty" ? "zzzz-sin-resultado" : "");
   const [setups, setSetups] = useState<Setup[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [chart, setChart] = useState<ChartPayload | null>(null);
@@ -45,61 +53,126 @@ export default function App() {
   }>({ ok: false, datos: false, alDia: false });
   const [saludLista, setSaludLista] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(!DEMO);
+  const [cargando, setCargando] = useState(DEMO !== "data" && DEMO !== "empty");
+  const [mostrarCarga, setMostrarCarga] = useState(DEMO === "loading");
   const [cargandoSesgos, setCargandoSesgos] = useState(false);
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
+  const [actualizando, setActualizando] = useState(false);
+  const [listWidth, setListWidth] = useState(LIST_DEFAULT);
+  const [ultimaSync, setUltimaSync] = useState<string | null>(null);
+  const drag = useRef(false);
 
-  const refrescarSalud = useCallback(() => {
-    api.health()
-      .then((h) => {
-        const cot = h.cot_hasta ?? h.estado?.cot?.ultimo_disponible ?? null;
-        const precios = h.precios_hasta ?? h.estado?.precios?.ultima_barra ?? null;
-        const estado = h.estado as {
-          accion?: string;
-          cot?: { faltan?: unknown[] };
-          precios?: { atrasadas?: unknown[] };
-        } | undefined;
-        const atrasadas = estado?.precios?.atrasadas ?? [];
-        const faltanCot = estado?.cot?.faltan ?? [];
-        const partes = [
-          atrasadas.length ? `${atrasadas.length} serie${atrasadas.length === 1 ? "" : "s"} de precios atrasada${atrasadas.length === 1 ? "" : "s"}` : null,
-          faltanCot.length ? `${faltanCot.length} informe${faltanCot.length === 1 ? "" : "s"} COT pendiente${faltanCot.length === 1 ? "" : "s"}` : null,
-          estado?.accion ?? h.estado?.accion ?? null,
-          precios ? `Último precio ${precios}` : null,
-          cot ? `COT ${cot}` : null,
-        ].filter(Boolean);
-        setSalud({
-          ok: Boolean(h.ok),
-          datos: Boolean(h.datos_cargados ?? (cot && precios)),
-          alDia: Boolean(h.al_dia),
-          cot,
-          precios,
-          motivo: h.ok ? null : "la API no responde",
-          pendiente: partes.length ? partes.join(". ") : null,
-        });
-      })
-      .catch(() => setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" }))
-      .finally(() => setSaludLista(true));
+  useEffect(() => {
+    if (!cargando) {
+      setMostrarCarga(false);
+      return;
+    }
+    const t = window.setTimeout(() => setMostrarCarga(true), 180);
+    return () => window.clearTimeout(t);
+  }, [cargando]);
+
+  const aplicarSalud = useCallback((h: Awaited<ReturnType<typeof api.health>>) => {
+    const cot = h.cot_hasta ?? h.estado?.cot?.ultimo_disponible ?? null;
+    const precios = h.precios_hasta ?? h.estado?.precios?.ultima_barra ?? null;
+    const estado = h.estado as {
+      accion?: string;
+      cot?: { faltan?: unknown[] };
+      precios?: { atrasadas?: unknown[] };
+    } | undefined;
+    const atrasadas = estado?.precios?.atrasadas ?? [];
+    const faltanCot = estado?.cot?.faltan ?? [];
+    const partes = [
+      atrasadas.length ? `${atrasadas.length} serie${atrasadas.length === 1 ? "" : "s"} de precios atrasada${atrasadas.length === 1 ? "" : "s"}` : null,
+      faltanCot.length ? `${faltanCot.length} informe${faltanCot.length === 1 ? "" : "s"} COT pendiente${faltanCot.length === 1 ? "" : "s"}` : null,
+      estado?.accion ?? h.estado?.accion ?? null,
+      precios ? `Último precio ${precios}` : null,
+      cot ? `COT ${cot}` : null,
+    ].filter(Boolean);
+    setSalud({
+      ok: Boolean(h.ok),
+      datos: Boolean(h.datos_cargados ?? (cot && precios)),
+      alDia: Boolean(h.al_dia),
+      cot,
+      precios,
+      motivo: h.ok ? null : "la API no responde",
+      pendiente: partes.length ? partes.join(". ") : null,
+    });
+    if (h.ok) setUltimaSync(cot || precios || new Date().toISOString().slice(0, 10));
   }, []);
 
-  useEffect(() => { refrescarSalud(); }, [refrescarSalud]);
+  const refrescarSalud = useCallback((signal?: AbortSignal) => {
+    if (DEMO === "data" || DEMO === "empty" || DEMO === "loading") {
+      aplicarSalud(DEMO_SALUD);
+      setSaludLista(true);
+      return;
+    }
+    if (DEMO === "error") {
+      setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" });
+      setSaludLista(true);
+      setError("No hay conexión con la API local.");
+      return;
+    }
+    setActualizando(true);
+    api.health(signal)
+      .then(aplicarSalud)
+      .catch((e) => {
+        if (esAborto(e)) return;
+        setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" });
+      })
+      .finally(() => {
+        setSaludLista(true);
+        setActualizando(false);
+      });
+  }, [aplicarSalud]);
 
-  const cargarSetups = useCallback(async () => {
-    if (DEMO) return;
+  useEffect(() => {
+    const ctrl = new AbortController();
+    refrescarSalud(ctrl.signal);
+    return () => ctrl.abort();
+  }, [refrescarSalud]);
+
+  const cargarSetups = useCallback(async (signal?: AbortSignal) => {
+    if (DEMO === "loading") return;
+    if (DEMO === "error") {
+      setCargando(false);
+      setError("No hay conexión con la API local.");
+      return;
+    }
+    if (DEMO === "data" || DEMO === "empty") {
+      const orden = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
+      const grado = { "A+": 0, A: 1, B: 2 } as Record<string, number>;
+      const filtrados = DEMO_SETUPS.filter((s) => {
+        if (clase !== "Todos" && s.clase !== clase) return false;
+        if (dir === "Alcista" && s.direccion !== "ALCISTA") return false;
+        if (dir === "Bajista" && s.direccion !== "BAJISTA") return false;
+        if (q && !`${s.activo} ${s.nombre}`.toUpperCase().includes(q.toUpperCase())) return false;
+        return s.tier === "A" || s.tier === "A+";
+      }).sort((a, b) => {
+        const claseDiff = (orden[a.clase] ?? 9) - (orden[b.clase] ?? 9);
+        if (claseDiff) return claseDiff;
+        const gradoDiff = (grado[a.tier] ?? 9) - (grado[b.tier] ?? 9);
+        if (gradoDiff) return gradoDiff;
+        return a.nombre.localeCompare(b.nombre, "es");
+      });
+      setSetups(filtrados);
+      setSel((prev) => (prev && filtrados.some((s) => s.activo === prev) ? prev : filtrados[0]?.activo ?? null));
+      setCargando(false);
+      setError(null);
+      return;
+    }
     setCargando(true);
     setError(null);
     try {
-      const r = await api.setups(tf, clase, dir === "Todos" ? "Todos" : dir === "Alcista" ? "ALCISTA" : "BAJISTA", q);
+      const r = await api.setups(tf, clase, dir === "Todos" ? "Todos" : dir === "Alcista" ? "ALCISTA" : "BAJISTA", q, signal);
       const ordenados = r.setups.filter((s) => s.tier === "A" || s.tier === "A+").sort((a, b) => {
-        const clase = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
+        const orden = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
         const grado = { "A+": 0, A: 1, B: 2 } as Record<string, number>;
-        const claseDiff = (clase[a.clase] ?? 9) - (clase[b.clase] ?? 9);
+        const claseDiff = (orden[a.clase] ?? 9) - (orden[b.clase] ?? 9);
         if (claseDiff) return claseDiff;
         const fuerza = (s: typeof a) => {
           const clave = (s.fuerza ?? "").trim().toLowerCase();
-          const n = clave === "fuerte" ? 4 : clave === "moderado" || clave === "moderada" ? 3 : clave === "debil" || clave === "débil" ? 2 : 0;
-          return n;
+          return clave === "fuerte" ? 4 : clave === "moderado" || clave === "moderada" ? 3 : clave === "debil" || clave === "débil" ? 2 : 0;
         };
         const fuerzaDiff = fuerza(b) - fuerza(a);
         if (fuerzaDiff) return fuerzaDiff;
@@ -111,43 +184,96 @@ export default function App() {
         return ordenados[0]?.activo ?? null;
       });
     } catch (e) {
+      if (esAborto(e)) return;
       setError(e instanceof Error ? e.message : "error");
     } finally {
-      setCargando(false);
+      if (!signal?.aborted) setCargando(false);
     }
   }, [tf, clase, dir, q]);
 
   useEffect(() => {
-    if (vista === "setups") void cargarSetups();
+    if (vista !== "setups") return;
+    const ctrl = new AbortController();
+    void cargarSetups(ctrl.signal);
+    return () => ctrl.abort();
   }, [vista, cargarSetups]);
 
   useEffect(() => {
-    if (DEMO) return;
+    if (DEMO === "loading") return;
+    if (DEMO === "data" || DEMO === "empty") {
+      setSesgos(DEMO_SESGOS);
+      setUniverso(DEMO_UNIVERSO);
+      return;
+    }
+    if (DEMO === "error") return;
+    const ctrl = new AbortController();
     if (vista === "sesgos" || vista === "activos") {
       setCargandoSesgos(true);
-      api.sesgos().then(setSesgos).catch((e) => setError(e instanceof Error ? e.message : "error")).finally(() => setCargandoSesgos(false));
+      api.sesgos(ctrl.signal)
+        .then(setSesgos)
+        .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); })
+        .finally(() => { if (!ctrl.signal.aborted) setCargandoSesgos(false); });
     }
     if (vista === "activos" || vista === "avanzado") {
       setCargandoActivos(true);
-      api.activos().then((r) => setUniverso(r.universo)).catch((e) => setError(e instanceof Error ? e.message : "error")).finally(() => setCargandoActivos(false));
+      api.activos(ctrl.signal)
+        .then((r) => setUniverso(r.universo))
+        .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); })
+        .finally(() => { if (!ctrl.signal.aborted) setCargandoActivos(false); });
     }
+    return () => ctrl.abort();
   }, [vista]);
 
   useEffect(() => {
-    if (DEMO) return;
+    if (DEMO === "loading" || DEMO === "error") return;
     const symbol = detalle ?? sel;
     if (!symbol) {
       setChart(null);
       return;
     }
-    setChart(null);
     if (vista !== "setups" && !detalle) return;
-    let vivo = true;
-    api.chart(symbol, tf)
-      .then((payload) => { if (vivo) setChart(payload); })
-      .catch((e) => { if (vivo) setError(e instanceof Error ? e.message : "error"); });
-    return () => { vivo = false; };
+    if (DEMO === "data" || DEMO === "empty") {
+      setChart(DEMO_CHARTS[symbol] ?? null);
+      return;
+    }
+    setChart(null);
+    const ctrl = new AbortController();
+    api.chart(symbol, tf, ctrl.signal)
+      .then((payload) => { if (!ctrl.signal.aborted) setChart(payload); })
+      .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); });
+    return () => ctrl.abort();
   }, [sel, detalle, tf, vista]);
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      if (!drag.current) return;
+      const next = Math.min(LIST_MAX, Math.max(LIST_MIN, e.clientX - 16));
+      setListWidth(next);
+    };
+    const up = () => {
+      drag.current = false;
+      document.body.style.cursor = "";
+      document.querySelector("[data-split-handle]")?.classList.remove("is-drag");
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+  }, []);
+
+  useEffect(() => {
+    const handle = document.querySelector("[data-split-handle]");
+    if (!handle) return;
+    const down = (e: Event) => {
+      drag.current = true;
+      document.body.style.cursor = "col-resize";
+      (e.currentTarget as HTMLElement).classList.add("is-drag");
+    };
+    handle.addEventListener("pointerdown", down);
+    return () => handle.removeEventListener("pointerdown", down);
+  }, [vista, mostrarCarga, cargando]);
 
   const setupSel = useMemo(() => setups.find((s) => s.activo === sel) ?? null, [setups, sel]);
   const grupos = useMemo(() => ["Todos", ...Array.from(new Set(universo.map((u) => u.grupo))).sort()], [universo]);
@@ -163,9 +289,7 @@ export default function App() {
   }, [universo]);
   const sesgoPorActivo = useMemo(() => {
     const m = new Map<string, FilaSesgo>();
-    for (const f of [...(sesgos?.activos ?? []), ...(sesgos?.neutrales_filas ?? [])]) {
-      m.set(f.activo, f);
-    }
+    for (const f of [...(sesgos?.activos ?? []), ...(sesgos?.neutrales_filas ?? [])]) m.set(f.activo, f);
     return m;
   }, [sesgos]);
 
@@ -180,11 +304,32 @@ export default function App() {
     if (siguiente === "setups") setDetalle(null);
   };
 
+  const demoUi = DEMO === "loading";
+  const sinConexion = Boolean(error) && !salud.ok && setups.length === 0 && DEMO !== "loading";
+
   return (
     <div className="app">
-      <TopBar vista={vista} onVista={cambiarVista} salud={salud} saludLista={saludLista} demo={DEMO} />
+      <TopBar
+        vista={vista}
+        onVista={cambiarVista}
+        salud={salud}
+        saludLista={saludLista}
+        actualizando={actualizando}
+        demo={demoUi}
+      />
       <main className="main">
-        {vista === "setups" && (
+        {sinConexion ? (
+          <div className="error-banner" data-testid="error-conexion">
+            <div>
+              <strong>Error de conexión</strong>
+              <p>No se pudo contactar la API. Última sincronización válida: {ultimaSync ?? salud.cot ?? "sin dato"}.</p>
+            </div>
+            <button type="button" className="btn-secondary" onClick={() => { refrescarSalud(); void cargarSetups(); }}>
+              Reintentar
+            </button>
+          </div>
+        ) : null}
+        {vista === "setups" && !sinConexion && (
           <SetupsView
             setups={setups}
             selected={sel}
@@ -194,8 +339,9 @@ export default function App() {
             marco={tf}
             clase={clase}
             dir={dir}
-            loading={cargando}
-            demo={DEMO}
+            loading={mostrarCarga}
+            demo={demoUi}
+            listWidth={listWidth}
             onQuery={setQ}
             onSelect={setSel}
             onClear={() => { setQ(""); setClase("Todos"); setDir("Todos"); }}
@@ -210,7 +356,7 @@ export default function App() {
             clase={clase}
             query={q}
             loading={cargandoSesgos}
-            demo={DEMO}
+            demo={demoUi}
             onClase={setClase}
             onQuery={setQ}
             onOpen={abrir}
@@ -225,7 +371,7 @@ export default function App() {
             grupo={grupo}
             query={q}
             loading={cargandoActivos || cargandoSesgos}
-            demo={DEMO}
+            demo={demoUi}
             onClase={setClase}
             onGrupo={setGrupo}
             onQuery={setQ}
@@ -238,13 +384,11 @@ export default function App() {
             universoCount={universo.length}
             conteoClase={conteoClase}
             conteoGrupo={conteoGrupo}
-            demo={DEMO}
+            demo={demoUi}
             onRefresh={() => { refrescarSalud(); void cargarSetups(); }}
           />
         )}
       </main>
-      {error && !DEMO && <div className="error-toast">{error}</div>}
     </div>
   );
 }
-

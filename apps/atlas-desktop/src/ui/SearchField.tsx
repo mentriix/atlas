@@ -1,3 +1,5 @@
+import { Search, X } from "lucide-react";
+
 interface Props {
   value: string;
   onChange: (value: string) => void;
@@ -8,16 +10,23 @@ interface Props {
 export default function SearchField({ value, onChange, placeholder = "Buscar activo", compact = false }: Props) {
   return (
     <label className={`search-wrap ${compact ? "is-compact" : ""}`}>
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
-        <circle cx="7.1" cy="7.1" r="4.2" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M10.3 10.3 13.4 13.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
+      <Search size={14} strokeWidth={1.6} aria-hidden />
       <input
         className="search"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+      {value ? (
+        <button
+          type="button"
+          className="search-clear"
+          aria-label="Limpiar búsqueda"
+          onClick={() => onChange("")}
+        >
+          <X size={14} strokeWidth={1.6} />
+        </button>
+      ) : null}
     </label>
   );
 }
