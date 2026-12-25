@@ -51,7 +51,8 @@ const TV_DEM_SETUP = "rgba(35, 195, 98, 0.34)";
 const TV_SUP_SETUP = "rgba(208, 72, 72, 0.34)";
 const TV_TESTED = "rgba(58, 58, 58, 0.30)";
 const TV_BORDER = "#AA8837";
-const TV_BASE = "rgba(235, 215, 45, 0.45)";
+const TV_BASE_FRESH = "rgba(235, 215, 45, 0.34)";
+const TV_BASE_TESTED = "rgba(235, 215, 45, 0.16)";
 const TV_TEXT = "#FFE543";
 const TV_TEXT_TST = "#D2D2DA";
 const TV_SETUP_BRD = "#FF7A00";
@@ -286,16 +287,11 @@ function pintarZonas(
     const demanda = z.tipo === "demanda";
 
     const xStartRaw = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
-    const xEndRaw = chart.timeScale().timeToCoordinate(z.unix_fin as UTCTimestamp);
     let left = 0;
     let baseW = 4;
     if (xStartRaw != null) {
       left = Math.max(0, Math.round(Number(xStartRaw) - halfBar));
-      const rawBaseRight = xEndRaw != null ? Math.round(Number(xEndRaw) + halfBar) : left + Math.max(10, barW);
-      baseW = Math.max(Math.max(8, barW), Math.min(rawBaseRight - left, Math.min(64, (plotRight - left) * 0.30)));
-    } else if (xEndRaw != null && Number(xEndRaw) > 0) {
-      left = 0;
-      baseW = Math.min(Math.round(Number(xEndRaw) + halfBar), 64);
+      baseW = Math.min(22, Math.max(8, Math.round(barW * 2)));
     } else {
       left = 0;
       baseW = 4;
@@ -319,7 +315,7 @@ function pintarZonas(
     ctx.fillStyle = fill;
     ctx.fillRect(left, top, Math.max(1, plotRight - left), height);
 
-    ctx.fillStyle = TV_BASE;
+    ctx.fillStyle = esTesteada(z) && !setupZona ? TV_BASE_TESTED : TV_BASE_FRESH;
     ctx.fillRect(left, top, baseW, height);
 
     ctx.save();
@@ -348,6 +344,28 @@ function pintarZonas(
     }
   }
 
+  const niveles: number[] = [];
+  if (data.setup) {
+    for (const precio of [data.setup.entrada, data.setup.stop, data.setup.objetivo]) {
+      const yNivel = series.priceToCoordinate(precio);
+      if (yNivel != null) niveles.push(Number(yNivel));
+    }
+  }
+  const alejarDeNiveles = (y: number) => {
+    let out = y;
+    for (let pass = 0; pass < 6; pass += 1) {
+      let moved = false;
+      for (const levelY of niveles) {
+        if (Math.abs(out - levelY) < 9) {
+          out = out <= levelY ? levelY - 9 : levelY + 9;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    return out;
+  };
+
   ctx.font = '600 10px "IBM Plex Mono", monospace';
   const etiquetas: Array<{ x: number; y: number; w: number; h: number }> = [];
   const prioridad = [...cajas].sort((a, b) => {
@@ -365,10 +383,13 @@ function pintarZonas(
         : (demanda ? "DEMANDA FRESCA" : "OFERTA FRESCA"));
     const color = setupZona ? TV_SETUP_TXT : (esTesteada(z) ? TV_TEXT_TST : TV_TEXT);
     const textW = ctx.measureText(texto).width;
-    let labelX = Math.min(plotRight - textW - 14, left + baseW + 10);
-    const fuera = height < 16;
-    const labelY = fuera ? top - 5 : top + height / 2 + 3.5;
-    const cajaTxt = () => ({ x: labelX, y: fuera ? labelY - 10 : labelY - 11, w: textW, h: 13 });
+    let labelX = Math.min(plotRight - textW - 14, left + baseW + 14);
+    const bottom = top + height;
+    let labelY = height >= 13
+      ? top + height / 2 + 3.5
+      : (demanda ? top - 5 : bottom + 12);
+    labelY = alejarDeNiveles(labelY);
+    const cajaTxt = () => ({ x: labelX, y: labelY - 10, w: textW, h: 13 });
     const choca = () => etiquetas.some((prev) => {
       const cur = cajaTxt();
       const prevMid = prev.y + prev.h / 2;
@@ -384,10 +405,8 @@ function pintarZonas(
     if (labelX + textW > plotRight - 8) continue;
     etiquetas.push(cajaTxt());
     ctx.save();
-    if (fuera) {
-      ctx.shadowColor = "rgba(11,11,13,0.9)";
-      ctx.shadowBlur = 2;
-    }
+    ctx.shadowColor = "rgba(11, 11, 13, 0.95)";
+    ctx.shadowBlur = 4;
     ctx.fillStyle = color;
     ctx.fillText(texto, labelX, labelY);
     ctx.restore();
