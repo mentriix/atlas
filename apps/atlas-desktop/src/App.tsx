@@ -24,6 +24,30 @@ function esAborto(e: unknown) {
   return e instanceof DOMException && e.name === "AbortError";
 }
 
+function esperar(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    const t = window.setTimeout(() => resolve(), ms);
+    signal?.addEventListener("abort", () => {
+      window.clearTimeout(t);
+      reject(new DOMException("Aborted", "AbortError"));
+    }, { once: true });
+  });
+}
+
+async function reintentar<T>(fn: () => Promise<T>, signal?: AbortSignal, intentos = 16): Promise<T> {
+  let ultimo: unknown;
+  for (let i = 0; i < intentos; i += 1) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (esAborto(e)) throw e;
+      ultimo = e;
+      if (i < intentos - 1) await esperar(300, signal);
+    }
+  }
+  throw ultimo instanceof Error ? ultimo : new Error("la API no responde");
+}
+
 export default function App() {
   const [vista, setVista] = useState<Vista>("setups");
   const [tf, setTf] = useState<Marco>("1D");
@@ -114,7 +138,7 @@ export default function App() {
       return;
     }
     setActualizando(true);
-    api.health(signal)
+    reintentar(() => api.health(signal), signal)
       .then(aplicarSalud)
       .catch((e) => {
         if (esAborto(e)) return;
@@ -164,7 +188,10 @@ export default function App() {
     setCargando(true);
     setError(null);
     try {
-      const r = await api.setups(tf, clase, dir === "Todos" ? "Todos" : dir === "Alcista" ? "ALCISTA" : "BAJISTA", q, signal);
+      const r = await reintentar(
+        () => api.setups(tf, clase, dir === "Todos" ? "Todos" : dir === "Alcista" ? "ALCISTA" : "BAJISTA", q, signal),
+        signal,
+      );
       const ordenados = r.setups.filter((s) => s.tier === "A" || s.tier === "A+").sort((a, b) => {
         const orden = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
         const grado = { "A+": 0, A: 1, B: 2 } as Record<string, number>;
@@ -209,14 +236,14 @@ export default function App() {
     const ctrl = new AbortController();
     if (vista === "sesgos" || vista === "activos") {
       setCargandoSesgos(true);
-      api.sesgos(ctrl.signal)
+      reintentar(() => api.sesgos(ctrl.signal), ctrl.signal)
         .then(setSesgos)
         .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); })
         .finally(() => { if (!ctrl.signal.aborted) setCargandoSesgos(false); });
     }
     if (vista === "activos" || vista === "avanzado") {
       setCargandoActivos(true);
-      api.activos(ctrl.signal)
+      reintentar(() => api.activos(ctrl.signal), ctrl.signal)
         .then((r) => setUniverso(r.universo))
         .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); })
         .finally(() => { if (!ctrl.signal.aborted) setCargandoActivos(false); });
@@ -238,7 +265,7 @@ export default function App() {
     }
     setChart(null);
     const ctrl = new AbortController();
-    api.chart(symbol, tf, ctrl.signal)
+    reintentar(() => api.chart(symbol, tf, ctrl.signal), ctrl.signal)
       .then((payload) => { if (!ctrl.signal.aborted) setChart(payload); })
       .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); });
     return () => ctrl.abort();
