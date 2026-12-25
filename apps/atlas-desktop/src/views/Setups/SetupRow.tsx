@@ -1,5 +1,5 @@
 import Tag from "../../ui/Tag";
-import { contextoSetup, etiquetaClase, etiquetaDir, etiquetaP1, nombreCorto, precio, rr, tickerCorto } from "../../traducir";
+import { etiquetaDir, etiquetaP1, nombreCorto, precio, rr, sesgoDebil, tickerCorto } from "../../traducir";
 import type { Setup } from "../../types";
 
 interface Props {
@@ -9,32 +9,34 @@ interface Props {
 }
 
 export default function SetupRow({ setup, selected, onSelect }: Props) {
-  const dirClass = setup.direccion === "ALCISTA" ? "tone-bull" : "tone-bear";
   const ticker = tickerCorto(setup.activo);
   const p1 = etiquetaP1(setup.fuerza, setup.direccion);
+  const debil = sesgoDebil(setup.fuerza, setup.direccion);
+  const alcista = setup.direccion === "ALCISTA";
   return (
     <article
       className={`setup-row ${selected ? "is-selected sel" : ""}`}
       onClick={() => onSelect(setup.activo)}
       data-testid={`setup-${setup.activo}`}
+      title={p1 || undefined}
     >
       <div className="setup-row-top">
         <div className="setup-name row-title">{nombreCorto(setup.activo, setup.nombre)}</div>
         {ticker ? <span className="asset-ticker">{ticker}</span> : null}
-        <div className="setup-meta">
-          <span className="setup-market">{etiquetaClase(setup.clase)}</span>
-          <span className={`setup-dir ${dirClass}`}>{etiquetaDir(setup.direccion)}</span>
-          {p1 ? <span className="p1-badge">{p1}</span> : null}
-          <Tag grade={setup.tier} />
-        </div>
+        {debil ? <span className="p1-weak" title={p1} aria-hidden /> : null}
+        <span className="setup-spacer" />
+        <span className="setup-rr num">{rr(setup.rr)}</span>
+        <span className="dir-pill">
+          <i className={alcista ? "dot-bull" : "dot-bear"} />
+          {etiquetaDir(setup.direccion)}
+        </span>
+        <Tag grade={setup.tier} />
       </div>
-      <div className="setup-prices price">
-        <span className={selected ? "tone-accent" : "tone-text"}>{precio(setup.entrada)}</span>
-        <span className="tone-bear">{precio(setup.stop)}</span>
-        <span className="tone-bull">{precio(setup.objetivo)}</span>
-        <span className="tone-text">{rr(setup.rr)}</span>
+      <div className="setup-metrics">
+        <span><em>Entrada</em><b className="num">{precio(setup.entrada)}</b></span>
+        <span><em>SL</em><b className="num">{precio(setup.stop)}</b></span>
+        <span><em>TP</em><b className="num">{precio(setup.objetivo)}</b></span>
       </div>
-      {selected ? <div className="setup-context">{contextoSetup(setup)}</div> : null}
     </article>
   );
 }

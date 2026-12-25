@@ -5,7 +5,6 @@ import SearchField from "../../ui/SearchField";
 import { SkeletonTabla } from "../../ui/Skeleton";
 import { useSnapRows } from "../../hooks/useSnapRows";
 import {
-  claseTono,
   etiquetaClase,
   etiquetaDir,
   etiquetaGrupo,
@@ -113,14 +112,12 @@ export default function ActivosView({
                 <EmptyState onClear={limpiar} />
               ) : filas.map((u) => {
                 const s = sesgoPorActivo.get(u.simbolo);
-                const rail = s?.sesgo === "ALCISTA" ? "is-bull" : s?.sesgo === "BAJISTA" ? "is-bear" : "";
-                const dirClass = s?.sesgo === "ALCISTA" ? "tone-bull" : s?.sesgo === "BAJISTA" ? "tone-bear" : "tone-2";
                 const ticker = tickerCorto(u.simbolo);
-                const neutral = (s?.sesgo ?? "NEUTRAL") === "NEUTRAL";
+                const sesgo = s?.sesgo ?? "NEUTRAL";
+                const neutral = sesgo === "NEUTRAL";
                 return (
                   <article key={`${u.clase}-${u.simbolo}`} className="data-row activos-grid" onClick={() => onOpen(u.simbolo)}>
                     <div className="asset-cell">
-                      <span className={`asset-rail bias-bar ${rail}`} />
                       <span className="asset-name">{nombreCorto(u.simbolo, u.nombre)}</span>
                       {ticker ? <span className="asset-ticker">{ticker}</span> : null}
                       <span className="asset-market">{etiquetaClase(u.clase)}</span>
@@ -133,9 +130,12 @@ export default function ActivosView({
                       {s?.puntuacion != null ? (
                         <span className={`num ${neutral ? "is-neutral" : ""}`}>{s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)}</span>
                       ) : (
-                        <span className="caption tone-3">Sin sesgo</span>
+                        <span className="caption tone-4">Sin sesgo</span>
                       )}
-                      <span className={`body-strong ${dirClass}`}>{etiquetaDir(s?.sesgo ?? "NEUTRAL")}</span>
+                      <span className="body-strong tone-2 dir-inline">
+                        {!neutral ? <i className={sesgo === "ALCISTA" ? "dot-bull" : "dot-bear"} /> : null}
+                        {etiquetaDir(sesgo)}
+                      </span>
                     </div>
                   </article>
                 );
@@ -149,5 +149,12 @@ export default function ActivosView({
 }
 
 function FactorCell({ valor }: { valor: string }) {
-  return <span className={`factor-cell ${claseTono(tonoFactor(valor))}`}>{valor}</span>;
+  const tono = tonoFactor(valor);
+  const mute = tono === "mute" || tono === "flat";
+  return (
+    <span className={`factor-cell ${mute ? "tone-4" : "tone-2"}`}>
+      {tono === "bull" || tono === "bear" ? <i className={tono === "bull" ? "dot-bull" : "dot-bear"} /> : null}
+      {valor}
+    </span>
+  );
 }

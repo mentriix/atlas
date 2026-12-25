@@ -55,7 +55,7 @@ const TV_BASE_FRESH = "rgba(235, 215, 45, 0.34)";
 const TV_BASE_TESTED = "rgba(235, 215, 45, 0.16)";
 const TV_TEXT = "#FFE543";
 const TV_TEXT_TST = "#D2D2DA";
-const TV_SETUP_BRD = "#FF7A00";
+const TV_SETUP_BRD = "#FF5C1A";
 const TV_SETUP_TXT = "#FFAD33";
 
 function pill(
@@ -67,7 +67,7 @@ function pill(
   borderColor: string,
   anchoFijo?: number,
 ) {
-  ctx.font = "500 10.5px IBM Plex Mono, monospace";
+  ctx.font = "500 10.5px InterVariable, sans-serif";
   const padX = 7;
   const w = anchoFijo ?? (ctx.measureText(texto).width + padX * 2);
   const h = PILL_H;
@@ -334,8 +334,8 @@ function pintarZonas(
       ctx.save();
       ctx.strokeStyle = TV_SETUP_BRD;
       ctx.lineWidth = 1.5;
-      ctx.shadowColor = "rgba(255, 122, 0, 0.45)";
-      ctx.shadowBlur = 6;
+      ctx.shadowColor = "rgba(255, 92, 26, 0.28)";
+      ctx.shadowBlur = 3;
       ctx.beginPath();
       ctx.moveTo(left, yP);
       ctx.lineTo(plotRight, yP);
@@ -366,7 +366,7 @@ function pintarZonas(
     return out;
   };
 
-  ctx.font = '600 10px "IBM Plex Mono", monospace';
+  ctx.font = '600 10px InterVariable, sans-serif';
   const etiquetas: Array<{ x: number; y: number; w: number; h: number }> = [];
   const prioridad = [...cajas].sort((a, b) => {
     const pa = a.setupZona ? 0 : (esTesteada(a.z) ? 2 : 1);
@@ -447,7 +447,7 @@ function pintarZonas(
   }
 
   if (marcas.length) {
-    ctx.font = "500 10.5px IBM Plex Mono, monospace";
+    ctx.font = "500 10.5px InterVariable, sans-serif";
     const tagH = PILL_H;
     const minGap = MIN_GAP_Y - tagH;
     const colocadas: Array<{
@@ -570,7 +570,7 @@ export default function Chart({ data, marco }: Props) {
       layout: {
         background: { type: ColorType.Solid, color: "#0B0B0D" },
         textColor: "#C6C6CC",
-        fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
+        fontFamily: "InterVariable, sans-serif",
         fontSize: 11,
         attributionLogo: false,
       },

@@ -38,11 +38,10 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
       : null);
 
   return (
-    <header className="island topbar">
+    <header className="topbar">
       <div className="wordmark">
         <span className="wordmark-mark" aria-hidden />
         <span className="wordmark-text">ATLAS</span>
-        <span className="wordmark-div" aria-hidden />
       </div>
       <nav className="nav">
         {TABS.map((tab) => (
@@ -72,12 +71,7 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
           ) : (
             <span className="status-text">{texto}</span>
           )}
-          {salud.cot ? (
-            <>
-              <span className="status-sep" aria-hidden />
-              <span className="status-date">COT {salud.cot}</span>
-            </>
-          ) : null}
+          {salud.cot ? <span className="status-date num">COT {salud.cot}</span> : null}
         </div>
       )}
     </header>

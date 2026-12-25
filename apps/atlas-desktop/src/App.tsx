@@ -91,10 +91,24 @@ export default function App() {
     setError(null);
     try {
       const r = await api.setups(tf, clase, dir === "Todos" ? "Todos" : dir === "Alcista" ? "ALCISTA" : "BAJISTA", q);
-      setSetups(r.setups);
+      const ordenados = [...r.setups].sort((a, b) => {
+        const clase = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
+        const grado = { "A+": 0, A: 1, B: 2 } as Record<string, number>;
+        const claseDiff = (clase[a.clase] ?? 9) - (clase[b.clase] ?? 9);
+        if (claseDiff) return claseDiff;
+        const fuerza = (s: typeof a) => {
+          const clave = (s.fuerza ?? "").trim().toLowerCase();
+          const n = clave === "fuerte" ? 4 : clave === "moderado" || clave === "moderada" ? 3 : clave === "debil" || clave === "débil" ? 2 : 0;
+          return n;
+        };
+        const fuerzaDiff = fuerza(b) - fuerza(a);
+        if (fuerzaDiff) return fuerzaDiff;
+        return (grado[a.tier] ?? 9) - (grado[b.tier] ?? 9);
+      });
+      setSetups(ordenados);
       setSel((prev) => {
-        if (prev && r.setups.some((s) => s.activo === prev)) return prev;
-        return r.setups[0]?.activo ?? null;
+        if (prev && ordenados.some((s) => s.activo === prev)) return prev;
+        return ordenados[0]?.activo ?? null;
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : "error");

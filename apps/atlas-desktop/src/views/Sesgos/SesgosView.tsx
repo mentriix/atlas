@@ -5,7 +5,6 @@ import SearchField from "../../ui/SearchField";
 import { SkeletonTabla } from "../../ui/Skeleton";
 import { useSnapRows } from "../../hooks/useSnapRows";
 import {
-  claseTono,
   etiquetaClase,
   etiquetaDir,
   factor,
@@ -76,12 +75,12 @@ export default function SesgosView({ sesgos, clase, query, loading, demo, onClas
       <div className="island summary-bar">
         <div className="kpi-inline">
           <button type="button" className={`kpi-item is-filter ${sesgoFiltro === "ALCISTA" ? "is-on" : ""}`} onClick={() => setSesgoFiltro((v) => v === "ALCISTA" ? "Todos" : "ALCISTA")}>
-            <span className="caption">ALCISTAS</span>
-            <b className="kpi tone-bull">{sesgos?.alcistas ?? 0}</b>
+            <span className="caption"><i className="dot-bull" />ALCISTAS</span>
+            <b className="kpi tone-text">{sesgos?.alcistas ?? 0}</b>
           </button>
           <button type="button" className={`kpi-item is-filter ${sesgoFiltro === "BAJISTA" ? "is-on" : ""}`} onClick={() => setSesgoFiltro((v) => v === "BAJISTA" ? "Todos" : "BAJISTA")}>
-            <span className="caption">BAJISTAS</span>
-            <b className="kpi tone-bear">{sesgos?.bajistas ?? 0}</b>
+            <span className="caption"><i className="dot-bear" />BAJISTAS</span>
+            <b className="kpi tone-text">{sesgos?.bajistas ?? 0}</b>
           </button>
           <button type="button" className={`kpi-item is-filter ${sesgoFiltro === "NEUTRAL" ? "is-on" : ""}`} onClick={() => setSesgoFiltro((v) => v === "NEUTRAL" ? "Todos" : "NEUTRAL")}>
             <span className="caption">NEUTRALES</span>
@@ -121,14 +120,11 @@ export default function SesgosView({ sesgos, clase, query, loading, demo, onClas
 }
 
 function BiasRow({ fila, onOpen }: { fila: FilaSesgo; onOpen: (simbolo: string) => void }) {
-  const rail = fila.sesgo === "ALCISTA" ? "is-bull" : fila.sesgo === "BAJISTA" ? "is-bear" : "";
-  const dirClass = fila.sesgo === "ALCISTA" ? "tone-bull" : fila.sesgo === "BAJISTA" ? "tone-bear" : "tone-2";
   const ticker = tickerCorto(fila.activo);
   const neutral = fila.sesgo === "NEUTRAL";
   return (
     <article className="data-row sesgos-grid" onClick={() => onOpen(fila.activo)}>
       <div className="asset-cell">
-        <span className={`asset-rail bias-bar ${rail}`} />
         <span className="asset-name">{nombreCorto(fila.activo, fila.nombre)}</span>
         {ticker ? <span className="asset-ticker">{ticker}</span> : null}
         <span className="asset-market">{etiquetaClase(fila.clase)}</span>
@@ -141,12 +137,22 @@ function BiasRow({ fila, onOpen }: { fila: FilaSesgo; onOpen: (simbolo: string) 
         {fila.puntuacion != null ? (
           <span className={`num ${neutral ? "is-neutral" : ""}`}>{fila.puntuacion > 0 ? `+${fila.puntuacion}` : String(fila.puntuacion)}</span>
         ) : null}
-        <span className={`body-strong ${dirClass}`}>{etiquetaDir(fila.sesgo)}</span>
+        <span className="body-strong tone-2 dir-inline">
+          {!neutral ? <i className={fila.sesgo === "ALCISTA" ? "dot-bull" : "dot-bear"} /> : null}
+          {etiquetaDir(fila.sesgo)}
+        </span>
       </div>
     </article>
   );
 }
 
 function FactorCell({ valor }: { valor: string }) {
-  return <span className={`factor-cell ${claseTono(tonoFactor(valor))}`}>{valor}</span>;
+  const tono = tonoFactor(valor);
+  const mute = tono === "mute" || tono === "flat";
+  return (
+    <span className={`factor-cell ${mute ? "tone-4" : "tone-2"}`}>
+      {tono === "bull" || tono === "bear" ? <i className={tono === "bull" ? "dot-bull" : "dot-bear"} /> : null}
+      {valor}
+    </span>
+  );
 }

@@ -1,16 +1,16 @@
 .app {
   height: 100%;
-  padding: 28px 32px;
+  padding: 20px 32px 28px;
   background: var(--canvas);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .island {
-  background: var(--panel-sheen), var(--panel);
-  border: 1px solid var(--border-base);
-  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--r-panel);
   box-shadow: var(--shadow-island);
   width: 100%;
 }
@@ -63,7 +63,7 @@
 
 @media (max-width: 1439px) {
   .app {
-    padding: 24px 28px;
+    padding: 18px 28px 24px;
   }
 
   .setups-grid {
@@ -78,8 +78,8 @@
 
 @media (min-width: 1920px) {
   .app {
-    padding: 32px 36px;
-    gap: 20px;
+    padding: 24px 36px 32px;
+    gap: 16px;
   }
 
   .setups-grid,

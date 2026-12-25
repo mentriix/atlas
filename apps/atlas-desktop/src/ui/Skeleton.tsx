@@ -19,22 +19,23 @@ export function SkeletonLista({ n = 9 }: { n?: number }) {
   return (
     <div className="skel-list" data-testid="skeleton-setups">
       {Array.from({ length: n }).map((_, i) => (
-        <div className={`skel-row ${i === 0 ? "is-selected" : ""}`} key={i}>
-          <div className="skel-row-top">
-            <Skeleton strong w={128} h={15} />
+        <div key={i}>
+          {i === 0 ? <div className="setup-group"><Skeleton w={52} h={10} /></div> : null}
+          <div className={`skel-row ${i === 0 ? "is-selected" : ""}`}>
             <div className="skel-row-top">
-              <Skeleton w={52} h={12} />
-              <Skeleton w={44} h={12} />
-              <Skeleton w={28} h={20} />
+              <Skeleton strong w={128} h={14} />
+              <div className="skel-row-top">
+                <Skeleton w={40} h={13} />
+                <Skeleton w={64} h={20} />
+                <Skeleton w={24} h={14} />
+              </div>
+            </div>
+            <div className="skel-row-metrics">
+              <Skeleton w={88} h={13} />
+              <Skeleton w={80} h={13} />
+              <Skeleton w={80} h={13} />
             </div>
           </div>
-          <div className="setup-prices skel-row-prices">
-            <span><Skeleton w={64} h={13} /></span>
-            <span><Skeleton w={64} h={13} /></span>
-            <span><Skeleton w={64} h={13} /></span>
-            <span><Skeleton w={40} h={13} /></span>
-          </div>
-          {i === 0 ? <Skeleton w={168} h={10} /> : null}
         </div>
       ))}
     </div>
@@ -55,14 +56,14 @@ export function SkeletonGrafico() {
   return (
     <div className="skel-chart" data-testid="skeleton-chart">
       <div className="chart-head">
-        <Skeleton strong w={148} h={18} />
+        <Skeleton strong w={168} h={22} />
         <Skeleton w={220} h={12} />
       </div>
       <div className="trade-plan">
         {Array.from({ length: 4 }).map((_, i) => (
           <div className="trade-cell" key={i}>
             <Skeleton w={56} h={11} />
-            <Skeleton strong w={96} h={20} />
+            <Skeleton strong w={96} h={22} />
           </div>
         ))}
       </div>
@@ -126,7 +127,6 @@ export function SkeletonTabla({ rows = 12, cols = 5 }: { rows?: number; cols?: n
       {Array.from({ length: rows }).map((_, i) => (
         <div className={`data-row ${grid}`} key={i}>
           <div className="asset-cell">
-            <span className="asset-rail bias-bar" />
             <Skeleton strong w={120} h={13} />
             <Skeleton w={56} h={12} />
           </div>

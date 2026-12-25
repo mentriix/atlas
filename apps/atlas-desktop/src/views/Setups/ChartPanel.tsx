@@ -1,6 +1,17 @@
 import Chart from "../../Chart";
 import Tag from "../../ui/Tag";
-import { claseTono, etiquetaClase, etiquetaDir, etiquetaP1, factor, frase, motivo, nombreCorto, tickerCorto, tonoFactor } from "../../traducir";
+import {
+  contextoSetup,
+  etiquetaClase,
+  etiquetaDir,
+  etiquetaP1,
+  factor,
+  frase,
+  motivo,
+  nombreCorto,
+  tickerCorto,
+  tonoFactor,
+} from "../../traducir";
 import type { ChartPayload, Marco, Setup } from "../../types";
 import TimeframeBar from "./TimeframeBar";
 import TradePlan from "./TradePlan";
@@ -24,6 +35,7 @@ export default function ChartPanel({ setup, chart, marco, clase, dir, onMarco, o
   const direccion = setup?.direccion ?? chart?.sesgo;
   const grado = setup?.tier;
   const p1 = etiquetaP1(setup?.fuerza ?? chart?.fuerza, direccion, chart?.paso1?.puntuacion);
+  const contexto = setup ? contextoSetup(setup) : "";
 
   return (
     <section className="island chart-island">
@@ -33,10 +45,14 @@ export default function ChartPanel({ setup, chart, marco, clase, dir, onMarco, o
           {ticker ? <span className="asset-ticker">{ticker}</span> : null}
           {mercado ? <span className="caption tone-3">{etiquetaClase(mercado)}</span> : null}
           {direccion && direccion !== "NEUTRAL" ? (
-            <span className={`setup-dir ${direccion === "ALCISTA" ? "tone-bull" : "tone-bear"}`}>{etiquetaDir(direccion)}</span>
+            <span className="dir-pill">
+              <i className={direccion === "ALCISTA" ? "dot-bull" : "dot-bear"} />
+              {etiquetaDir(direccion)}
+            </span>
           ) : null}
-          {p1 ? <span className="p1-badge">{p1}</span> : null}
+          {p1 ? <span className="p1-badge num">{p1}</span> : null}
           {grado ? <Tag grade={grado} /> : null}
+          {contexto ? <span className="chart-context">{contexto}</span> : null}
         </div>
         {chart?.paso1 ? (
           <div className="chart-factors">
@@ -60,10 +76,14 @@ export default function ChartPanel({ setup, chart, marco, clase, dir, onMarco, o
 }
 
 function FactorInline({ nombre, valor }: { nombre: string; valor: string }) {
+  const tono = tonoFactor(valor);
   return (
     <div className="chart-factor">
       <span>{nombre}</span>
-      <b className={claseTono(tonoFactor(valor))}>{valor || "Sin dato"}</b>
+      <b className="tone-2">
+        {tono === "bull" || tono === "bear" ? <i className={tono === "bull" ? "dot-bull" : "dot-bear"} /> : null}
+        {valor || "Sin dato"}
+      </b>
     </div>
   );
 }

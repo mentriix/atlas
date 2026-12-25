@@ -72,19 +72,31 @@ export function tickerCorto(simbolo: string | null | undefined): string {
   return simbolo;
 }
 
+export function p1Numero(
+  fuerzaTxt: string | null | undefined,
+  direccion: string | null | undefined,
+  puntuacion?: number | null,
+): number | null {
+  if (puntuacion != null && Number.isFinite(puntuacion)) return puntuacion;
+  const clave = (fuerzaTxt ?? "").trim().toLowerCase();
+  const n = clave === "fuerte" ? 4 : clave === "moderado" || clave === "moderada" ? 3 : clave === "debil" || clave === "débil" ? 2 : null;
+  if (n == null) return null;
+  return direccion === "BAJISTA" ? -n : n;
+}
+
 export function etiquetaP1(
   fuerzaTxt: string | null | undefined,
   direccion: string | null | undefined,
   puntuacion?: number | null,
 ): string {
-  if (puntuacion != null && Number.isFinite(puntuacion)) {
-    return `P1 ${puntuacion > 0 ? "+" : ""}${puntuacion}`;
-  }
-  const clave = (fuerzaTxt ?? "").trim().toLowerCase();
-  const n = clave === "fuerte" ? 4 : clave === "moderado" || clave === "moderada" ? 3 : clave === "debil" || clave === "débil" ? 2 : null;
-  if (n == null) return "";
-  const signed = direccion === "BAJISTA" ? -n : n;
+  const signed = p1Numero(fuerzaTxt, direccion, puntuacion);
+  if (signed == null) return "";
   return `P1 ${signed > 0 ? "+" : ""}${signed}`;
+}
+
+export function sesgoDebil(fuerzaTxt: string | null | undefined, direccion: string | null | undefined, puntuacion?: number | null): boolean {
+  const signed = p1Numero(fuerzaTxt, direccion, puntuacion);
+  return signed != null && Math.abs(signed) <= 2;
 }
 
 export function factor(codigo: string | null | undefined): string {

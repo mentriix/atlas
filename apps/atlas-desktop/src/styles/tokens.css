@@ -1,78 +1,67 @@
 :root {
-  /* Obsidiana profunda */
-  --canvas: #080809;
-  --panel: #0E0E10;
-  --raised: #141416;
-  --hover: #1B1B1E;
+  /* Superficies Zinc */
+  --canvas: #09090B;
+  --panel: #0F0F12;
+  --raised: #16161A;
+  --selected: #1C1C21;
+  --hover: #1E1E24;
   --chart: #0B0B0D;
-  --input: #060607;
+  --input: #111114;
 
-  /* Luz cenital, bordes especulares y sombras ambientales */
-  --panel-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.032) 0%, rgba(255, 255, 255, 0) 100%);
+  /* Bordes y sombras, sin glows de color */
   --border-hairline: rgba(255, 255, 255, 0.05);
-  --border-base: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.11);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-base: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.13);
   --border-hover: rgba(255, 255, 255, 0.16);
-  --inset-top: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-island: 0 16px 40px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-dropdown: 0 20px 50px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-control: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-island: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-dropdown: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 40px rgba(0, 0, 0, 0.52);
+  --shadow-control: none;
 
-  /* Tipografía */
-  --text: #F6F6F7;
-  --text-2: #C6C6CC;
-  --text-3: #9E9EA8;
-  --disabled: #5E5E66;
+  /* Texto Zinc */
+  --text: #FAFAFA;
+  --text-2: #D4D4D8;
+  --text-3: #A1A1AA;
+  --text-4: #8E8E98;
+  --text-disabled: #63636E;
+  --disabled: #63636E;
+  --text-mute: #8E8E98;
 
-  /* Naranja neón eléctrico */
-  --neon: #FF7A00;
-  --neon-bright: #FFAD33;
-  --neon-deep: #FF6B00;
-  --neon-ink: #0A0602;
-  --neon-border: rgba(255, 122, 0, 0.45);
-  --neon-pill-bg: linear-gradient(180deg, rgba(255, 122, 0, 0.16) 0%, rgba(255, 107, 0, 0.07) 100%);
-  --neon-row-wash: linear-gradient(90deg, rgba(255, 122, 0, 0.10) 0%, rgba(255, 122, 0, 0.02) 42%, transparent 100%);
-  --setup-cols: repeat(4, minmax(0, 1fr));
-  --text-mute: #A1A1AA;
-  --neon-glow-sm: 0 0 12px rgba(255, 122, 0, 0.30);
-  --neon-glow-md: 0 0 18px rgba(255, 110, 0, 0.35);
-  --neon-glow-rail: 0 0 12px rgba(255, 122, 0, 0.58);
+  /* Acento vermilion, uso de bisturí */
+  --accent: #FF5C1A;
+  --accent-hover: #FF7A45;
+  --accent-ink: #09090B;
+  --accent-soft: rgba(255, 92, 26, 0.12);
+  --accent-ring: rgba(255, 92, 26, 0.45);
 
   /* Semánticos */
-  --bull: #1EE88B;
-  --bear: #FF686E;
-  --warn: #FFC226;
+  --bull: #3ECF8E;
+  --bear: #F87171;
+  --bull-soft: rgba(62, 207, 142, 0.12);
+  --bear-soft: rgba(248, 113, 113, 0.12);
+  --warn: #E3B341;
   --grid: rgba(255, 255, 255, 0.035);
 
   /* Skeletons más claros que el fondo */
-  --skel-base: #26262A;
-  --skel-hi: #35353A;
-  --skel-zone: #1B1B1F;
-  --skel-shimmer: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.055) 50%, transparent 100%);
+  --skel-base: #24242B;
+  --skel-hi: #32323C;
+  --skel-zone: #1B1B21;
+  --skel-shimmer: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.045) 50%, transparent 100%);
 
-  /* Alias de componentes */
-  --accent: var(--neon-bright);
-  --accent-alt: var(--neon);
-  --accent-ink: var(--neon-ink);
-  --line: var(--border-base);
+  --line: var(--border);
   --line-strong: var(--border-strong);
   --line-hover: var(--border-hover);
   --skel: var(--skel-base);
   --skel-strong: var(--skel-hi);
 
-  /* Radios, espaciado y fuentes */
   --r-panel: 14px;
+  --r-row: 10px;
   --r-control: 8px;
-  --r-row: 8px;
+  --r-badge: 6px;
+  --r-pill: 999px;
   --r-tag: 6px;
   --r-skel: 5px;
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 20px;
-  --s-6: 24px;
-  --s-8: 32px;
-  --font-ui: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
-  --font-num: "IBM Plex Mono", ui-monospace, monospace;
+  --setup-cols: repeat(4, minmax(0, 1fr));
+  --font-ui: "InterVariable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-num: "InterVariable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
