@@ -9,7 +9,6 @@ import {
   etiquetaP1,
   factor,
   frase,
-  motivo,
   nombreCorto,
   tickerCorto,
 } from "../../traducir";
@@ -20,6 +19,8 @@ import TradePlan from "./TradePlan";
 interface Props {
   setup: Setup | null;
   chart: ChartPayload | null;
+  selected?: string | null;
+  loading?: boolean;
   marco: Marco;
   clase: string;
   dir: string;
@@ -37,10 +38,10 @@ function zonaLejos(setup: Setup | null, chart: ChartPayload | null): boolean {
   return !setup?.en_zona && dist >= 1.2;
 }
 
-export default function ChartPanel({ setup, chart, marco, clase, dir, emptySearch, onMarco, onClase, onDir }: Props) {
+export default function ChartPanel({ setup, chart, selected, loading = false, marco, clase, dir, emptySearch, onMarco, onClase, onDir }: Props) {
   const [modo, setModo] = useState<ModoGrafico>("zonas");
   const [encuadre, setEncuadre] = useState<Encuadre>("setup");
-  const simbolo = setup?.activo ?? chart?.activo ?? "";
+  const simbolo = setup?.activo ?? chart?.activo ?? selected ?? "";
   const nombre = nombreCorto(simbolo, setup?.nombre ?? chart?.nombre);
   const ticker = tickerCorto(simbolo);
   const mercado = setup?.clase ?? chart?.clase;
@@ -103,16 +104,16 @@ export default function ChartPanel({ setup, chart, marco, clase, dir, emptySearc
         onModo={setModo}
         onEncuadre={setEncuadre}
       />
-      {chart && !chart.disponibilidad.disponible ? (
-        <div className="empty is-warn">
-          Sin datos para {marco}. {motivo(chart.disponibilidad.motivo)}
-          {chart.disponibilidad.limite ? ` ${chart.disponibilidad.limite}` : ""}
-        </div>
-      ) : null}
       {modo === "tradingview" ? (
         <TradingViewChart activo={simbolo} marco={marco} />
       ) : (
-        <Chart data={chart} marco={marco} encuadre={lejos ? encuadre : "setup"} />
+        <Chart
+          data={chart}
+          marco={marco}
+          encuadre={lejos ? encuadre : "setup"}
+          loading={loading}
+          simbolo={simbolo || null}
+        />
       )}
     </section>
   );

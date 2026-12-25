@@ -23,11 +23,10 @@ interface Props {
   salud: SaludVista;
   saludLista: boolean;
   actualizando: boolean;
-  cargandoFondo: boolean;
   demo: boolean;
 }
 
-export default function TopBar({ vista, onVista, salud, saludLista, actualizando, cargandoFondo, demo }: Props) {
+export default function TopBar({ vista, onVista, salud, saludLista, actualizando, demo }: Props) {
   const tono = actualizando ? "is-busy" : !salud.ok ? "is-down" : salud.alDia ? "is-ok" : "is-warn";
   const texto = actualizando
     ? "Actualizando"
@@ -74,7 +73,6 @@ export default function TopBar({ vista, onVista, salud, saludLista, actualizando
           {salud.cot ? <span className="status-date num">COT {salud.cot}</span> : null}
         </div>
       )}
-      {cargandoFondo ? <div className="topbar-progress" aria-hidden><span /></div> : null}
     </header>
   );
 }

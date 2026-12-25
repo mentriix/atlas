@@ -31,12 +31,12 @@
   --accent-glow: 0 0 12px rgba(176, 75, 255, 0.55);
   --accent-glow-tab: 0 0 10px rgba(176, 75, 255, 0.5);
 
-  --bull: #26A69A;
-  --bear: #EF5350;
+  --bull: #089981;
+  --bear: #F23645;
   --neutral: #9A9A9A;
   --warn: #E9B96E;
-  --bull-soft: rgba(38, 166, 154, 0.12);
-  --bear-soft: rgba(239, 83, 80, 0.12);
+  --bull-soft: rgba(8, 153, 129, 0.12);
+  --bear-soft: rgba(242, 54, 69, 0.12);
 
   --space-1: 4px;
   --space-2: 8px;

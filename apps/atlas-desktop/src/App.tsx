@@ -86,8 +86,14 @@ export default function App() {
   const [carga, setCarga] = useState<CargaEstado>({ fase: 1, progreso: 2, inicio: Date.now() });
   const faseDesde = useRef(Date.now());
   const chartRef = useRef<ChartPayload | null>(chart);
+  const detalleRef = useRef<string | null>(detalle);
+  const selRef = useRef<string | null>(sel);
+  const chartReq = useRef(0);
+  const chartCache = useRef(new Map<string, ChartPayload>());
   const cargarSetupsRef = useRef<(signal?: AbortSignal) => Promise<string | null>>(async () => null);
   chartRef.current = chart;
+  detalleRef.current = detalle;
+  selRef.current = sel;
 
   useEffect(() => {
     if (bootListo && DEMO !== "loading") return;
@@ -195,7 +201,7 @@ export default function App() {
       let elegido: string | null = null;
       setSetups(filtrados);
       setSel((prev) => {
-        elegido = prev && filtrados.some((s) => s.activo === prev) ? prev : filtrados[0]?.activo ?? null;
+        elegido = detalleRef.current ?? prev ?? filtrados[0]?.activo ?? null;
         return elegido;
       });
       setCargando(false);
@@ -225,14 +231,14 @@ export default function App() {
       let elegido: string | null = null;
       setSetups(ordenados);
       setSel((prev) => {
-        elegido = prev && ordenados.some((s) => s.activo === prev) ? prev : ordenados[0]?.activo ?? null;
+        elegido = detalleRef.current ?? prev ?? ordenados[0]?.activo ?? null;
         return elegido;
       });
       return elegido;
     } catch (e) {
       if (esAborto(e)) return null;
       setError(e instanceof Error ? e.message : "error");
-      return null;
+      return selRef.current;
     } finally {
       if (!signal?.aborted) setCargando(false);
     }
@@ -274,7 +280,10 @@ export default function App() {
           setCargandoChart(true);
           try {
             const payload = await reintentar(() => api.chart(simbolo, "1D", ctrl.signal), ctrl.signal);
-            if (!ctrl.signal.aborted) setChart(payload);
+            if (!ctrl.signal.aborted) {
+              chartCache.current.set(`${simbolo}|1D`, payload);
+              setChart(payload);
+            }
           } catch (e) {
             if (esAborto(e)) return;
           } finally {
@@ -341,15 +350,37 @@ export default function App() {
       setChart(DEMO_CHARTS[symbol] ?? null);
       return;
     }
+    const clave = `${symbol}|${tf}`;
+    const cached = chartCache.current.get(clave);
+    if (cached) {
+      chartCache.current.delete(clave);
+      chartCache.current.set(clave, cached);
+      setChart(cached);
+      setCargandoChart(false);
+      return;
+    }
     const actual = chartRef.current;
     if (actual && actual.activo === symbol && actual.marco === tf) return;
-    setChart(null);
+    const req = ++chartReq.current;
     setCargandoChart(true);
     const ctrl = new AbortController();
     reintentar(() => api.chart(symbol, tf, ctrl.signal), ctrl.signal)
-      .then((payload) => { if (!ctrl.signal.aborted) setChart(payload); })
-      .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); })
-      .finally(() => { if (!ctrl.signal.aborted) setCargandoChart(false); });
+      .then((payload) => {
+        if (ctrl.signal.aborted || req !== chartReq.current) return;
+        chartCache.current.set(clave, payload);
+        if (chartCache.current.size > 48) {
+          const antigua = chartCache.current.keys().next().value;
+          if (antigua) chartCache.current.delete(antigua);
+        }
+        setChart(payload);
+      })
+      .catch((e) => {
+        if (esAborto(e) || req !== chartReq.current) return;
+        setError(e instanceof Error ? e.message : "error");
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted && req === chartReq.current) setCargandoChart(false);
+      });
     return () => ctrl.abort();
   }, [sel, detalle, tf, vista, bootListo]);
 
@@ -375,6 +406,8 @@ export default function App() {
     setDetalle(simbolo);
     setSel(simbolo);
     setVista("setups");
+    const cached = chartCache.current.get(`${simbolo}|${tf}`);
+    if (cached) setChart(cached);
   };
 
   const cambiarVista = (siguiente: Vista) => {
@@ -385,8 +418,6 @@ export default function App() {
   const demoUi = DEMO === "loading";
   const sinConexion = Boolean(error) && !salud.ok && setups.length === 0 && DEMO !== "loading";
   const cargaVisible = DEMO === "loading" || (!bootListo && !sinConexion);
-  const cargandoFondo = bootListo && (actualizando || cargando || cargandoSesgos || cargandoActivos || cargandoChart);
-
   return (
     <div className="app">
       <TopBar
@@ -395,7 +426,6 @@ export default function App() {
         salud={salud}
         saludLista={saludLista}
         actualizando={actualizando}
-        cargandoFondo={cargandoFondo}
         demo={demoUi}
       />
       <main className="main">
@@ -417,6 +447,7 @@ export default function App() {
             selected={sel}
             setup={setupSel}
             chart={chart}
+            chartLoading={cargandoChart}
             query={q}
             marco={tf}
             clase={clase}

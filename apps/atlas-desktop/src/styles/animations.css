@@ -28,11 +28,6 @@
   to { transform: translateX(100%); }
 }
 
-@keyframes topbar-slide {
-  from { transform: translateX(-120%); }
-  to { transform: translateX(320%); }
-}
-
 .dd-menu {
   animation: dd-in 140ms var(--ease);
 }
@@ -51,8 +46,7 @@
   }
 
   .loading-logo,
-  .loading-sheen,
-  .topbar-progress > span {
+  .loading-sheen {
     animation: none;
   }
 }

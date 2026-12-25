@@ -175,25 +175,6 @@ button:disabled {
   width: 100%;
 }
 
-.topbar-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: #313131;
-  overflow: hidden;
-}
-
-.topbar-progress > span {
-  display: block;
-  height: 100%;
-  width: 36%;
-  background: #C06BFF;
-  box-shadow: 0 0 12px rgba(176, 75, 255, 0.55);
-  animation: topbar-slide 1.1s var(--ease) infinite;
-}
-
 .wordmark {
   display: flex;
   align-items: center;
@@ -699,9 +680,16 @@ button:disabled {
 .chart-island,
 .table-island {
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.chart-island {
+  flex: 1;
+  width: 100%;
+  height: 100%;
 }
 
 .page .panel {
@@ -953,8 +941,11 @@ button:disabled {
 
 .chart-wrap {
   position: relative;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
   margin: 10px 12px 12px;
   background: var(--chart-bg);
   border: 1px solid var(--border-subtle);
@@ -962,16 +953,24 @@ button:disabled {
   overflow: hidden;
 }
 
-.chart-host,
-.overlay {
+.chart-host {
   position: absolute;
   inset: 0;
+  z-index: 1;
 }
 
-.chart-host { z-index: 1; }
-.overlay {
-  z-index: 2;
+.chart-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 18px;
   pointer-events: none;
+  color: var(--text-3);
+  font-size: 12px;
+  background: linear-gradient(180deg, transparent 70%, rgba(27, 27, 27, 0.55));
 }
 
 .tv-wrap .tradingview-widget-container,

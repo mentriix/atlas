@@ -7,6 +7,7 @@ interface Props {
   selected: string | null;
   setup: Setup | null;
   chart: ChartPayload | null;
+  chartLoading?: boolean;
   query: string;
   marco: Marco;
   clase: string;
@@ -35,6 +36,8 @@ export default function SetupsView(props: Props) {
       <ChartPanel
         setup={props.setup}
         chart={props.chart}
+        selected={props.selected}
+        loading={props.chartLoading}
         marco={props.marco}
         clase={props.clase}
         dir={props.dir}
