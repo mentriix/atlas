@@ -1,29 +1,32 @@
 :root {
-  --bg: #090B10;
-  --bg-glow: radial-gradient(ellipse at 50% -20%, rgba(139, 131, 255, 0.045), transparent 55%), #090B10;
-  --surface-1: #0E1118;
-  --surface-2: #131720;
-  --surface-3: #191E29;
-  --surface-hover: #1B2130;
-  --surface-selected: #1D2035;
-  --chart-bg: #0C0F15;
-  --chart-grid-h: #1A202B;
-  --chart-grid-v: #171C26;
+  --bg: #070709;
+  --bg-glow: radial-gradient(ellipse at 50% -20%, rgba(139, 124, 255, 0.04), transparent 55%), #070709;
+  --surface-1: #101013;
+  --surface-2: #16161A;
+  --surface-3: #1E1E24;
+  --surface-hover: #1E1E24;
+  --surface-selected: #1E1E24;
+  --chart-bg: #0C0C0F;
+  --chart-grid-h: #1A1A20;
+  --chart-grid-v: #15151A;
+  --panel-sheen: linear-gradient(180deg, rgba(255,255,255,0.038) 0%, rgba(16,16,19,0.97) 22%, #101013 100%);
+  --panel-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 30px rgba(0,0,0,0.45);
+  --panel-border: 1px solid rgba(255,255,255,0.075);
 
-  --border-subtle: #1D2330;
-  --border: #2A3140;
-  --border-strong: #3B4456;
+  --border-subtle: #24242B;
+  --border: #32323C;
+  --border-strong: #32323C;
 
   --text-1: #F1F3F8;
   --text-2: #A6AEBE;
   --text-3: #7B8598;
   --text-disabled: #50596B;
 
-  --accent: #8B83FF;
-  --accent-bright: #B1AAFF;
-  --accent-dark: #6558D9;
-  --accent-soft: rgba(139, 131, 255, 0.14);
-  --accent-ring: rgba(139, 131, 255, 0.40);
+  --accent: #8B7CFF;
+  --accent-bright: #B4A9FF;
+  --accent-dark: #6756D9;
+  --accent-soft: rgba(139, 124, 255, 0.14);
+  --accent-ring: rgba(139, 124, 255, 0.40);
 
   --bull: #36D6A0;
   --bear: #F47185;
@@ -33,9 +36,9 @@
   --bull-soft: rgba(54, 214, 160, 0.12);
   --bear-soft: rgba(244, 113, 133, 0.12);
 
-  --skel-base: #141923;
-  --skel-surface: #1B2130;
-  --skel-hi: #252D3D;
+  --skel-base: #1A1A1F;
+  --skel-surface: #1A1A1F;
+  --skel-hi: #1A1A1F;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -58,7 +61,5 @@
   --font-num: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
 
   --topbar-h: 64px;
-  --list-min: 280px;
-  --list-max: 420px;
-  --list-default: 336px;
+  --list-w: 340px;
 }

@@ -40,10 +40,10 @@ const LOOKBACK: Record<Marco, number> = {
 
 const BULL = "#36D6A0";
 const BEAR = "#F47185";
-const ACCENT = "#8B83FF";
+const ACCENT = "#8B7CFF";
 const TEXT_2 = "#A6AEBE";
 const FONT_CHART = "Geist Mono Variable, Geist Mono, ui-monospace, monospace";
-const TAG_BG = "rgba(12, 15, 21, 0.92)";
+const TAG_BG = "rgba(12, 12, 15, 0.92)";
 const PILL_H = 18;
 const MIN_GAP_Y = 22;
 const RIGHT_OFFSET = 26;
@@ -55,8 +55,8 @@ const SUP_BRD = "rgba(244, 113, 133, 0.40)";
 const TEST_FILL_D = "rgba(54, 214, 160, 0.03)";
 const TEST_FILL_S = "rgba(244, 113, 133, 0.03)";
 const TEST_BRD = "rgba(141, 151, 171, 0.38)";
-const SETUP_FILL = "rgba(139, 131, 255, 0.10)";
-const SETUP_BRD = "rgba(139, 131, 255, 0.70)";
+const SETUP_FILL = "rgba(139, 124, 255, 0.10)";
+const SETUP_BRD = "rgba(139, 124, 255, 0.70)";
 
 function pill(
   ctx: CanvasRenderingContext2D,
@@ -394,7 +394,7 @@ function pintarZonas(
     const yE = series.priceToCoordinate(setup.entrada);
     const yS = series.priceToCoordinate(setup.stop);
     const yT = series.priceToCoordinate(setup.objetivo);
-    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: ACCENT, border: "rgba(139, 131, 255, 0.48)" });
+    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: ACCENT, border: "rgba(139, 124, 255, 0.48)" });
     if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: BEAR, border: "rgba(244, 113, 133, 0.40)" });
     if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: BULL, border: "rgba(54, 214, 160, 0.40)" });
   }
@@ -482,7 +482,7 @@ function pintarZonas(
 
   if (yC != null && last) {
     const precioY = Number(yC);
-    ctx.fillStyle = "#0C0F15";
+    ctx.fillStyle = "#0C0C0F";
     ctx.fillRect(axisLeft, precioY - 16, escalaW + 2, 32);
     pill(ctx, formatoPrecio(last.close), axisLeft, precioY, TEXT_2, "rgba(166, 174, 190, 0.28)", escalaW);
   }
@@ -526,7 +526,7 @@ export default function Chart({ data, marco, encuadre = "setup" }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#0C0F15" },
+        background: { type: ColorType.Solid, color: "#0C0C0F" },
         textColor: "#929CAF",
         fontFamily: FONT_CHART,
         fontSize: 12,
@@ -537,24 +537,24 @@ export default function Chart({ data, marco, encuadre = "setup" }: Props) {
         priceFormatter: (valor: number) => formatoPrecio(valor),
       },
       grid: {
-        vertLines: { visible: true, color: "#171C26", style: 0 },
-        horzLines: { visible: true, color: "#1A202B", style: 0 },
+        vertLines: { visible: true, color: "#15151A", style: 0 },
+        horzLines: { visible: true, color: "#1A1A20", style: 0 },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#596477", width: 1, style: 2, labelBackgroundColor: "#191E29" },
-        horzLine: { color: "#596477", width: 1, style: 2, labelBackgroundColor: "#191E29" },
+        vertLine: { color: "#596477", width: 1, style: 2, labelBackgroundColor: "#1E1E24" },
+        horzLine: { color: "#596477", width: 1, style: 2, labelBackgroundColor: "#1E1E24" },
       },
       rightPriceScale: {
         visible: true,
         borderVisible: true,
-        borderColor: "#1D2330",
+        borderColor: "#24242B",
         scaleMargins: { top: 0.06, bottom: 0.08 },
         minimumWidth: 78,
         entireTextOnly: true,
       },
       timeScale: {
-        borderColor: "#1D2330",
+        borderColor: "#24242B",
         timeVisible: true,
         secondsVisible: false,
         rightOffset: RIGHT_OFFSET,

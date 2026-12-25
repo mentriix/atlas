@@ -40,11 +40,35 @@ fn comando_atlas(programa: &str, args: &[&str]) -> Command {
     cmd
 }
 
+fn aplicar_data_dir(cmd: &mut Command) {
+    if std::env::var_os("ATLAS_DATA_DIR").is_some() {
+        return;
+    }
+    if std::path::Path::new("data").exists() {
+        return;
+    }
+    #[cfg(windows)]
+    if let Some(perfil) = std::env::var_os("USERPROFILE") {
+        let candidato = std::path::PathBuf::from(perfil)
+            .join("Desktop")
+            .join("Proyectos")
+            .join("ATLAS")
+            .join("data");
+        if candidato.exists() {
+            cmd.env("ATLAS_DATA_DIR", candidato);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
+}
+
 fn spawn_python_module(programa: &str, prefijo: &[&str]) -> Option<Child> {
     let puerto = API_PORT.to_string();
     let mut args: Vec<&str> = prefijo.to_vec();
     args.extend(["-m", "atlas", "serve", "--host", API_HOST, "--puerto", &puerto]);
-    comando_atlas(programa, &args).spawn().ok()
+    let mut cmd = comando_atlas(programa, &args);
+    aplicar_data_dir(&mut cmd);
+    cmd.spawn().ok()
 }
 
 fn spawn_sidecar() -> Option<Child> {
@@ -65,9 +89,9 @@ fn spawn_sidecar() -> Option<Child> {
         return Some(child);
     }
     let puerto = API_PORT.to_string();
-    comando_atlas("atlas", &["serve", "--host", API_HOST, "--puerto", &puerto])
-        .spawn()
-        .ok()
+    let mut cmd = comando_atlas("atlas", &["serve", "--host", API_HOST, "--puerto", &puerto]);
+    aplicar_data_dir(&mut cmd);
+    cmd.spawn().ok()
 }
 
 fn wait_healthy(timeout: Duration) -> bool {

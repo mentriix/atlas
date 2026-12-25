@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
 import { DEMO_CHARTS, DEMO_SALUD, DEMO_SESGOS, DEMO_SETUPS, DEMO_UNIVERSO, demoMode } from "./demo";
 import TopBar from "./ui/TopBar";
@@ -16,9 +16,6 @@ import {
 } from "./types";
 
 const DEMO = demoMode();
-const LIST_MIN = 280;
-const LIST_MAX = 420;
-const LIST_DEFAULT = 336;
 
 function esAborto(e: unknown) {
   return e instanceof DOMException && e.name === "AbortError";
@@ -83,9 +80,7 @@ export default function App() {
   const [cargandoActivos, setCargandoActivos] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
   const [actualizando, setActualizando] = useState(false);
-  const [listWidth, setListWidth] = useState(LIST_DEFAULT);
   const [ultimaSync, setUltimaSync] = useState<string | null>(null);
-  const drag = useRef(false);
 
   useEffect(() => {
     if (!cargando) {
@@ -271,37 +266,6 @@ export default function App() {
     return () => ctrl.abort();
   }, [sel, detalle, tf, vista]);
 
-  useEffect(() => {
-    const move = (e: PointerEvent) => {
-      if (!drag.current) return;
-      const next = Math.min(LIST_MAX, Math.max(LIST_MIN, e.clientX - 16));
-      setListWidth(next);
-    };
-    const up = () => {
-      drag.current = false;
-      document.body.style.cursor = "";
-      document.querySelector("[data-split-handle]")?.classList.remove("is-drag");
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-    };
-  }, []);
-
-  useEffect(() => {
-    const handle = document.querySelector("[data-split-handle]");
-    if (!handle) return;
-    const down = (e: Event) => {
-      drag.current = true;
-      document.body.style.cursor = "col-resize";
-      (e.currentTarget as HTMLElement).classList.add("is-drag");
-    };
-    handle.addEventListener("pointerdown", down);
-    return () => handle.removeEventListener("pointerdown", down);
-  }, [vista, mostrarCarga, cargando]);
-
   const setupSel = useMemo(() => setups.find((s) => s.activo === sel) ?? null, [setups, sel]);
   const grupos = useMemo(() => ["Todos", ...Array.from(new Set(universo.map((u) => u.grupo))).sort()], [universo]);
   const conteoClase = useMemo(() => {
@@ -368,7 +332,6 @@ export default function App() {
             dir={dir}
             loading={mostrarCarga}
             demo={demoUi}
-            listWidth={listWidth}
             onQuery={setQ}
             onSelect={setSel}
             onClear={() => { setQ(""); setClase("Todos"); setDir("Todos"); }}

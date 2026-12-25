@@ -1,4 +1,13 @@
-const BASE = import.meta.env.VITE_API_BASE ?? "";
+function esTauri(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    "__TAURI_INTERNALS__" in window
+    || window.location.hostname === "tauri.localhost"
+    || window.location.protocol === "tauri:"
+  );
+}
+
+const BASE = import.meta.env.VITE_API_BASE ?? (esTauri() ? "http://127.0.0.1:8765" : "");
 
 import type { ChartPayload } from "./types";
 
