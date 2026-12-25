@@ -39,12 +39,23 @@ const LOOKBACK: Record<Marco, number> = {
 
 const BULL = "#1EE88B";
 const BEAR = "#FF686E";
-const NEON = "#FF7A00";
 const NEON_BRIGHT = "#FFAD33";
 const TEXT_2 = "#C6C6CC";
 const TAG_BG = "rgba(11, 11, 13, 0.88)";
 const PILL_H = 18;
-const SAFE_PAD = 6;
+const MIN_GAP_Y = 22;
+
+const TV_DEM_FRESH = "rgba(35, 195, 98, 0.30)";
+const TV_SUP_FRESH = "rgba(208, 72, 72, 0.30)";
+const TV_DEM_SETUP = "rgba(35, 195, 98, 0.34)";
+const TV_SUP_SETUP = "rgba(208, 72, 72, 0.34)";
+const TV_TESTED = "rgba(58, 58, 58, 0.30)";
+const TV_BORDER = "#AA8837";
+const TV_BASE = "rgba(235, 215, 45, 0.45)";
+const TV_TEXT = "#FFE543";
+const TV_TEXT_TST = "#D2D2DA";
+const TV_SETUP_BRD = "#FF7A00";
+const TV_SETUP_TXT = "#FFAD33";
 
 function pill(
   ctx: CanvasRenderingContext2D,
@@ -108,14 +119,62 @@ function mismaZonaSetup(z: Zona, setup: ChartPayload["setup"]) {
     && Math.abs(z.distal - setup.distal) < 1e-4;
 }
 
-function zonasCandidatas(zonas: Zona[], setup: ChartPayload["setup"]): Zona[] {
-  const base = zonas
-    .filter((z) => !z.rota && z.toques <= 1 && (z.tier === "A+" || z.tier === "A" || z.tier === "B"))
-    .sort((a, b) => b.calidad - a.calidad)
-    .slice(0, 10);
-  const setupZona = zonas.find((z) => mismaZonaSetup(z, setup));
-  if (setupZona && !base.includes(setupZona)) return [setupZona, ...base.slice(0, 9)];
-  return base;
+function esTesteada(z: Zona) {
+  return !z.fresca || (z.toques ?? 0) >= 1;
+}
+
+function centroZona(z: Zona) {
+  return (z.proximal + z.distal) / 2;
+}
+
+function distPrecio(z: Zona, precio: number) {
+  return Math.abs(centroZona(z) - precio);
+}
+
+function conAlpha(color: string, alpha: number) {
+  return color.replace(/[\d.]+\)$/, `${alpha})`);
+}
+
+function zonasCandidatas(zonas: Zona[], setup: ChartPayload["setup"], precio: number): Zona[] {
+  const pool = zonas.filter((z) => !z.rota);
+  const setupZona = pool.find((z) => mismaZonaSetup(z, setup)) ?? zonas.find((z) => mismaZonaSetup(z, setup)) ?? null;
+  const tipoSetup = setupZona?.tipo ?? (setup?.direccion === "BAJISTA" ? "oferta" : "demanda");
+  const tipoOpuesto = tipoSetup === "demanda" ? "oferta" : "demanda";
+  const tp = setup?.objetivo;
+  const primeraOpuesta = pool
+    .filter((z) => z.tipo === tipoOpuesto && z !== setupZona)
+    .sort((a, b) => {
+      if (tp != null) return Math.abs(centroZona(a) - tp) - Math.abs(centroZona(b) - tp);
+      return distPrecio(a, precio) - distPrecio(b, precio);
+    })[0] ?? null;
+
+  const porLado = (tipo: "demanda" | "oferta") => {
+    const lado = pool
+      .filter((z) => z.tipo === tipo)
+      .sort((a, b) => distPrecio(a, precio) - distPrecio(b, precio) || b.calidad - a.calidad);
+    const elegidas: Zona[] = [];
+    const meter = (z: Zona | null) => {
+      if (!z || z.tipo !== tipo || elegidas.includes(z) || elegidas.length >= 4) return;
+      elegidas.push(z);
+    };
+    meter(setupZona);
+    meter(primeraOpuesta);
+    for (const z of lado) meter(z);
+    return elegidas;
+  };
+
+  let out = [...porLado("demanda"), ...porLado("oferta")];
+  const must = [setupZona, primeraOpuesta].filter((z): z is Zona => Boolean(z));
+  for (const z of must) {
+    if (!out.includes(z)) out.unshift(z);
+  }
+  if (out.length > 6) {
+    const resto = out
+      .filter((z) => !must.includes(z))
+      .sort((a, b) => Number(esTesteada(a)) - Number(esTesteada(b)) || distPrecio(a, precio) - distPrecio(b, precio));
+    out = [...must, ...resto].slice(0, 6);
+  }
+  return out;
 }
 
 function rangoBase(data: ChartPayload, marco: Marco): { min: number; max: number } | null {
@@ -145,17 +204,11 @@ function zonaEnRango(z: Zona, min: number, max: number) {
 
 function zonasVisibles(data: ChartPayload, marco: Marco): Zona[] {
   const rango = rangoBase(data, marco);
-  const candidatas = zonasCandidatas(data.zonas, data.setup);
+  const precio = data.velas[data.velas.length - 1]?.close ?? data.setup?.entrada ?? 0;
+  const candidatas = zonasCandidatas(data.zonas, data.setup, precio);
   if (!rango) return candidatas;
   const pad = Math.max((rango.max - rango.min) * 0.04, 0.2);
   return candidatas.filter((z) => mismaZonaSetup(z, data.setup) || zonaEnRango(z, rango.min - pad, rango.max + pad));
-}
-
-function cajasSolapan(
-  a: { x: number; y: number; w: number; h: number },
-  b: { x: number; y: number; w: number; h: number },
-) {
-  return a.x < b.x + b.w + 4 && a.x + a.w + 4 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
 }
 
 function pintarZonas(
@@ -185,138 +238,159 @@ function pintarZonas(
   if (t1 == null) return;
 
   const visibles = zonasVisibles(data, marco);
-  const escala = chart.priceScale("right").width() || 72;
-  const xFin = Math.max(40, plotW - escala - 2);
+  const escalaW = chart.priceScale("right").width() || 72;
+  const escala = escalaW;
+  const plotRight = Math.max(40, plotW - escalaW - 1);
   const plotBottom = h - 28;
-  const ocupadas: Array<{ x: number; y: number; w: number; h: number }> = [];
+  const precioRef = data.velas[data.velas.length - 1]?.close ?? data.setup?.entrada ?? 0;
+
+  const xLast = chart.timeScale().timeToCoordinate(velas[velas.length - 1].time as UTCTimestamp);
+  const xPrev = velas.length > 1
+    ? chart.timeScale().timeToCoordinate(velas[velas.length - 2].time as UTCTimestamp)
+    : null;
+  const barW = Math.max(4, Math.min(18, Math.abs((xLast ?? 0) - (xPrev ?? 0)) || 8));
+  const halfBar = Math.round(barW / 2);
+
+  type CajaZona = {
+    z: Zona;
+    setupZona: boolean;
+    demanda: boolean;
+    left: number;
+    top: number;
+    height: number;
+    baseW: number;
+    yP: number;
+  };
+  const cajas: CajaZona[] = [];
 
   const ordenadas = [...visibles].sort((a, b) => {
-    const as = mismaZonaSetup(a, data.setup) ? 1 : 0;
-    const bs = mismaZonaSetup(b, data.setup) ? 1 : 0;
-    return bs - as || b.calidad - a.calidad;
+    const as = mismaZonaSetup(a, data.setup) ? 2 : (esTesteada(a) ? 0 : 1);
+    const bs = mismaZonaSetup(b, data.setup) ? 2 : (esTesteada(b) ? 0 : 1);
+    return as - bs;
   });
-
-  const lineasZona: number[] = [];
-  for (const z of ordenadas) {
-    const yP0 = series.priceToCoordinate(z.proximal);
-    const yD0 = series.priceToCoordinate(z.distal);
-    if (yP0 != null) lineasZona.push(Number(yP0));
-    if (yD0 != null) lineasZona.push(Number(yD0));
-  }
-  if (data.setup) {
-    const yE0 = series.priceToCoordinate(data.setup.entrada);
-    if (yE0 != null) lineasZona.push(Number(yE0));
-  }
-
-  const cruzaLinea = (top: number, th: number) =>
-    lineasZona.some((yLine) => yLine >= top - 1 && yLine <= top + th + 1);
 
   for (const z of ordenadas) {
     const setupZona = mismaZonaSetup(z, data.setup);
-    const x1raw = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
-    const x2raw = chart.timeScale().timeToCoordinate(t1 as UTCTimestamp);
     const yP = series.priceToCoordinate(z.proximal);
     const yD = series.priceToCoordinate(z.distal);
     if (yP == null || yD == null) continue;
-    const x1 = x1raw == null ? 8 : x1raw;
-    const x2 = x2raw == null ? xFin : x2raw;
-    const left = Math.max(0, Math.min(x1, x2));
-    const right = Math.min(xFin, Math.max(x1, x2));
-    const width = Math.max(8, right - left);
-    const top = Math.min(yP, yD);
-    const rawHeight = Math.max(3, Math.abs(yD - yP));
+    let top = Math.min(Number(yP), Number(yD));
+    let height = Math.abs(Number(yD) - Number(yP));
+    if (height < 4) {
+      const mid = (Number(yP) + Number(yD)) / 2;
+      top = mid - 2;
+      height = 4;
+    }
     if (top >= plotBottom) continue;
-    const height = Math.min(rawHeight, plotBottom - top);
+    height = Math.min(height, plotBottom - top);
     const demanda = z.tipo === "demanda";
 
-    const grad = ctx.createLinearGradient(0, yP, 0, yD);
-    if (demanda) {
-      if (setupZona) {
-        grad.addColorStop(0, "rgba(30, 232, 139, 0.20)");
-        grad.addColorStop(1, "rgba(30, 232, 139, 0.03)");
-      } else {
-        grad.addColorStop(0, "rgba(30, 232, 139, 0.10)");
-        grad.addColorStop(1, "rgba(30, 232, 139, 0.015)");
-      }
-    } else if (setupZona) {
-      grad.addColorStop(0, "rgba(255, 104, 110, 0.20)");
-      grad.addColorStop(1, "rgba(255, 104, 110, 0.03)");
+    const xStartRaw = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
+    const xEndRaw = chart.timeScale().timeToCoordinate(z.unix_fin as UTCTimestamp);
+    let left = 0;
+    let baseW = 4;
+    if (xStartRaw != null) {
+      left = Math.max(0, Math.round(Number(xStartRaw) - halfBar));
+      const rawBaseRight = xEndRaw != null ? Math.round(Number(xEndRaw) + halfBar) : left + Math.max(10, barW);
+      baseW = Math.max(Math.max(8, barW), Math.min(rawBaseRight - left, Math.min(64, (plotRight - left) * 0.30)));
+    } else if (xEndRaw != null && Number(xEndRaw) > 0) {
+      left = 0;
+      baseW = Math.min(Math.round(Number(xEndRaw) + halfBar), 64);
     } else {
-      grad.addColorStop(0, "rgba(255, 104, 110, 0.10)");
-      grad.addColorStop(1, "rgba(255, 104, 110, 0.015)");
+      left = 0;
+      baseW = 4;
     }
-    ctx.fillStyle = grad;
-    ctx.fillRect(left, top, width, height);
+
+    cajas.push({ z, setupZona, demanda, left, top, height, baseW, yP: Number(yP) });
+  }
+
+  const secundariasSolapan = (caja: CajaZona) =>
+    !caja.setupZona && cajas.some((otra) => {
+      if (otra === caja || otra.setupZona) return false;
+      return caja.top < otra.top + otra.height && otra.top < caja.top + caja.height;
+    });
+
+  for (const caja of cajas) {
+    const { z, setupZona, demanda, left, top, height, baseW, yP } = caja;
+    let fill = setupZona
+      ? (demanda ? TV_DEM_SETUP : TV_SUP_SETUP)
+      : (esTesteada(z) ? TV_TESTED : (demanda ? TV_DEM_FRESH : TV_SUP_FRESH));
+    if (secundariasSolapan(caja)) fill = conAlpha(fill, 0.20);
+    ctx.fillStyle = fill;
+    ctx.fillRect(left, top, Math.max(1, plotRight - left), height);
+
+    ctx.fillStyle = TV_BASE;
+    ctx.fillRect(left, top, baseW, height);
 
     ctx.save();
-    ctx.strokeStyle = demanda ? "rgba(30, 232, 139, 0.22)" : "rgba(255, 104, 110, 0.22)";
+    ctx.strokeStyle = setupZona ? TV_SETUP_BRD : TV_BORDER;
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(left, yD);
-    ctx.lineTo(left + width, yD);
-    ctx.stroke();
+    ctx.setLineDash(setupZona ? [2.5, 2] : [1.5, 2.5]);
+    ctx.strokeRect(
+      Math.floor(left) + 0.5,
+      Math.floor(top) + 0.5,
+      Math.max(1, Math.round(plotRight - left) - 1),
+      Math.max(1, Math.round(height) - 1),
+    );
     ctx.restore();
 
-    ctx.save();
     if (setupZona) {
-      ctx.strokeStyle = NEON;
+      ctx.save();
+      ctx.strokeStyle = TV_SETUP_BRD;
       ctx.lineWidth = 1.5;
       ctx.shadowColor = "rgba(255, 122, 0, 0.45)";
       ctx.shadowBlur = 6;
-    } else {
-      ctx.strokeStyle = demanda ? BULL : BEAR;
-      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left, yP);
+      ctx.lineTo(plotRight, yP);
+      ctx.stroke();
+      ctx.restore();
     }
-    ctx.beginPath();
-    ctx.moveTo(left, yP);
-    ctx.lineTo(left + width, yP);
-    ctx.stroke();
+  }
+
+  ctx.font = '600 10px "IBM Plex Mono", monospace';
+  const etiquetas: Array<{ x: number; y: number; w: number; h: number }> = [];
+  const prioridad = [...cajas].sort((a, b) => {
+    const pa = a.setupZona ? 0 : (esTesteada(a.z) ? 2 : 1);
+    const pb = b.setupZona ? 0 : (esTesteada(b.z) ? 2 : 1);
+    return pa - pb || distPrecio(a.z, precioRef) - distPrecio(b.z, precioRef);
+  });
+  const reservaDerecha = plotRight - 78;
+  for (const caja of prioridad) {
+    const { z, setupZona, demanda, left, top, height, baseW } = caja;
+    const texto = setupZona
+      ? "ZONA DEL SETUP"
+      : (esTesteada(z)
+        ? (demanda ? "DEMANDA TESTEADA" : "OFERTA TESTEADA")
+        : (demanda ? "DEMANDA FRESCA" : "OFERTA FRESCA"));
+    const color = setupZona ? TV_SETUP_TXT : (esTesteada(z) ? TV_TEXT_TST : TV_TEXT);
+    const textW = ctx.measureText(texto).width;
+    let labelX = Math.min(plotRight - textW - 14, left + baseW + 10);
+    const fuera = height < 16;
+    const labelY = fuera ? top - 5 : top + height / 2 + 3.5;
+    const cajaTxt = () => ({ x: labelX, y: fuera ? labelY - 10 : labelY - 11, w: textW, h: 13 });
+    const choca = () => etiquetas.some((prev) => {
+      const cur = cajaTxt();
+      const prevMid = prev.y + prev.h / 2;
+      const curMid = cur.y + cur.h / 2;
+      return Math.abs(prevMid - curMid) < 13
+        && cur.x < prev.x + prev.w
+        && cur.x + cur.w > prev.x;
+    });
+    if (choca()) {
+      labelX += 130;
+      if (labelX + textW > reservaDerecha || choca()) continue;
+    }
+    if (labelX + textW > plotRight - 8) continue;
+    etiquetas.push(cajaTxt());
+    ctx.save();
+    if (fuera) {
+      ctx.shadowColor = "rgba(11,11,13,0.9)";
+      ctx.shadowBlur = 2;
+    }
+    ctx.fillStyle = color;
+    ctx.fillText(texto, labelX, labelY);
     ctx.restore();
-
-    const nombre = setupZona ? "Zona del setup" : (demanda ? "Demanda" : "Oferta");
-    const textColor = setupZona ? NEON_BRIGHT : (demanda ? BULL : BEAR);
-    const borderColor = setupZona
-      ? "rgba(255, 122, 0, 0.48)"
-      : (demanda ? "rgba(30, 232, 139, 0.38)" : "rgba(255, 104, 110, 0.38)");
-    ctx.font = "500 10.5px IBM Plex Mono, monospace";
-    const tw = ctx.measureText(nombre).width + 14;
-    const th = PILL_H;
-    let lx = left + 4;
-    if (lx + tw > xFin) lx = Math.max(4, xFin - tw);
-
-    let ly: number | null = null;
-    if (setupZona) {
-      const candidatos: number[] = [];
-      candidatos.push(demanda ? yP - th - SAFE_PAD : yP + SAFE_PAD);
-      candidatos.push(demanda ? Math.max(yP, yD) + SAFE_PAD : Math.min(yP, yD) - th - SAFE_PAD);
-      candidatos.push(demanda ? yP + SAFE_PAD : yP - th - SAFE_PAD);
-      for (const cand of candidatos) {
-        if (cand < 2 || cand + th > plotBottom) continue;
-        if (cruzaLinea(cand, th)) continue;
-        const caja = { x: lx, y: cand, w: tw, h: th };
-        if (ocupadas.some((prev) => cajasSolapan(caja, prev))) continue;
-        ly = cand;
-        break;
-      }
-    } else {
-      if (height < 14) continue;
-      ly = demanda ? yP + 4 : yP - th - 4;
-      const bandTop = Math.min(yP, yD);
-      const bandBot = Math.max(yP, yD);
-      if (ly < bandTop) ly = bandTop;
-      if (ly + th > bandBot && bandBot - bandTop >= th) ly = bandBot - th;
-      if (ly < 2 || ly + th > plotBottom) continue;
-      let caja = { x: lx, y: ly, w: tw, h: th };
-      const choca = () => ocupadas.some((prev) => cajasSolapan(caja, prev));
-      if (choca()) {
-        lx += 84;
-        caja = { x: lx, y: ly, w: tw, h: th };
-        if (lx + tw > xFin || choca()) continue;
-      }
-    }
-    if (ly == null) continue;
-    ocupadas.push({ x: lx, y: ly, w: tw, h: th });
-    pill(ctx, nombre, lx, ly + th / 2, textColor, borderColor);
   }
 
   const last = velas[velas.length - 1];
@@ -348,7 +422,7 @@ function pintarZonas(
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(0, Number(yC));
-    ctx.lineTo(axisLeft, Number(yC));
+    ctx.lineTo(plotRight, Number(yC));
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -356,7 +430,7 @@ function pintarZonas(
   if (marcas.length) {
     ctx.font = "500 10.5px IBM Plex Mono, monospace";
     const tagH = PILL_H;
-    const minGap = 4;
+    const minGap = MIN_GAP_Y - tagH;
     const colocadas: Array<{
       y: number;
       labelY: number;
@@ -409,10 +483,10 @@ function pintarZonas(
       if (m.locked) continue;
       ctx.strokeStyle = m.color;
       ctx.lineWidth = 1;
-      ctx.setLineDash([5, 4]);
+      ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(0, m.y);
-      ctx.lineTo(axisLeft, m.y);
+      ctx.lineTo(plotRight, m.y);
       ctx.stroke();
       ctx.setLineDash([]);
       pill(ctx, m.texto, m.x, m.labelY, m.color, m.border);
@@ -495,6 +569,8 @@ export default function Chart({ data, marco }: Props) {
         horzLine: { color: "rgba(255, 255, 255, 0.16)", width: 1, style: 2, labelBackgroundColor: "#141416" },
       },
       rightPriceScale: {
+        visible: Boolean(data),
+        borderVisible: Boolean(data),
         borderColor: "rgba(255, 255, 255, 0.05)",
         scaleMargins: { top: 0.04, bottom: 0.06 },
         minimumWidth: 78,
@@ -598,7 +674,7 @@ export default function Chart({ data, marco }: Props) {
   }, [data, marco]);
 
   return (
-    <div className="chart-wrap" data-testid="chart" ref={wrap}>
+    <div className={`chart-wrap ${data ? "" : "is-empty"}`} data-testid="chart" ref={wrap}>
       <div ref={host} className="chart-host" />
       <canvas ref={overlay} className="overlay" data-testid="chart-overlay" />
       <div className={`ohlc-legend ${ohlc ? "is-on" : ""}`} aria-hidden={!ohlc}>

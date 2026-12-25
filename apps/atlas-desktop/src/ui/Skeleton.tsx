@@ -78,9 +78,9 @@ export function SkeletonGrafico() {
         </div>
       </div>
       <div className="skel-plot" aria-hidden>
-        <span className="skel-band" style={{ top: "14%" }} />
-        <span className="skel-band" style={{ top: "38%" }} />
-        <span className="skel-band" style={{ top: "78%" }} />
+        <span className="skel-band" style={{ top: "14%" }}><i className="skel-band-base" /></span>
+        <span className="skel-band" style={{ top: "38%" }}><i className="skel-band-base" /></span>
+        <span className="skel-band" style={{ top: "78%" }}><i className="skel-band-base" /></span>
         <div className="skel-candles">
           {CANDLES.map((c, i) => (
             <span className="skel-candle" key={i} style={{ width: c.width }}>

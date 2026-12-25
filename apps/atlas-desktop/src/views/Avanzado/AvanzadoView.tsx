@@ -141,6 +141,7 @@ export default function AvanzadoView({ salud, universoCount, conteoClase, conteo
           <div className="plain-row"><span>Estacionalidad</span><b>Confluencia, no decide sola</b></div>
           <div className="plain-row"><span>Valoración</span><b>Umbral ±75</b></div>
           <div className="plain-row"><span>Flujo</span><b>Futuros primero</b></div>
+          <div className="plain-row"><span>Umbral sesgo</span><b>Puntuación ≥ ±2</b></div>
         </section>
         <section className="island adv-panel">
           <h2><span className="step-badge">02</span>Paso 2: Zonas</h2>
