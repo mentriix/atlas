@@ -3,7 +3,7 @@ import DataTable from "../../ui/DataTable";
 import Dropdown from "../../ui/Dropdown";
 import EmptyState from "../../ui/EmptyState";
 import SearchField from "../../ui/SearchField";
-import { SkeletonTabla } from "../../ui/Skeleton";
+import LoadingScreen, { type CargaEstado } from "../../ui/LoadingScreen";
 import {
   etiquetaClase,
   etiquetaDir,
@@ -41,16 +41,17 @@ interface Props {
   query: string;
   loading: boolean;
   demo: boolean;
+  carga: CargaEstado;
   onClase: (clase: string) => void;
   onQuery: (value: string) => void;
   onOpen: (simbolo: string) => void;
 }
 
-export default function SesgosView({ sesgos, clase, query, loading, demo, onClase, onQuery, onOpen }: Props) {
+export default function SesgosView({ sesgos, clase, query, demo, carga, onClase, onQuery, onOpen }: Props) {
   const [sesgoFiltro, setSesgoFiltro] = useState<"Todos" | "ALCISTA" | "BAJISTA" | "NEUTRAL">("Todos");
   const [sortId, setSortId] = useState("activo");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
-  const showSkeleton = demo || loading || !sesgos;
+  const showCarga = demo || !sesgos;
   const filtrar = (f: FilaSesgo) =>
     (clase === "Todos" || f.clase === clase)
     && (sesgoFiltro === "Todos" || f.sesgo === sesgoFiltro)
@@ -139,7 +140,7 @@ export default function SesgosView({ sesgos, clase, query, loading, demo, onClas
       </div>
       <section className="panel table-island">
         <div className="table-scroll">
-          {showSkeleton ? <SkeletonTabla rows={12} cols={5} /> : (
+          {showCarga ? <LoadingScreen carga={carga} /> : (
             <DataTable
               columns={COLUMNAS}
               rows={filas}

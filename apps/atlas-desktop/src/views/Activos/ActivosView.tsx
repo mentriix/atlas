@@ -3,7 +3,7 @@ import DataTable from "../../ui/DataTable";
 import Dropdown from "../../ui/Dropdown";
 import EmptyState from "../../ui/EmptyState";
 import SearchField from "../../ui/SearchField";
-import { SkeletonTabla } from "../../ui/Skeleton";
+import LoadingScreen, { type CargaEstado } from "../../ui/LoadingScreen";
 import {
   etiquetaClase,
   etiquetaDir,
@@ -45,6 +45,7 @@ interface Props {
   query: string;
   loading: boolean;
   demo: boolean;
+  carga: CargaEstado;
   onClase: (clase: string) => void;
   onGrupo: (grupo: string) => void;
   onQuery: (value: string) => void;
@@ -52,12 +53,12 @@ interface Props {
 }
 
 export default function ActivosView({
-  universo, sesgoPorActivo, grupos, clase, grupo, query, loading, demo,
+  universo, sesgoPorActivo, grupos, clase, grupo, query, loading, demo, carga,
   onClase, onGrupo, onQuery, onOpen,
 }: Props) {
   const [sortId, setSortId] = useState("activo");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
-  const showSkeleton = demo || loading;
+  const showCarga = demo || (loading && universo.length === 0);
   const filas = useMemo(() => universo
     .filter((u) =>
       (clase === "Todos" || u.clase === clase)
@@ -110,7 +111,7 @@ export default function ActivosView({
       </div>
       <section className="panel table-island">
         <div className="table-scroll">
-          {showSkeleton ? <SkeletonTabla rows={12} cols={6} /> : (
+          {showCarga ? <LoadingScreen carga={carga} /> : (
             <DataTable
               columns={COLUMNAS}
               rows={filas}

@@ -164,6 +164,7 @@ button:disabled {
 }
 
 .topbar {
+  position: relative;
   height: var(--topbar-h);
   flex: none;
   display: grid;
@@ -172,6 +173,24 @@ button:disabled {
   gap: 16px;
   padding: 0 4px;
   width: 100%;
+}
+
+.topbar-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #242424;
+  overflow: hidden;
+}
+
+.topbar-progress > span {
+  display: block;
+  height: 100%;
+  width: 36%;
+  background: #8B7CFF;
+  animation: topbar-slide 1.1s var(--ease) infinite;
 }
 
 .wordmark {
@@ -546,7 +565,7 @@ button:disabled {
 
 .btn-primary.is-ok {
   background: var(--bull);
-  color: #070709;
+  color: #0A0A0A;
 }
 
 .btn-primary.is-error {
@@ -611,16 +630,62 @@ button:disabled {
   gap: 6px;
 }
 
-.skel {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  background: #1A1A1F;
-  border-radius: 8px;
+.loading-screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: #141414;
+  border: 1px solid #272727;
+  border-radius: 14px;
 }
 
-.skel-strong {
-  background: #1A1A1F;
+.loading-logo {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  animation: loading-float 2.8s var(--ease) infinite;
+}
+
+.loading-status {
+  margin: 0;
+  color: #B0B0B0;
+  font-size: 14px;
+}
+
+.loading-track {
+  width: min(420px, 80%);
+  height: 8px;
+  border-radius: 999px;
+  background: #242424;
+  overflow: hidden;
+}
+
+.loading-fill {
+  position: relative;
+  height: 100%;
+  border-radius: 999px;
+  background: #8B7CFF;
+  transition: width 180ms var(--ease);
+  overflow: hidden;
+}
+
+.loading-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  animation: loading-sheen 1.4s linear infinite;
+}
+
+.loading-meta {
+  display: flex;
+  gap: 16px;
+  color: #8C8C8C;
+  font-size: 12px;
 }
 
 .list-island,
@@ -699,7 +764,7 @@ button:disabled {
 }
 
 .setup-row.is-selected {
-  background: var(--surface-selected);
+  background: #211F2A;
 }
 
 .setup-row.is-selected::before {
@@ -709,7 +774,7 @@ button:disabled {
   top: 10px;
   bottom: 10px;
   width: 2px;
-  background: var(--accent);
+  background: #8B7CFF;
 }
 
 .setup-row-top,
@@ -933,7 +998,7 @@ button:disabled {
   height: 24px;
   padding: 0 10px;
   border-radius: 6px;
-  background: rgba(12, 15, 21, 0.92);
+  background: rgba(17, 17, 17, 0.92);
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -1011,7 +1076,7 @@ button:disabled {
   top: 0;
   z-index: 2;
   height: 36px;
-  background: var(--surface-1);
+  background: var(--surface-2);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -1172,105 +1237,6 @@ button:disabled {
   color: var(--accent);
   font-family: var(--font-num);
   margin-right: 8px;
-}
-
-.skel-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.skel-row {
-  min-height: 84px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.skel-row-top,
-.skel-row-metrics {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.skel-chart {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.skel-plot {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  margin: 10px 12px 12px;
-  background: var(--chart-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--r-inner);
-  overflow: hidden;
-}
-
-.skel-band {
-  position: absolute;
-  left: 12px;
-  right: 44px;
-  height: 28px;
-  background: var(--skel-base);
-  border-radius: 4px;
-}
-
-.skel-candles {
-  position: absolute;
-  inset: 16px 48px 28px 12px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.skel-candle {
-  position: relative;
-  width: 8px;
-  height: 100%;
-}
-
-.skel-wick {
-  position: absolute;
-  left: 50%;
-  width: 1px;
-  margin-left: -0.5px;
-  background: var(--skel-hi);
-}
-
-.skel-body {
-  position: absolute;
-  left: 0;
-  width: 7px;
-  background: var(--skel-surface);
-  border-radius: 1px;
-}
-
-.skel-axis {
-  position: absolute;
-  top: 20px;
-  right: 8px;
-  bottom: 48px;
-  width: 36px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-}
-
-.skel-time {
-  position: absolute;
-  left: 16px;
-  right: 56px;
-  bottom: 10px;
-  display: flex;
-  justify-content: space-between;
 }
 
 .count-total {

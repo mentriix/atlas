@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import { DEMO_CHARTS, DEMO_SALUD, DEMO_SESGOS, DEMO_SETUPS, DEMO_UNIVERSO, demoMode } from "./demo";
+import LoadingScreen, { progresoAsintotico, type CargaEstado } from "./ui/LoadingScreen";
 import TopBar from "./ui/TopBar";
 import ActivosView from "./views/Activos/ActivosView";
 import AvanzadoView from "./views/Avanzado/AvanzadoView";
@@ -75,21 +76,37 @@ export default function App() {
   const [saludLista, setSaludLista] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(DEMO !== "data" && DEMO !== "empty");
-  const [mostrarCarga, setMostrarCarga] = useState(DEMO === "loading");
   const [cargandoSesgos, setCargandoSesgos] = useState(false);
   const [cargandoActivos, setCargandoActivos] = useState(false);
+  const [cargandoChart, setCargandoChart] = useState(false);
   const [detalle, setDetalle] = useState<string | null>(null);
   const [actualizando, setActualizando] = useState(false);
   const [ultimaSync, setUltimaSync] = useState<string | null>(null);
+  const [bootListo, setBootListo] = useState(DEMO === "data" || DEMO === "empty");
+  const [carga, setCarga] = useState<CargaEstado>({ fase: 1, progreso: 2, inicio: Date.now() });
+  const faseDesde = useRef(Date.now());
+  const chartRef = useRef<ChartPayload | null>(chart);
+  const cargarSetupsRef = useRef<(signal?: AbortSignal) => Promise<string | null>>(async () => null);
+  chartRef.current = chart;
 
   useEffect(() => {
-    if (!cargando) {
-      setMostrarCarga(false);
-      return;
-    }
-    const t = window.setTimeout(() => setMostrarCarga(true), 180);
-    return () => window.clearTimeout(t);
-  }, [cargando]);
+    if (bootListo && DEMO !== "loading") return;
+    const id = window.setInterval(() => {
+      setCarga((prev) => ({
+        ...prev,
+        progreso: DEMO === "loading"
+          ? Math.min(96, prev.progreso + 1.4)
+          : progresoAsintotico(prev.fase, prev.fase === 1 ? 2 : prev.fase === 2 ? 20 : prev.fase === 3 ? 55 : 90, faseDesde.current),
+      }));
+      if (DEMO === "loading") {
+        setCarga((prev) => ({
+          ...prev,
+          fase: prev.progreso < 20 ? 1 : prev.progreso < 55 ? 2 : prev.progreso < 90 ? 3 : 4,
+        }));
+      }
+    }, 200);
+    return () => window.clearInterval(id);
+  }, [bootListo]);
 
   const aplicarSalud = useCallback((h: Awaited<ReturnType<typeof api.health>>) => {
     const cot = h.cot_hasta ?? h.estado?.cot?.ultimo_disponible ?? null;
@@ -146,17 +163,18 @@ export default function App() {
   }, [aplicarSalud]);
 
   useEffect(() => {
+    if (!bootListo) return;
     const ctrl = new AbortController();
     refrescarSalud(ctrl.signal);
     return () => ctrl.abort();
-  }, [refrescarSalud]);
+  }, [refrescarSalud, bootListo]);
 
-  const cargarSetups = useCallback(async (signal?: AbortSignal) => {
-    if (DEMO === "loading") return;
+  const cargarSetups = useCallback(async (signal?: AbortSignal): Promise<string | null> => {
+    if (DEMO === "loading") return null;
     if (DEMO === "error") {
       setCargando(false);
       setError("No hay conexión con la API local.");
-      return;
+      return null;
     }
     if (DEMO === "data" || DEMO === "empty") {
       const orden = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
@@ -174,11 +192,15 @@ export default function App() {
         if (gradoDiff) return gradoDiff;
         return a.nombre.localeCompare(b.nombre, "es");
       });
+      let elegido: string | null = null;
       setSetups(filtrados);
-      setSel((prev) => (prev && filtrados.some((s) => s.activo === prev) ? prev : filtrados[0]?.activo ?? null));
+      setSel((prev) => {
+        elegido = prev && filtrados.some((s) => s.activo === prev) ? prev : filtrados[0]?.activo ?? null;
+        return elegido;
+      });
       setCargando(false);
       setError(null);
-      return;
+      return elegido;
     }
     setCargando(true);
     setError(null);
@@ -200,25 +222,85 @@ export default function App() {
         if (fuerzaDiff) return fuerzaDiff;
         return (grado[a.tier] ?? 9) - (grado[b.tier] ?? 9);
       });
+      let elegido: string | null = null;
       setSetups(ordenados);
       setSel((prev) => {
-        if (prev && ordenados.some((s) => s.activo === prev)) return prev;
-        return ordenados[0]?.activo ?? null;
+        elegido = prev && ordenados.some((s) => s.activo === prev) ? prev : ordenados[0]?.activo ?? null;
+        return elegido;
       });
+      return elegido;
     } catch (e) {
-      if (esAborto(e)) return;
+      if (esAborto(e)) return null;
       setError(e instanceof Error ? e.message : "error");
+      return null;
     } finally {
       if (!signal?.aborted) setCargando(false);
     }
   }, [tf, clase, dir, q]);
+  cargarSetupsRef.current = cargarSetups;
 
   useEffect(() => {
-    if (vista !== "setups") return;
+    if (DEMO === "loading" || DEMO === "data" || DEMO === "empty" || DEMO === "error") {
+      if (DEMO === "data" || DEMO === "empty") setBootListo(true);
+      if (DEMO === "error") {
+        setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" });
+        setSaludLista(true);
+        setError("No hay conexión con la API local.");
+        setCargando(false);
+      }
+      return;
+    }
+    const ctrl = new AbortController();
+    const avanzar = (fase: CargaEstado["fase"], progreso: number) => {
+      faseDesde.current = Date.now();
+      setCarga((prev) => ({ ...prev, fase, progreso }));
+    };
+    (async () => {
+      try {
+        avanzar(1, 4);
+        const saludResp = await reintentar(() => api.health(ctrl.signal), ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        aplicarSalud(saludResp);
+        setSaludLista(true);
+        avanzar(2, 20);
+        const sesgosResp = await reintentar(() => api.sesgos(ctrl.signal), ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        setSesgos(sesgosResp);
+        avanzar(3, 55);
+        const simbolo = await cargarSetupsRef.current(ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        avanzar(4, 90);
+        if (simbolo) {
+          setCargandoChart(true);
+          try {
+            const payload = await reintentar(() => api.chart(simbolo, "1D", ctrl.signal), ctrl.signal);
+            if (!ctrl.signal.aborted) setChart(payload);
+          } catch (e) {
+            if (esAborto(e)) return;
+          } finally {
+            if (!ctrl.signal.aborted) setCargandoChart(false);
+          }
+        }
+        if (ctrl.signal.aborted) return;
+        setCarga((prev) => ({ ...prev, fase: 4, progreso: 100 }));
+        setBootListo(true);
+      } catch (e) {
+        if (esAborto(e)) return;
+        setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" });
+        setSaludLista(true);
+        setError(e instanceof Error ? e.message : "error");
+        setCargando(false);
+      }
+    })();
+    return () => ctrl.abort();
+  }, [aplicarSalud]);
+
+  useEffect(() => {
+    if (!bootListo || vista !== "setups") return;
     const ctrl = new AbortController();
     void cargarSetups(ctrl.signal);
     return () => ctrl.abort();
-  }, [vista, cargarSetups]);
+  }, [vista, cargarSetups, bootListo]);
 
   useEffect(() => {
     if (DEMO === "loading") return;
@@ -248,6 +330,7 @@ export default function App() {
 
   useEffect(() => {
     if (DEMO === "loading" || DEMO === "error") return;
+    if (!bootListo) return;
     const symbol = detalle ?? sel;
     if (!symbol) {
       setChart(null);
@@ -258,13 +341,17 @@ export default function App() {
       setChart(DEMO_CHARTS[symbol] ?? null);
       return;
     }
+    const actual = chartRef.current;
+    if (actual && actual.activo === symbol && actual.marco === tf) return;
     setChart(null);
+    setCargandoChart(true);
     const ctrl = new AbortController();
     reintentar(() => api.chart(symbol, tf, ctrl.signal), ctrl.signal)
       .then((payload) => { if (!ctrl.signal.aborted) setChart(payload); })
-      .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); });
+      .catch((e) => { if (!esAborto(e)) setError(e instanceof Error ? e.message : "error"); })
+      .finally(() => { if (!ctrl.signal.aborted) setCargandoChart(false); });
     return () => ctrl.abort();
-  }, [sel, detalle, tf, vista]);
+  }, [sel, detalle, tf, vista, bootListo]);
 
   const setupSel = useMemo(() => setups.find((s) => s.activo === sel) ?? null, [setups, sel]);
   const grupos = useMemo(() => ["Todos", ...Array.from(new Set(universo.map((u) => u.grupo))).sort()], [universo]);
@@ -297,6 +384,8 @@ export default function App() {
 
   const demoUi = DEMO === "loading";
   const sinConexion = Boolean(error) && !salud.ok && setups.length === 0 && DEMO !== "loading";
+  const cargaVisible = DEMO === "loading" || (!bootListo && !sinConexion);
+  const cargandoFondo = bootListo && (actualizando || cargando || cargandoSesgos || cargandoActivos || cargandoChart);
 
   return (
     <div className="app">
@@ -306,9 +395,11 @@ export default function App() {
         salud={salud}
         saludLista={saludLista}
         actualizando={actualizando}
+        cargandoFondo={cargandoFondo}
         demo={demoUi}
       />
       <main className="main">
+        {cargaVisible ? <LoadingScreen carga={carga} /> : null}
         {sinConexion ? (
           <div className="error-banner" data-testid="error-conexion">
             <div>
@@ -320,7 +411,7 @@ export default function App() {
             </button>
           </div>
         ) : null}
-        {vista === "setups" && !sinConexion && (
+        {vista === "setups" && !sinConexion && !cargaVisible && (
           <SetupsView
             setups={setups}
             selected={sel}
@@ -330,8 +421,7 @@ export default function App() {
             marco={tf}
             clase={clase}
             dir={dir}
-            loading={mostrarCarga}
-            demo={demoUi}
+            loading={cargando}
             onQuery={setQ}
             onSelect={setSel}
             onClear={() => { setQ(""); setClase("Todos"); setDir("Todos"); }}
@@ -340,19 +430,20 @@ export default function App() {
             onDir={setDir}
           />
         )}
-        {vista === "sesgos" && (
+        {vista === "sesgos" && !cargaVisible && (
           <SesgosView
             sesgos={sesgos}
             clase={clase}
             query={q}
             loading={cargandoSesgos}
-            demo={demoUi}
+            demo={false}
+            carga={carga}
             onClase={setClase}
             onQuery={setQ}
             onOpen={abrir}
           />
         )}
-        {vista === "activos" && (
+        {vista === "activos" && !cargaVisible && (
           <ActivosView
             universo={universo}
             sesgoPorActivo={sesgoPorActivo}
@@ -361,14 +452,15 @@ export default function App() {
             grupo={grupo}
             query={q}
             loading={cargandoActivos || cargandoSesgos}
-            demo={demoUi}
+            demo={false}
+            carga={carga}
             onClase={setClase}
             onGrupo={setGrupo}
             onQuery={setQ}
             onOpen={abrir}
           />
         )}
-        {vista === "avanzado" && (
+        {vista === "avanzado" && !cargaVisible && (
           <AvanzadoView
             salud={salud}
             universoCount={universo.length}
