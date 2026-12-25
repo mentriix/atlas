@@ -383,7 +383,21 @@ function pintarZonas(
         : (demanda ? "DEMANDA FRESCA" : "OFERTA FRESCA"));
     const color = setupZona ? TV_SETUP_TXT : (esTesteada(z) ? TV_TEXT_TST : TV_TEXT);
     const textW = ctx.measureText(texto).width;
-    let labelX = Math.min(plotRight - textW - 14, left + baseW + 14);
+    const zonaLo = Math.min(z.proximal, z.distal);
+    const zonaHi = Math.max(z.proximal, z.distal);
+    let lastIntersectX: number | null = null;
+    for (const vela of velas) {
+      if (vela.high < zonaLo || vela.low > zonaHi) continue;
+      const xVela = chart.timeScale().timeToCoordinate(vela.time as UTCTimestamp);
+      if (xVela == null) continue;
+      const x = Number(xVela);
+      if (lastIntersectX == null || x > lastIntersectX) lastIntersectX = x;
+    }
+    const baseLabelX = left + baseW + 14;
+    const clearX = lastIntersectX == null
+      ? baseLabelX
+      : Math.max(baseLabelX, lastIntersectX + Math.ceil(barW / 2) + 8);
+    let labelX = Math.min(plotRight - textW - 14, clearX);
     const bottom = top + height;
     let labelY = height >= 13
       ? top + height / 2 + 3.5

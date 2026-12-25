@@ -125,7 +125,7 @@
   font-weight: 500;
   color: var(--text-4);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "zero" 1;
+  font-feature-settings: "cv11" 1, "ss01" 1, "cv02" 1, "cv03" 1, "cv04" 1, "tnum" 1;
   white-space: nowrap;
 }
 
@@ -378,7 +378,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 24px;
+  min-width: 28px;
   height: 20px;
   padding: 0 4px;
   border-radius: 6px;
@@ -504,8 +504,7 @@
 }
 
 .dot-bull,
-.dot-bear,
-.p1-weak {
+.dot-bear {
   display: inline-block;
   width: 6px;
   height: 6px;
@@ -515,12 +514,6 @@
 
 .dot-bull { background: var(--bull); }
 .dot-bear { background: var(--bear); }
-
-.p1-weak {
-  width: 5px;
-  height: 5px;
-  background: var(--warn);
-}
 
 .factor-cell,
 .chart-factor b {

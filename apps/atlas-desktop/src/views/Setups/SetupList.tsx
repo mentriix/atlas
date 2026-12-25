@@ -23,7 +23,7 @@ interface Props {
 }
 
 function ordenarSetups(setups: Setup[]): Setup[] {
-  return [...setups].sort((a, b) => {
+  return setups.filter((s) => s.tier === "A" || s.tier === "A+").sort((a, b) => {
     const claseDiff = (CLASE_ORDEN[a.clase] ?? 9) - (CLASE_ORDEN[b.clase] ?? 9);
     if (claseDiff) return claseDiff;
     const fuerzaDiff = Math.abs(p1Numero(b.fuerza, b.direccion) ?? 0) - Math.abs(p1Numero(a.fuerza, a.direccion) ?? 0);
@@ -37,12 +37,13 @@ export default function SetupList({ setups, selected, query, marco, loading, dem
   const scrollRef = useSnapRows(!showSkeleton && setups.length > 0, ".setup-row");
   const emptySearch = !showSkeleton && setups.length === 0 && Boolean(query.trim());
   const ordenados = useMemo(() => ordenarSetups(setups), [setups]);
+  const visibles = ordenados.length;
 
   return (
     <section className="island list-island" data-testid="setup-list">
       <div className="list-head">
         <span className="list-head-title">Setups del día</span>
-        {showSkeleton ? <Skeleton w={24} h={15} strong /> : <b className="list-head-count num">{setups.length}</b>}
+        {showSkeleton ? <Skeleton w={24} h={15} strong /> : <b className="list-head-count num">{visibles}</b>}
       </div>
       <div className="list-search">
         <SearchField value={query} onChange={onQuery} />
@@ -78,7 +79,7 @@ export default function SetupList({ setups, selected, query, marco, loading, dem
         ) : (
           <>
             <span className="num">{marco}</span>
-            <span>{setups.length === 1 ? "1 setup" : `${setups.length} setups`}</span>
+            <span>{visibles === 1 ? "1 setup" : `${visibles} setups`}</span>
           </>
         )}
       </div>

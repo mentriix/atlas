@@ -91,7 +91,7 @@ export default function App() {
     setError(null);
     try {
       const r = await api.setups(tf, clase, dir === "Todos" ? "Todos" : dir === "Alcista" ? "ALCISTA" : "BAJISTA", q);
-      const ordenados = [...r.setups].sort((a, b) => {
+      const ordenados = r.setups.filter((s) => s.tier === "A" || s.tier === "A+").sort((a, b) => {
         const clase = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 } as Record<string, number>;
         const grado = { "A+": 0, A: 1, B: 2 } as Record<string, number>;
         const claseDiff = (clase[a.clase] ?? 9) - (clase[b.clase] ?? 9);
