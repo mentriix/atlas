@@ -6,11 +6,11 @@
       <stop offset="100%" stop-color="#8B83FF" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="atlas-border" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#363636"/>
-      <stop offset="100%" stop-color="#272727"/>
+      <stop offset="0%" stop-color="#424242"/>
+      <stop offset="100%" stop-color="#323232"/>
     </linearGradient>
   </defs>
-  <rect x="8" y="8" width="496" height="496" rx="108" fill="#0A0A0A"/>
+  <rect x="8" y="8" width="496" height="496" rx="108" fill="#161616"/>
   <rect x="8" y="8" width="496" height="496" rx="108" fill="url(#atlas-glow)"/>
   <rect x="8.5" y="8.5" width="495" height="495" rx="107.5" fill="none" stroke="url(#atlas-border)" stroke-width="1"/>
   <g transform="translate(88 88) scale(5.25)">

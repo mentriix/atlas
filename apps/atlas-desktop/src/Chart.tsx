@@ -38,25 +38,25 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-const BULL = "#36D6A0";
-const BEAR = "#F47185";
-const ACCENT = "#8B7CFF";
+const BULL = "#26A69A";
+const BEAR = "#EF5350";
+const ACCENT = "#C06BFF";
 const TEXT_2 = "#B0B0B0";
 const FONT_CHART = "Geist Mono Variable, Geist Mono, ui-monospace, monospace";
-const TAG_BG = "rgba(17, 17, 17, 0.92)";
+const TAG_BG = "rgba(27, 27, 27, 0.94)";
 const PILL_H = 18;
 const MIN_GAP_Y = 22;
-const RIGHT_OFFSET = 26;
+const RIGHT_OFFSET = 12;
 
-const DEM_FRESH = "rgba(54, 214, 160, 0.09)";
-const SUP_FRESH = "rgba(244, 113, 133, 0.09)";
-const DEM_BRD = "rgba(54, 214, 160, 0.40)";
-const SUP_BRD = "rgba(244, 113, 133, 0.40)";
-const TEST_FILL_D = "rgba(54, 214, 160, 0.03)";
-const TEST_FILL_S = "rgba(244, 113, 133, 0.03)";
-const TEST_BRD = "rgba(140, 140, 140, 0.38)";
-const SETUP_FILL = "rgba(139, 124, 255, 0.10)";
-const SETUP_BRD = "rgba(139, 124, 255, 0.70)";
+const DEM_FRESH = "rgba(38, 166, 154, 0.14)";
+const SUP_FRESH = "rgba(239, 83, 80, 0.14)";
+const DEM_BRD = "rgba(38, 166, 154, 0.72)";
+const SUP_BRD = "rgba(239, 83, 80, 0.72)";
+const TEST_FILL_D = "rgba(38, 166, 154, 0.05)";
+const TEST_FILL_S = "rgba(239, 83, 80, 0.05)";
+const TEST_BRD = "rgba(154, 154, 154, 0.42)";
+const SETUP_FILL = "rgba(176, 75, 255, 0.12)";
+const SETUP_BRD = "rgba(176, 75, 255, 0.78)";
 
 function pill(
   ctx: CanvasRenderingContext2D,
@@ -339,12 +339,8 @@ function pintarZonas(
   });
   for (const caja of prioridad) {
     const { z, setupZona, demanda, left, top, height } = caja;
-    const texto = setupZona
-      ? `Zona del setup  ${demanda ? "Demanda" : "Oferta"}`
-      : (esTesteada(z)
-        ? (demanda ? "Demanda testeada" : "Oferta testeada")
-        : (demanda ? "Demanda fresca" : "Oferta fresca"));
-    const color = setupZona ? ACCENT : (esTesteada(z) ? "#8C8C8C" : (demanda ? BULL : BEAR));
+    const texto = demanda ? "Demanda" : "Oferta";
+    const color = setupZona ? ACCENT : (esTesteada(z) ? "#9A9A9A" : (demanda ? BULL : BEAR));
     if (setupZona) {
       const pillW = ctx.measureText(texto).width + 14;
       const zonaLo = Math.min(z.proximal, z.distal);
@@ -394,23 +390,23 @@ function pintarZonas(
     const yE = series.priceToCoordinate(setup.entrada);
     const yS = series.priceToCoordinate(setup.stop);
     const yT = series.priceToCoordinate(setup.objetivo);
-    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: ACCENT, border: "rgba(139, 124, 255, 0.48)" });
-    if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: BEAR, border: "rgba(244, 113, 133, 0.40)" });
-    if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: BULL, border: "rgba(54, 214, 160, 0.40)" });
+    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: ACCENT, border: "rgba(176, 75, 255, 0.55)" });
+    if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: BEAR, border: "rgba(239, 83, 80, 0.55)" });
+    if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: BULL, border: "rgba(38, 166, 154, 0.55)" });
   }
   if (yC != null && last) {
     marcas.push({
       y: Number(yC),
       texto: formatoPrecio(last.close),
       color: TEXT_2,
-      border: "rgba(140, 140, 140, 0.28)",
+      border: "rgba(154, 154, 154, 0.32)",
       locked: true,
     });
   }
 
   const axisLeft = plotW - escalaW;
   if (yC != null) {
-    ctx.strokeStyle = "rgba(140, 140, 140, 0.28)";
+    ctx.strokeStyle = "rgba(154, 154, 154, 0.32)";
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -482,9 +478,9 @@ function pintarZonas(
 
   if (yC != null && last) {
     const precioY = Number(yC);
-    ctx.fillStyle = "#111111";
+    ctx.fillStyle = "#1B1B1B";
     ctx.fillRect(axisLeft, precioY - 16, escalaW + 2, 32);
-    pill(ctx, formatoPrecio(last.close), axisLeft, precioY, TEXT_2, "rgba(140, 140, 140, 0.28)", escalaW);
+    pill(ctx, formatoPrecio(last.close), axisLeft, precioY, TEXT_2, "rgba(154, 154, 154, 0.32)", escalaW);
   }
 }
 
@@ -526,8 +522,8 @@ export default function Chart({ data, marco, encuadre = "setup" }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#111111" },
-        textColor: "#8C8C8C",
+        background: { type: ColorType.Solid, color: "#1B1B1B" },
+        textColor: "#9A9A9A",
         fontFamily: FONT_CHART,
         fontSize: 12,
         attributionLogo: false,
@@ -537,24 +533,24 @@ export default function Chart({ data, marco, encuadre = "setup" }: Props) {
         priceFormatter: (valor: number) => formatoPrecio(valor),
       },
       grid: {
-        vertLines: { visible: true, color: "#181818", style: 0 },
-        horzLines: { visible: true, color: "#1E1E1E", style: 0 },
+        vertLines: { visible: true, color: "#222222", style: 0 },
+        horzLines: { visible: true, color: "#262626", style: 0 },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#404040", width: 1, style: 2, labelBackgroundColor: "#242424" },
-        horzLine: { color: "#404040", width: 1, style: 2, labelBackgroundColor: "#242424" },
+        vertLine: { color: "#4A4A4A", width: 1, style: 2, labelBackgroundColor: "#313131" },
+        horzLine: { color: "#4A4A4A", width: 1, style: 2, labelBackgroundColor: "#313131" },
       },
       rightPriceScale: {
         visible: true,
         borderVisible: true,
-        borderColor: "#272727",
-        scaleMargins: { top: 0.06, bottom: 0.08 },
-        minimumWidth: 78,
+        borderColor: "#323232",
+        scaleMargins: { top: 0.08, bottom: 0.08 },
+        minimumWidth: 72,
         entireTextOnly: true,
       },
       timeScale: {
-        borderColor: "#272727",
+        borderColor: "#323232",
         timeVisible: true,
         secondsVisible: false,
         rightOffset: RIGHT_OFFSET,
@@ -567,9 +563,7 @@ export default function Chart({ data, marco, encuadre = "setup" }: Props) {
       downColor: BEAR,
       wickUpColor: BULL,
       wickDownColor: BEAR,
-      borderVisible: true,
-      borderUpColor: BULL,
-      borderDownColor: BEAR,
+      borderVisible: false,
       priceLineVisible: false,
       lastValueVisible: false,
     });

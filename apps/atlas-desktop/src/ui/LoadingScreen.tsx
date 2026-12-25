@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import atlasLogo3d from "../assets/atlas-logo-3d.png";
+import atlasLogo3dLight from "../assets/atlas-logo-3d-light.png";
 
 export interface CargaEstado {
   fase: 1 | 2 | 3 | 4;
@@ -28,16 +27,10 @@ export function progresoAsintotico(fase: CargaEstado["fase"], base: number, desd
 }
 
 export default function LoadingScreen({ carga }: { carga: CargaEstado }) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = window.setInterval(() => setTick((n) => n + 1), 200);
-    return () => window.clearInterval(id);
-  }, []);
   const pct = Math.max(0, Math.min(100, Math.round(carga.progreso)));
-  const segundos = Math.max(0, Math.floor((Date.now() - carga.inicio) / 1000));
   return (
     <div className="loading-screen" data-testid="loading-screen">
-      <img className="loading-logo" src={atlasLogo3d} width={88} height={88} alt="" />
+      <img className="loading-logo" src={atlasLogo3dLight} width={88} height={88} alt="" />
       <p className="loading-status">{TEXTOS[carga.fase]}</p>
       <div
         className="loading-track"
@@ -53,7 +46,6 @@ export default function LoadingScreen({ carga }: { carga: CargaEstado }) {
       </div>
       <div className="loading-meta">
         <span className="num">{pct}%</span>
-        <span className="num">{segundos} s</span>
       </div>
     </div>
   );
