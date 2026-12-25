@@ -21,11 +21,10 @@ export default function SetupRow({ setup, selected, onSelect }: Props) {
     >
       <div className="setup-row-top">
         <div className="setup-name row-title">{nombreCorto(setup.activo, setup.nombre)}</div>
-        {ticker ? <span className="asset-ticker">{ticker}</span> : null}
+        {ticker ? <span className="sc-ticker asset-ticker">{ticker}</span> : null}
         <span className="setup-spacer" />
         <span className="setup-rr num">{rr(setup.rr)}</span>
-        <span className="dir-pill">
-          <i className={alcista ? "dot-bull" : "dot-bear"} />
+        <span className={`dir-pill ${alcista ? "is-bull" : "is-bear"}`}>
           {etiquetaDir(setup.direccion)}
         </span>
         <Tag grade={setup.tier} />

@@ -132,7 +132,7 @@ export default function ActivosView({
                       ) : (
                         <span className="caption tone-4">Sin sesgo</span>
                       )}
-                      <span className="body-strong tone-2 dir-inline">
+                      <span className={`body-strong dir-inline ${sesgo === "ALCISTA" ? "is-bull" : sesgo === "BAJISTA" ? "is-bear" : "tone-2"}`}>
                         {!neutral ? <i className={sesgo === "ALCISTA" ? "dot-bull" : "dot-bear"} /> : null}
                         {etiquetaDir(sesgo)}
                       </span>

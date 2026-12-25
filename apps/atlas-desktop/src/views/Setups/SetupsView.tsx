@@ -37,7 +37,7 @@ export default function SetupsView(props: Props) {
         onClear={props.onClear}
       />
       {props.demo || (props.loading && props.setups.length === 0) ? (
-        <section className="island chart-island">
+        <section className="island glass-panel chart-island">
           <SkeletonGrafico />
         </section>
       ) : (

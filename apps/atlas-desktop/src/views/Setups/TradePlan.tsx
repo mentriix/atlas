@@ -10,7 +10,7 @@ export default function TradePlan({ setup }: Props) {
   return (
     <div className={`trade-plan ${vacio ? "is-empty" : ""}`}>
       <div className="trade-cell">
-        <span className="label">Entrada</span>
+        <span className="label"><i className="dot-entry" />Entrada</span>
         <b className={`price-lg num ${vacio ? "tone-empty" : ""}`}>{setup ? precio(setup.entrada) : "—"}</b>
       </div>
       <div className="trade-cell">
@@ -21,8 +21,8 @@ export default function TradePlan({ setup }: Props) {
         <span className="label"><i className="dot-bull" />TP</span>
         <b className={`price-lg num ${vacio ? "tone-empty" : ""}`}>{setup ? precio(setup.objetivo) : "—"}</b>
       </div>
-      <div className="trade-cell">
-        <span className="label">R:R</span>
+      <div className="trade-cell is-rr">
+        <span className="label"><i className="dot-rr" />R:R</span>
         <b className={`price-lg num ${vacio ? "tone-empty" : ""}`}>{setup ? rr(setup.rr) : "—"}</b>
       </div>
     </div>

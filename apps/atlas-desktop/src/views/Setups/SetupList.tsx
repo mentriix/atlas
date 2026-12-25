@@ -40,7 +40,7 @@ export default function SetupList({ setups, selected, query, marco, loading, dem
   const visibles = ordenados.length;
 
   return (
-    <section className="island list-island" data-testid="setup-list">
+    <section className="island glass-panel list-island" data-testid="setup-list">
       <div className="list-head">
         <span className="list-head-title">Setups del día</span>
         {showSkeleton ? <Skeleton w={24} h={15} strong /> : <b className="list-head-count num">{visibles}</b>}

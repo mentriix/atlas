@@ -1,4 +1,5 @@
 import type { Vista } from "../types";
+import AtlasLogo from "./AtlasLogo";
 import { Skeleton } from "./Skeleton";
 
 const TABS: Array<{ id: Vista; label: string }> = [
@@ -40,7 +41,7 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
   return (
     <header className="topbar">
       <div className="wordmark">
-        <span className="wordmark-mark" aria-hidden />
+        <AtlasLogo />
         <span className="wordmark-text">ATLAS</span>
       </div>
       <nav className="nav">

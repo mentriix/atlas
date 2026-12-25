@@ -137,7 +137,7 @@ function BiasRow({ fila, onOpen }: { fila: FilaSesgo; onOpen: (simbolo: string) 
         {fila.puntuacion != null ? (
           <span className={`num ${neutral ? "is-neutral" : ""}`}>{fila.puntuacion > 0 ? `+${fila.puntuacion}` : String(fila.puntuacion)}</span>
         ) : null}
-        <span className="body-strong tone-2 dir-inline">
+        <span className={`body-strong dir-inline ${fila.sesgo === "ALCISTA" ? "is-bull" : fila.sesgo === "BAJISTA" ? "is-bear" : "tone-2"}`}>
           {!neutral ? <i className={fila.sesgo === "ALCISTA" ? "dot-bull" : "dot-bear"} /> : null}
           {etiquetaDir(fila.sesgo)}
         </span>

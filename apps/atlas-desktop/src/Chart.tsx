@@ -37,10 +37,11 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-const BULL = "#1EE88B";
-const BEAR = "#FF686E";
-const NEON_BRIGHT = "#FFAD33";
-const TEXT_2 = "#C6C6CC";
+const BULL = "#089981";
+const BEAR = "#F23645";
+const NEON_BRIGHT = "#FF7A1A";
+const TEXT_2 = "#D1D4DC";
+const FONT_CHART = "Plus Jakarta Sans Variable, Plus Jakarta Sans, sans-serif";
 const TAG_BG = "rgba(11, 11, 13, 0.88)";
 const PILL_H = 18;
 const MIN_GAP_Y = 22;
@@ -67,7 +68,7 @@ function pill(
   borderColor: string,
   anchoFijo?: number,
 ) {
-  ctx.font = "500 10.5px InterVariable, sans-serif";
+  ctx.font = `500 10.5px ${FONT_CHART}`;
   const padX = 7;
   const w = anchoFijo ?? (ctx.measureText(texto).width + padX * 2);
   const h = PILL_H;
@@ -366,7 +367,7 @@ function pintarZonas(
     return out;
   };
 
-  ctx.font = '600 10px InterVariable, sans-serif';
+  ctx.font = `600 10px ${FONT_CHART}`;
   const etiquetas: Array<{ x: number; y: number; w: number; h: number }> = [];
   const prioridad = [...cajas].sort((a, b) => {
     const pa = a.setupZona ? 0 : (esTesteada(a.z) ? 2 : 1);
@@ -461,7 +462,7 @@ function pintarZonas(
   }
 
   if (marcas.length) {
-    ctx.font = "500 10.5px InterVariable, sans-serif";
+    ctx.font = `500 10.5px ${FONT_CHART}`;
     const tagH = PILL_H;
     const minGap = MIN_GAP_Y - tagH;
     const colocadas: Array<{
@@ -583,9 +584,9 @@ export default function Chart({ data, marco }: Props) {
     const chart = createChart(host.current, {
       layout: {
         background: { type: ColorType.Solid, color: "#0B0B0D" },
-        textColor: "#C6C6CC",
-        fontFamily: "InterVariable, sans-serif",
-        fontSize: 11,
+        textColor: "#D1D4DC",
+        fontFamily: FONT_CHART,
+        fontSize: 12,
         attributionLogo: false,
       },
       localization: {
@@ -593,23 +594,24 @@ export default function Chart({ data, marco }: Props) {
         priceFormatter: (valor: number) => formatoPrecio(valor),
       },
       grid: {
-        vertLines: { visible: false, color: "rgba(255, 255, 255, 0.035)" },
-        horzLines: { color: "rgba(255, 255, 255, 0.035)" },
+        vertLines: { visible: true, color: "rgba(255, 255, 255, 0.045)", style: 0 },
+        horzLines: { visible: true, color: "rgba(255, 255, 255, 0.045)", style: 0 },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "rgba(255, 255, 255, 0.16)", width: 1, style: 2, labelBackgroundColor: "#141416" },
-        horzLine: { color: "rgba(255, 255, 255, 0.16)", width: 1, style: 2, labelBackgroundColor: "#141416" },
+        vertLine: { color: "rgba(255, 255, 255, 0.22)", width: 1, style: 2, labelBackgroundColor: "#16161A" },
+        horzLine: { color: "rgba(255, 255, 255, 0.22)", width: 1, style: 2, labelBackgroundColor: "#16161A" },
       },
       rightPriceScale: {
         visible: Boolean(data),
         borderVisible: Boolean(data),
-        borderColor: "rgba(255, 255, 255, 0.05)",
+        borderColor: "rgba(255, 255, 255, 0.08)",
         scaleMargins: { top: 0.04, bottom: 0.06 },
         minimumWidth: 78,
+        entireTextOnly: true,
       },
       timeScale: {
-        borderColor: "rgba(255, 255, 255, 0.05)",
+        borderColor: "rgba(255, 255, 255, 0.08)",
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 14,
@@ -618,11 +620,13 @@ export default function Chart({ data, marco }: Props) {
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
-      upColor: "#1EE88B",
-      downColor: "#FF686E",
-      wickUpColor: "#1EE88B",
-      wickDownColor: "#FF686E",
-      borderVisible: false,
+      upColor: "#089981",
+      downColor: "#F23645",
+      wickUpColor: "#089981",
+      wickDownColor: "#F23645",
+      borderVisible: true,
+      borderUpColor: "#089981",
+      borderDownColor: "#F23645",
       priceLineVisible: false,
       lastValueVisible: false,
     });
@@ -704,6 +708,14 @@ export default function Chart({ data, marco }: Props) {
     if (overlay.current) {
       pintarZonas(overlay.current, chart, series, data, marco, host.current.clientWidth);
     }
+    let vivo = true;
+    void document.fonts.ready.then(() => {
+      if (!vivo || !overlay.current || !chartRef.current || !seriesRef.current || !host.current) return;
+      pintarZonas(overlay.current, chartRef.current, seriesRef.current, data, marco, host.current.clientWidth);
+    });
+    return () => {
+      vivo = false;
+    };
   }, [data, marco]);
 
   return (
