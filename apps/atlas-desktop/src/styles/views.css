@@ -38,7 +38,8 @@
   padding: 0 16px 12px;
 }
 
-.list-cols {
+.list-cols,
+.setup-cols-header {
   height: 26px;
   flex: none;
   display: grid;
@@ -52,6 +53,12 @@
   z-index: 1;
   background: var(--panel);
   border-bottom: 1px solid var(--border-hairline);
+  box-sizing: border-box;
+}
+
+.list-cols.setup-prices,
+.setup-cols-header.setup-prices {
+  padding: 0 16px;
 }
 
 .list-cols span {
@@ -62,6 +69,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -343,11 +351,19 @@
 .chart-empty {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-3);
+  color: #7C7C86;
   font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+.trade-plan.is-empty .price-lg,
+.trade-plan.is-empty .tone-empty {
+  color: #6E6E78;
 }
 
 .ohlc-legend {
@@ -933,6 +949,17 @@
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+@media (max-width: 1360px) {
+  .setup-row .asset-ticker {
+    display: none;
+  }
+
+  .setup-row-top,
+  .setup-meta {
+    gap: 6px;
+  }
 }
 
 @media (max-width: 1279px) {

@@ -284,37 +284,35 @@ function pintarZonas(
     let lx = left + 4;
     if (lx + tw > xFin) lx = Math.max(4, xFin - tw);
 
-    const candidatos: number[] = [];
+    let ly: number | null = null;
     if (setupZona) {
+      const candidatos: number[] = [];
       candidatos.push(demanda ? yP - th - SAFE_PAD : yP + SAFE_PAD);
       candidatos.push(demanda ? Math.max(yP, yD) + SAFE_PAD : Math.min(yP, yD) - th - SAFE_PAD);
       candidatos.push(demanda ? yP + SAFE_PAD : yP - th - SAFE_PAD);
-    } else if (demanda) {
-      if (height >= th + SAFE_PAD * 2) candidatos.push(yP + SAFE_PAD);
-      candidatos.push(yP - th - SAFE_PAD);
-      candidatos.push(Math.max(yP, yD) + SAFE_PAD);
-      candidatos.push(yP + SAFE_PAD);
-      candidatos.push(Math.min(yP, yD) - th - SAFE_PAD);
+      for (const cand of candidatos) {
+        if (cand < 2 || cand + th > plotBottom) continue;
+        if (cruzaLinea(cand, th)) continue;
+        const caja = { x: lx, y: cand, w: tw, h: th };
+        if (ocupadas.some((prev) => cajasSolapan(caja, prev))) continue;
+        ly = cand;
+        break;
+      }
     } else {
-      if (height >= th + SAFE_PAD * 2) candidatos.push(yP - th - SAFE_PAD);
-      candidatos.push(yP - th - SAFE_PAD);
-      candidatos.push(Math.min(yP, yD) - th - SAFE_PAD);
-      candidatos.push(yP + SAFE_PAD);
-      candidatos.push(Math.max(yP, yD) + SAFE_PAD);
-    }
-    for (let extra = 1; extra <= 6; extra += 1) {
-      candidatos.push(yP + SAFE_PAD + extra * (th + 4));
-      candidatos.push(yP - th - SAFE_PAD - extra * (th + 4));
-    }
-
-    let ly: number | null = null;
-    for (const cand of candidatos) {
-      if (cand < 2 || cand + th > plotBottom) continue;
-      if (cruzaLinea(cand, th)) continue;
-      const caja = { x: lx, y: cand, w: tw, h: th };
-      if (ocupadas.some((prev) => cajasSolapan(caja, prev))) continue;
-      ly = cand;
-      break;
+      if (height < 14) continue;
+      ly = demanda ? yP + 4 : yP - th - 4;
+      const bandTop = Math.min(yP, yD);
+      const bandBot = Math.max(yP, yD);
+      if (ly < bandTop) ly = bandTop;
+      if (ly + th > bandBot && bandBot - bandTop >= th) ly = bandBot - th;
+      if (ly < 2 || ly + th > plotBottom) continue;
+      let caja = { x: lx, y: ly, w: tw, h: th };
+      const choca = () => ocupadas.some((prev) => cajasSolapan(caja, prev));
+      if (choca()) {
+        lx += 84;
+        caja = { x: lx, y: ly, w: tw, h: th };
+        if (lx + tw > xFin || choca()) continue;
+      }
     }
     if (ly == null) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
@@ -614,7 +612,7 @@ export default function Chart({ data, marco }: Props) {
           </>
         ) : null}
       </div>
-      {!data ? <div className="chart-empty">Selecciona un setup para ver el gráfico</div> : null}
+      {!data ? <div className="chart-empty">Sin activo seleccionado</div> : null}
     </div>
   );
 }

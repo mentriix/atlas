@@ -15,6 +15,15 @@
   width: 100%;
 }
 
+.topbar,
+.main {
+  width: 100%;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  align-self: stretch;
+}
+
 .main {
   flex: 1;
   min-height: 0;

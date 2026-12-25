@@ -32,7 +32,7 @@ export default function SetupList({ setups, selected, query, marco, loading, dem
         <SearchField value={query} onChange={onQuery} />
       </div>
       <div className="setup-scroll" ref={scrollRef}>
-        <div className="list-cols setup-prices label" aria-hidden>
+        <div className="list-cols setup-cols-header setup-prices label" aria-hidden>
           <span>Entrada</span>
           <span>SL</span>
           <span>TP</span>
