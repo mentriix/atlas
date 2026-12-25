@@ -1,67 +1,63 @@
 :root {
-  /* Superficies Zinc */
-  --canvas: #09090B;
-  --panel: #0F0F12;
-  --raised: #16161A;
-  --selected: #1C1C21;
-  --hover: #1E1E24;
-  --chart: #0B0B0D;
-  --input: #111114;
+  --bg: #161616;
+  --bg-glow: #161616;
+  --surface-1: #202020;
+  --surface-2: #282828;
+  --surface-3: #313131;
+  --surface-hover: #313131;
+  --surface-selected: #27222E;
+  --chart-bg: #1B1B1B;
+  --chart-grid-h: #262626;
+  --chart-grid-v: #222222;
+  --panel-sheen: #202020;
+  --panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --panel-border: 1px solid #323232;
 
-  /* Bordes y sombras, sin glows de color */
-  --border-hairline: rgba(255, 255, 255, 0.05);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-base: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.13);
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --shadow-island: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.35);
-  --shadow-dropdown: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 40px rgba(0, 0, 0, 0.52);
-  --shadow-control: none;
+  --border-subtle: #323232;
+  --border: #424242;
+  --border-strong: #424242;
 
-  /* Texto Zinc */
-  --text: #FAFAFA;
-  --text-2: #D4D4D8;
-  --text-3: #A1A1AA;
-  --text-4: #8E8E98;
-  --text-disabled: #63636E;
-  --disabled: #63636E;
-  --text-mute: #8E8E98;
+  --text-1: #F2F2F2;
+  --text-2: #B0B0B0;
+  --text-3: #9A9A9A;
+  --text-disabled: #5A5A5A;
 
-  /* Acento vermilion, uso de bisturí */
-  --accent: #FF5C1A;
-  --accent-hover: #FF7A45;
-  --accent-ink: #09090B;
-  --accent-soft: rgba(255, 92, 26, 0.12);
-  --accent-ring: rgba(255, 92, 26, 0.45);
+  --accent: #B04BFF;
+  --accent-bright: #C06BFF;
+  --accent-hover: #C26DFF;
+  --accent-dark: #9333EA;
+  --accent-soft: rgba(176, 75, 255, 0.16);
+  --accent-ring: rgba(176, 75, 255, 0.45);
+  --accent-glow: 0 0 12px rgba(176, 75, 255, 0.55);
+  --accent-glow-tab: 0 0 10px rgba(176, 75, 255, 0.5);
 
-  /* Semánticos */
-  --bull: #3ECF8E;
-  --bear: #F87171;
-  --bull-soft: rgba(62, 207, 142, 0.12);
-  --bear-soft: rgba(248, 113, 113, 0.12);
-  --warn: #E3B341;
-  --grid: rgba(255, 255, 255, 0.035);
+  --bull: #089981;
+  --bear: #F23645;
+  --neutral: #9A9A9A;
+  --warn: #E9B96E;
+  --bull-soft: rgba(8, 153, 129, 0.12);
+  --bear-soft: rgba(242, 54, 69, 0.12);
 
-  /* Skeletons más claros que el fondo */
-  --skel-base: #24242B;
-  --skel-hi: #32323C;
-  --skel-zone: #1B1B21;
-  --skel-shimmer: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.045) 50%, transparent 100%);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
 
-  --line: var(--border);
-  --line-strong: var(--border-strong);
-  --line-hover: var(--border-hover);
-  --skel: var(--skel-base);
-  --skel-strong: var(--skel-hi);
-
-  --r-panel: 14px;
-  --r-row: 10px;
-  --r-control: 8px;
-  --r-badge: 6px;
-  --r-pill: 999px;
   --r-tag: 6px;
-  --r-skel: 5px;
-  --setup-cols: repeat(4, minmax(0, 1fr));
-  --font-ui: "InterVariable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-num: "InterVariable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --r-control: 8px;
+  --r-inner: 10px;
+  --r-panel: 14px;
+  --r-panel-lg: 16px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 180ms;
+
+  --font-ui: "Geist Variable", "Geist", system-ui, sans-serif;
+  --font-num: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+
+  --topbar-h: 64px;
+  --list-w: 340px;
 }

@@ -6,6 +6,12 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, RunEvent};
 
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
+
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
 const API_HOST: &str = "127.0.0.1";
 const API_PORT: u16 = 8765;
 
@@ -19,36 +25,73 @@ fn api_up() -> bool {
     .is_ok()
 }
 
-fn python_cmd() -> Command {
-    if cfg!(windows) {
-        let mut c = Command::new("py");
-        c.args(["-3", "-m", "atlas", "serve", "--host", API_HOST, "--puerto", &API_PORT.to_string()]);
-        c
-    } else {
-        let mut c = Command::new("python3");
-        c.args(["-m", "atlas", "serve", "--host", API_HOST, "--puerto", &API_PORT.to_string()]);
-        c
+fn preparar_comando(cmd: &mut Command) {
+    cmd.stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+}
+
+fn comando_atlas(programa: &str, args: &[&str]) -> Command {
+    let mut cmd = Command::new(programa);
+    cmd.args(args);
+    preparar_comando(&mut cmd);
+    cmd
+}
+
+fn aplicar_data_dir(cmd: &mut Command) {
+    if std::env::var_os("ATLAS_DATA_DIR").is_some() {
+        return;
     }
+    if std::path::Path::new("data").exists() {
+        return;
+    }
+    #[cfg(windows)]
+    if let Some(perfil) = std::env::var_os("USERPROFILE") {
+        let candidato = std::path::PathBuf::from(perfil)
+            .join("Desktop")
+            .join("Proyectos")
+            .join("ATLAS")
+            .join("data");
+        if candidato.exists() {
+            cmd.env("ATLAS_DATA_DIR", candidato);
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
+}
+
+fn spawn_python_module(programa: &str, prefijo: &[&str]) -> Option<Child> {
+    let puerto = API_PORT.to_string();
+    let mut args: Vec<&str> = prefijo.to_vec();
+    args.extend(["-m", "atlas", "serve", "--host", API_HOST, "--puerto", &puerto]);
+    let mut cmd = comando_atlas(programa, &args);
+    aplicar_data_dir(&mut cmd);
+    cmd.spawn().ok()
 }
 
 fn spawn_sidecar() -> Option<Child> {
     if api_up() {
         return None;
     }
-    let mut cmd = python_cmd();
-    cmd.stdout(Stdio::null()).stderr(Stdio::null());
-    match cmd.spawn() {
-        Ok(child) => Some(child),
-        Err(_) => {
-            // segundo intento: el ejecutable `atlas` del PATH
-            let mut fallback = Command::new("atlas");
-            fallback
-                .args(["serve", "--host", API_HOST, "--puerto", &API_PORT.to_string()])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null());
-            fallback.spawn().ok()
+    #[cfg(windows)]
+    {
+        if let Some(child) = spawn_python_module("python", &[]) {
+            return Some(child);
+        }
+        if let Some(child) = spawn_python_module("py", &["-3"]) {
+            return Some(child);
         }
     }
+    #[cfg(not(windows))]
+    if let Some(child) = spawn_python_module("python3", &[]) {
+        return Some(child);
+    }
+    let puerto = API_PORT.to_string();
+    let mut cmd = comando_atlas("atlas", &["serve", "--host", API_HOST, "--puerto", &puerto]);
+    aplicar_data_dir(&mut cmd);
+    cmd.spawn().ok()
 }
 
 fn wait_healthy(timeout: Duration) -> bool {
@@ -73,6 +116,11 @@ fn shutdown(app: &AppHandle) {
     if let Some(state) = app.try_state::<Sidecar>() {
         if let Ok(mut guard) = state.0.lock() {
             if let Some(mut child) = guard.take() {
+                #[cfg(windows)]
+                {
+                    let pid = child.id().to_string();
+                    let _ = comando_atlas("taskkill", &["/PID", &pid, "/T", "/F"]).status();
+                }
                 let _ = child.kill();
                 let _ = child.wait();
             }
@@ -102,13 +150,16 @@ pub fn run() {
         .manage(Sidecar(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![api_base, api_health])
         .setup(|app| {
-            let child = spawn_sidecar();
-            if let Some(state) = app.try_state::<Sidecar>() {
-                if let Ok(mut guard) = state.0.lock() {
-                    *guard = child;
+            let handle = app.handle().clone();
+            thread::spawn(move || {
+                let child = spawn_sidecar();
+                if let Some(state) = handle.try_state::<Sidecar>() {
+                    if let Ok(mut guard) = state.0.lock() {
+                        *guard = child;
+                    }
                 }
-            }
-            let _ = wait_healthy(Duration::from_secs(20));
+                let _ = wait_healthy(Duration::from_secs(20));
+            });
             Ok(())
         })
         .build(tauri::generate_context!())

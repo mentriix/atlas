@@ -1,5 +1,5 @@
+import AtlasLogo from "./AtlasLogo";
 import type { Vista } from "../types";
-import { Skeleton } from "./Skeleton";
 
 const TABS: Array<{ id: Vista; label: string }> = [
   { id: "setups", label: "Setups" },
@@ -22,25 +22,29 @@ interface Props {
   onVista: (vista: Vista) => void;
   salud: SaludVista;
   saludLista: boolean;
+  actualizando: boolean;
   demo: boolean;
 }
 
-export default function TopBar({ vista, onVista, salud, saludLista, demo }: Props) {
-  const tono = !salud.ok ? "is-down" : salud.alDia ? "is-ok" : "is-warn";
-  const texto = salud.ok && salud.alDia
-    ? "Datos al día"
-    : salud.ok
-      ? "Hay datos pendientes"
-      : (salud.motivo ?? "API no disponible");
+export default function TopBar({ vista, onVista, salud, saludLista, actualizando, demo }: Props) {
+  const tono = actualizando ? "is-busy" : !salud.ok ? "is-down" : salud.alDia ? "is-ok" : "is-warn";
+  const texto = actualizando
+    ? "Actualizando"
+    : salud.ok && salud.alDia
+      ? "Datos al día"
+      : salud.ok
+        ? "Hay datos pendientes"
+        : (salud.motivo ?? "API no disponible");
   const detalle = salud.pendiente
     || (salud.ok && !salud.alDia
       ? `Precios hasta ${salud.precios ?? "sin fecha"}. COT ${salud.cot ?? "sin fecha"}.`
-      : null);
+      : salud.motivo)
+    || "Estado de sincronización de COT y precios.";
 
   return (
     <header className="topbar">
       <div className="wordmark">
-        <span className="wordmark-mark" aria-hidden />
+        <AtlasLogo />
         <span className="wordmark-text">ATLAS</span>
       </div>
       <nav className="nav">
@@ -48,7 +52,7 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
           <button
             key={tab.id}
             type="button"
-            className={`nav-tab nav-btn ${vista === tab.id ? "is-active activo" : ""}`}
+            className={`nav-tab ${vista === tab.id ? "is-active" : ""}`}
             onClick={() => onVista(tab.id)}
           >
             {tab.label}
@@ -57,20 +61,15 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
       </nav>
       {demo || !saludLista ? (
         <div className="status-line">
-          <Skeleton w={88} h={13} />
-          <Skeleton w={92} h={12} />
+          <span className="status-text">Cargando</span>
         </div>
       ) : (
         <div className="status-line">
           <span className={`status-dot ${tono}`} aria-hidden />
-          {salud.ok && !salud.alDia && detalle ? (
-            <span className="status-tip" tabIndex={0}>
-              <span className="status-text">{texto}</span>
-              <span className="status-pop" role="tooltip">{detalle}</span>
-            </span>
-          ) : (
+          <span className="status-tip" tabIndex={0}>
             <span className="status-text">{texto}</span>
-          )}
+            <span className="status-pop" role="tooltip">{detalle}</span>
+          </span>
           {salud.cot ? <span className="status-date num">COT {salud.cot}</span> : null}
         </div>
       )}

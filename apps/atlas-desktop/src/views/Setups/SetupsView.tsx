@@ -1,4 +1,3 @@
-import { SkeletonGrafico } from "../../ui/Skeleton";
 import type { ChartPayload, Marco, Setup } from "../../types";
 import ChartPanel from "./ChartPanel";
 import SetupList from "./SetupList";
@@ -8,12 +7,12 @@ interface Props {
   selected: string | null;
   setup: Setup | null;
   chart: ChartPayload | null;
+  chartLoading?: boolean;
   query: string;
   marco: Marco;
   clase: string;
   dir: string;
   loading: boolean;
-  demo: boolean;
   onQuery: (value: string) => void;
   onSelect: (activo: string) => void;
   onClear?: () => void;
@@ -23,35 +22,30 @@ interface Props {
 }
 
 export default function SetupsView(props: Props) {
+  const emptySearch = !props.loading && props.setups.length === 0 && Boolean(props.query.trim());
   return (
     <div className="setups-grid">
       <SetupList
         setups={props.setups}
         selected={props.selected}
         query={props.query}
-        marco={props.marco}
-        loading={props.loading}
-        demo={props.demo}
         onQuery={props.onQuery}
         onSelect={props.onSelect}
         onClear={props.onClear}
       />
-      {props.demo || (props.loading && props.setups.length === 0) ? (
-        <section className="island chart-island">
-          <SkeletonGrafico />
-        </section>
-      ) : (
-        <ChartPanel
-          setup={props.setup}
-          chart={props.chart}
-          marco={props.marco}
-          clase={props.clase}
-          dir={props.dir}
-          onMarco={props.onMarco}
-          onClase={props.onClase}
-          onDir={props.onDir}
-        />
-      )}
+      <ChartPanel
+        setup={props.setup}
+        chart={props.chart}
+        selected={props.selected}
+        loading={props.chartLoading}
+        marco={props.marco}
+        clase={props.clase}
+        dir={props.dir}
+        emptySearch={emptySearch}
+        onMarco={props.onMarco}
+        onClase={props.onClase}
+        onDir={props.onDir}
+      />
     </div>
   );
 }

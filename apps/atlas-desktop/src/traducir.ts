@@ -247,7 +247,7 @@ export function contextoSetup(s: {
     : s.distancia_pct != null
       ? `a ${decimalEs(Number(s.distancia_pct), 1)} % de entrada`
       : "distancia no disponible";
-  return [zona, frescura, dist].filter(Boolean).join(" ");
+  return [zona, frescura, dist].filter(Boolean).join("  ");
 }
 
 export function frase(texto: string) {

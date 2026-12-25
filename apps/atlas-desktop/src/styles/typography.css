@@ -1,0 +1,98 @@
+html {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num,
+.price,
+.price-lg,
+.kpi,
+.setup-rr,
+.setup-metrics b,
+.trade-cell .price-lg,
+.status-date,
+.ohlc-legend,
+.adv-cell b,
+.plain-row .num,
+.count-total,
+.asset-ticker,
+.sc-ticker {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0, "ss09" 1;
+}
+
+.view-title,
+.panel-title {
+  font-family: var(--font-ui);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+
+.section-title {
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.row-title,
+.setup-name,
+.asset-name {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 550;
+  color: var(--text-1);
+}
+
+.nav-tab {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.body,
+.data-row,
+.factor-cell {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.label,
+.caption,
+.setup-group,
+.asset-ticker,
+.sc-ticker,
+.tag-grade {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+}
+
+.label {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.price-lg {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 500;
+  color: var(--text-1);
+}
+
+.kpi {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+}
