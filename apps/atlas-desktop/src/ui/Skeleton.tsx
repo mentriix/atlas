@@ -46,7 +46,7 @@ const CANDLES = Array.from({ length: 52 }, (_, i) => {
   const mid = Math.max(18, Math.min(76, drift + wave));
   const body = 18 + (i % 5) * 6;
   const wick = body + 14 + (i % 4) * 4;
-  const width = 6 + (i % 3);
+  const width = 7;
   return { mid, body, wick, width };
 });
 
@@ -100,12 +100,12 @@ export function SkeletonGrafico() {
         </div>
         <span className="skel-axis">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} w={28} h={11} />
+            <Skeleton key={i} w={28} h={10} />
           ))}
         </span>
         <span className="skel-time">
           {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} w={36} h={11} />
+            <Skeleton key={i} w={36} h={10} />
           ))}
         </span>
       </div>

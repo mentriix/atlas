@@ -36,13 +36,14 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
       <div className="wordmark">
         <span className="wordmark-mark" aria-hidden />
         <span className="wordmark-text">ATLAS</span>
+        <span className="wordmark-div" aria-hidden />
       </div>
       <nav className="nav">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
-            className={`nav-tab ${vista === tab.id ? "is-active" : ""}`}
+            className={`nav-tab nav-btn ${vista === tab.id ? "is-active activo" : ""}`}
             onClick={() => onVista(tab.id)}
           >
             {tab.label}

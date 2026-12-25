@@ -28,28 +28,39 @@ const LOOKBACK: Record<Marco, number> = {
   "5m": 260,
 };
 
-function etiqueta(
+const BULL = "#1EE88B";
+const BEAR = "#FF686E";
+const NEON_BRIGHT = "#FFAD33";
+const TEXT_2 = "#C6C6CC";
+const TAG_BG = "rgba(11, 11, 13, 0.88)";
+
+function pill(
   ctx: CanvasRenderingContext2D,
   texto: string,
   x: number,
-  y: number,
-  color: string,
+  yCenter: number,
+  textColor: string,
+  borderColor: string,
   anchoFijo?: number,
 ) {
-  ctx.font = "500 11px IBM Plex Sans, sans-serif";
-  const padX = 5;
+  ctx.font = "500 10.5px IBM Plex Mono, monospace";
+  const padX = 7;
   const w = anchoFijo ?? (ctx.measureText(texto).width + padX * 2);
-  const h = 16;
-  const top = y - h / 2;
-  ctx.fillStyle = "#1B1B1B";
-  ctx.fillRect(x, top, w, h);
-  ctx.strokeStyle = color;
+  const h = 18;
+  const top = yCenter - h / 2;
+  const r = 5;
+  ctx.beginPath();
+  ctx.roundRect(x, top, w, h, r);
+  ctx.fillStyle = TAG_BG;
+  ctx.fill();
+  ctx.strokeStyle = borderColor;
   ctx.lineWidth = 1;
-  ctx.strokeRect(x + 0.5, top + 0.5, w - 1, h - 1);
-  ctx.fillStyle = color;
-  const textX = anchoFijo ? x + Math.max(padX, (w - ctx.measureText(texto).width) / 2) : x + padX;
-  ctx.fillText(texto, textX, y + 3.5);
-  return w;
+  ctx.stroke();
+  ctx.fillStyle = textColor;
+  const textW = ctx.measureText(texto).width;
+  const textX = anchoFijo ? x + Math.max(padX, (w - textW) / 2) : x + padX;
+  ctx.fillText(texto, textX, yCenter + 3.6);
+  return { w, h, top };
 }
 
 function formatoPrecio(n: number) {
@@ -185,30 +196,50 @@ function pintarZonas(
     if (top >= plotBottom) continue;
     const height = Math.min(rawHeight, plotBottom - top);
     const demanda = z.tipo === "demanda";
-    ctx.fillStyle = demanda ? "#1B3626" : "#3A201E";
+
+    const grad = ctx.createLinearGradient(0, yP, 0, yD);
+    if (demanda) {
+      if (setupZona) {
+        grad.addColorStop(0, "rgba(30, 232, 139, 0.20)");
+        grad.addColorStop(1, "rgba(30, 232, 139, 0.03)");
+      } else {
+        grad.addColorStop(0, "rgba(30, 232, 139, 0.10)");
+        grad.addColorStop(1, "rgba(30, 232, 139, 0.015)");
+      }
+    } else if (setupZona) {
+      grad.addColorStop(0, "rgba(255, 104, 110, 0.20)");
+      grad.addColorStop(1, "rgba(255, 104, 110, 0.03)");
+    } else {
+      grad.addColorStop(0, "rgba(255, 104, 110, 0.10)");
+      grad.addColorStop(1, "rgba(255, 104, 110, 0.015)");
+    }
+    ctx.fillStyle = grad;
     ctx.fillRect(left, top, width, height);
 
-    const entradaEnProximal = Boolean(
-      setupZona
-      && data.setup
-      && Math.abs(data.setup.entrada - z.proximal) < 1e-4,
-    );
-    if (!entradaEnProximal) {
-      ctx.strokeStyle = demanda ? "#3DDC84" : "#FF7A6E";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(left, yP);
-      ctx.lineTo(left + width, yP);
-      ctx.stroke();
+    ctx.save();
+    ctx.strokeStyle = demanda ? BULL : BEAR;
+    ctx.lineWidth = setupZona ? 1.5 : 1;
+    if (setupZona) {
+      ctx.shadowColor = demanda ? "rgba(30, 232, 139, 0.45)" : "rgba(255, 104, 110, 0.45)";
+      ctx.shadowBlur = 6;
     }
+    ctx.beginPath();
+    ctx.moveTo(left, yP);
+    ctx.lineTo(left + width, yP);
+    ctx.stroke();
+    ctx.restore();
 
     const nombre = setupZona ? "Zona del setup" : (demanda ? "Demanda" : "Oferta");
-    ctx.font = "500 11px IBM Plex Sans, sans-serif";
-    const tw = ctx.measureText(nombre).width + 12;
-    const th = 16;
+    const textColor = setupZona ? NEON_BRIGHT : (demanda ? BULL : BEAR);
+    const borderColor = setupZona
+      ? "rgba(255, 122, 0, 0.48)"
+      : (demanda ? "rgba(30, 232, 139, 0.38)" : "rgba(255, 104, 110, 0.38)");
+    ctx.font = "500 10.5px IBM Plex Mono, monospace";
+    const tw = ctx.measureText(nombre).width + 14;
+    const th = 18;
     const lx = left + 4;
     let ly: number;
-    if (height >= 22) {
+    if (height >= 24) {
       ly = top + 4;
       if (ly + th > top + height - 2) ly = Math.max(top + 2, top + height - th - 2);
     } else {
@@ -217,7 +248,7 @@ function pintarZonas(
     }
     const caja = { x: lx, y: ly, w: tw, h: th };
     if (ocupadas.some((prev) => cajasSolapan(caja, prev))) {
-      const alternativa = height >= 22 ? top + height + 4 : top - th - 4;
+      const alternativa = height >= 24 ? top + height + 4 : top - th - 4;
       if (alternativa >= 4 && alternativa + th <= plotBottom && !ocupadas.some((prev) => cajasSolapan({ ...caja, y: alternativa }, prev))) {
         ly = alternativa;
       } else {
@@ -226,41 +257,32 @@ function pintarZonas(
     }
     if (ly < 2 || ly + th > plotBottom || lx + tw > xFin) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
-    ctx.fillStyle = "#1B1B1B";
-    ctx.fillRect(lx, ly, tw, th);
-    ctx.strokeStyle = demanda ? "#3DDC84" : "#FF7A6E";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(lx + 0.5, ly + 0.5, tw - 1, th - 1);
-    ctx.fillStyle = demanda ? "#3DDC84" : "#FF7A6E";
-    ctx.fillText(nombre, lx + 6, ly + 12);
+    pill(ctx, nombre, lx, ly + th / 2, textColor, borderColor);
   }
 
   const last = velas[velas.length - 1];
   const yC = last ? series.priceToCoordinate(last.close) : null;
   const setup = data.setup;
-  const marcas: Array<{ y: number; texto: string; color: string }> = [];
+  const marcas: Array<{ y: number; texto: string; color: string; border: string }> = [];
   if (setup) {
     const yE = series.priceToCoordinate(setup.entrada);
     const yS = series.priceToCoordinate(setup.stop);
     const yT = series.priceToCoordinate(setup.objetivo);
-    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: "#FF9A1A" });
-    if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: "#FF7A6E" });
-    if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: "#3DDC84" });
+    if (yE != null) marcas.push({ y: Number(yE), texto: "Entrada", color: NEON_BRIGHT, border: "rgba(255, 122, 0, 0.48)" });
+    if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: BEAR, border: "rgba(255, 104, 110, 0.38)" });
+    if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: BULL, border: "rgba(30, 232, 139, 0.38)" });
   }
-  if (yC != null && last) {
-    marcas.push({ y: Number(yC), texto: formatoPrecio(last.close), color: "#CFCFCF" });
-  }
+
+  const axisLeft = plotW - escala;
   if (marcas.length) {
-    ctx.font = "500 11px IBM Plex Sans, sans-serif";
-    const axisLeft = plotW - escala;
-    const tagH = 16;
-    const colocadas: Array<{ y: number; labelY: number; texto: string; color: string; x: number; w: number }> = [];
+    ctx.font = "500 10.5px IBM Plex Mono, monospace";
+    const tagH = 18;
+    const colocadas: Array<{ y: number; labelY: number; texto: string; color: string; border: string; x: number; w: number }> = [];
     const orden = [...marcas].sort((a, b) => a.y - b.y);
     const minGap = tagH + 6;
     for (const m of orden) {
-      const precioActual = m.texto !== "Entrada" && m.texto !== "SL" && m.texto !== "TP";
-      const wLabel = precioActual ? escala : (ctx.measureText(m.texto).width + 10);
-      const x = precioActual ? axisLeft : Math.max(8, axisLeft - wLabel - 6);
+      const wLabel = ctx.measureText(m.texto).width + 14;
+      const x = Math.max(8, axisLeft - wLabel - 6);
       let labelY = m.y;
       if (colocadas.length) {
         const prev = colocadas[colocadas.length - 1];
@@ -286,9 +308,23 @@ function pintarZonas(
       ctx.lineTo(axisLeft, m.y);
       ctx.stroke();
       ctx.setLineDash([]);
-      const precioActual = m.texto !== "Entrada" && m.texto !== "SL" && m.texto !== "TP";
-      etiqueta(ctx, m.texto, m.x, m.labelY, m.color, precioActual ? m.w : undefined);
+      pill(ctx, m.texto, m.x, m.labelY, m.color, m.border);
     }
+  }
+
+  if (yC != null && last) {
+    const precioY = Number(yC);
+    ctx.fillStyle = "#0B0B0D";
+    ctx.fillRect(axisLeft, precioY - 10, escala, 20);
+    pill(
+      ctx,
+      formatoPrecio(last.close),
+      axisLeft,
+      precioY,
+      TEXT_2,
+      "rgba(255, 255, 255, 0.11)",
+      escala,
+    );
   }
 }
 
@@ -325,10 +361,10 @@ export default function Chart({ data, marco }: Props) {
     if (!host.current || !wrap.current) return;
     const chart = createChart(host.current, {
       layout: {
-        background: { type: ColorType.Solid, color: "#161616" },
-        textColor: "#CFCFCF",
+        background: { type: ColorType.Solid, color: "#0B0B0D" },
+        textColor: "#C6C6CC",
         fontFamily: "IBM Plex Mono, IBM Plex Sans, monospace",
-        fontSize: 12,
+        fontSize: 11,
         attributionLogo: false,
       },
       localization: {
@@ -336,17 +372,21 @@ export default function Chart({ data, marco }: Props) {
         priceFormatter: (valor: number) => formatoPrecio(valor),
       },
       grid: {
-        vertLines: { visible: false, color: "#202020" },
-        horzLines: { color: "#202020" },
+        vertLines: { visible: false, color: "rgba(255, 255, 255, 0.035)" },
+        horzLines: { color: "rgba(255, 255, 255, 0.035)" },
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: "#525252", width: 1, style: 2, labelBackgroundColor: "#1B1B1B" },
-        horzLine: { color: "#525252", width: 1, style: 2, labelBackgroundColor: "#1B1B1B" },
+        vertLine: { color: "rgba(255, 255, 255, 0.16)", width: 1, style: 2, labelBackgroundColor: "#141416" },
+        horzLine: { color: "rgba(255, 255, 255, 0.16)", width: 1, style: 2, labelBackgroundColor: "#141416" },
       },
-      rightPriceScale: { borderColor: "#2C2C2C", scaleMargins: { top: 0.04, bottom: 0.06 }, minimumWidth: 78 },
+      rightPriceScale: {
+        borderColor: "rgba(255, 255, 255, 0.05)",
+        scaleMargins: { top: 0.04, bottom: 0.06 },
+        minimumWidth: 78,
+      },
       timeScale: {
-        borderColor: "#2C2C2C",
+        borderColor: "rgba(255, 255, 255, 0.05)",
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 14,
@@ -355,10 +395,10 @@ export default function Chart({ data, marco }: Props) {
       autoSize: true,
     });
     const series = chart.addCandlestickSeries({
-      upColor: "#3DDC84",
-      downColor: "#FF7A6E",
-      wickUpColor: "#3DDC84",
-      wickDownColor: "#FF7A6E",
+      upColor: "#1EE88B",
+      downColor: "#FF686E",
+      wickUpColor: "#1EE88B",
+      wickDownColor: "#FF686E",
       borderVisible: false,
       priceLineVisible: false,
       lastValueVisible: false,

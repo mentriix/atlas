@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 16px;
 }
 
 .list-head-title {
@@ -35,22 +35,23 @@
 
 .list-search {
   flex: none;
-  padding: 0 12px 8px;
+  padding: 0 16px 12px;
 }
 
 .list-cols {
-  height: 24px;
+  height: 26px;
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   margin: 0;
-  padding: 0 12px 0 14px;
+  padding: 0 16px;
   gap: 8px;
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--panel);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .list-cols span {
@@ -63,17 +64,17 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 0 8px;
+  gap: 0;
+  padding: 0;
 }
 
 .setup-row {
   position: relative;
   height: 64px;
   flex: none;
-  padding: 10px 12px 10px 14px;
-  background: var(--raised);
-  border-radius: var(--r-row);
+  padding: 10px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -83,23 +84,26 @@
 }
 
 .setup-row:hover {
-  background: var(--hover);
+  background: rgba(255, 255, 255, 0.03);
 }
 
-.setup-row.is-selected {
-  background: var(--raised);
+.setup-row.is-selected,
+.setup-row.sel {
+  background: var(--neon-row-wash);
   height: 82px;
 }
 
-.setup-row.is-selected::before {
+.setup-row.is-selected::before,
+.setup-row.sel::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 8px;
-  bottom: 8px;
+  top: 6px;
+  bottom: 6px;
   width: 3px;
-  background: var(--accent);
+  background: var(--neon);
   border-radius: 0 2px 2px 0;
+  box-shadow: var(--neon-glow-rail);
 }
 
 .setup-row-top {
@@ -160,22 +164,23 @@
 }
 
 .list-foot {
-  height: 32px;
+  height: 34px;
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 16px;
   color: var(--text-3);
   font-size: 12px;
   line-height: 16px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .list-foot .num {
   font-size: 12px;
   line-height: 16px;
   font-weight: 500;
+  color: var(--neon-bright);
 }
 
 .empty {
@@ -197,7 +202,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .chart-id {
@@ -239,12 +244,12 @@
 }
 
 .trade-plan {
-  height: 56px;
+  height: 58px;
   flex: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 0 18px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .trade-cell {
@@ -253,7 +258,7 @@
   justify-content: center;
   gap: 2px;
   padding: 0 16px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--border-hairline);
 }
 
 .trade-cell:first-child {
@@ -262,7 +267,7 @@
 }
 
 .chart-toolbar {
-  height: 36px;
+  height: 40px;
   flex: none;
   display: flex;
   align-items: center;
@@ -283,7 +288,8 @@
   min-height: 0;
   margin: 12px 18px 16px;
   background: var(--chart);
-  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -340,7 +346,7 @@
 }
 
 .kpi-item + .kpi-item {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--border-hairline);
 }
 
 .kpi-item .caption {
@@ -384,19 +390,19 @@
   height: 36px;
   min-height: 36px;
   background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .data-row {
   height: 40px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
+  background: transparent;
+  border-bottom: 1px solid var(--border-hairline);
   cursor: pointer;
   transition: background 120ms ease;
 }
 
 .data-row:hover {
-  background: var(--hover);
+  background: rgba(255, 255, 255, 0.035);
 }
 
 .sesgos-grid {
@@ -421,8 +427,8 @@
   background: transparent;
 }
 
-.asset-rail.is-bull { background: var(--bull); }
-.asset-rail.is-bear { background: var(--bear); }
+.asset-rail.is-bull { background: var(--bull); box-shadow: 0 0 8px rgba(30, 232, 139, 0.45); }
+.asset-rail.is-bear { background: var(--bear); box-shadow: 0 0 8px rgba(255, 104, 110, 0.40); }
 
 .asset-name {
   font-size: 13px;
@@ -476,7 +482,7 @@
   justify-content: center;
   gap: 4px;
   padding: 0 18px;
-  border-right: 1px solid var(--line);
+  border-right: 1px solid var(--border-hairline);
 }
 
 .adv-cell b,
@@ -570,14 +576,14 @@
 
 .cover-track {
   height: 4px;
-  background: var(--raised);
+  background: rgba(255, 255, 255, 0.07);
   border-radius: 2px;
   overflow: hidden;
 }
 
 .cover-fill {
   height: 4px;
-  background: var(--text-2);
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .method-block {
@@ -585,7 +591,7 @@
   flex-direction: column;
   gap: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .method-block p,
@@ -615,14 +621,14 @@
 .skel-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
 }
 
 .skel-row {
   height: 64px;
-  padding: 10px 12px 10px 14px;
-  background: var(--raised);
-  border-radius: var(--r-row);
+  padding: 10px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--border-hairline);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -673,7 +679,8 @@
   min-height: 0;
   margin: 12px 18px 16px;
   background: var(--chart);
-  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -682,8 +689,8 @@
   left: 12px;
   right: 48px;
   height: 28px;
-  background: var(--raised);
-  border: 1px solid var(--line);
+  background: var(--skel-zone);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 4px;
 }
 
@@ -706,14 +713,14 @@
   left: 50%;
   width: 1px;
   margin-left: -0.5px;
-  background: var(--skel);
+  background: var(--skel-base);
 }
 
 .skel-body {
   position: absolute;
   left: 0;
   width: 7px;
-  background: var(--skel-strong);
+  background: var(--skel-hi);
   border-radius: 1px;
 }
 
@@ -727,6 +734,11 @@
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
+}
+
+.skel-axis .skel,
+.skel-time .skel {
+  border-radius: 4px;
 }
 
 .skel-time {
@@ -744,7 +756,7 @@
 }
 
 .skel-table .data-row:hover {
-  background: var(--panel);
+  background: transparent;
 }
 
 .count-total {

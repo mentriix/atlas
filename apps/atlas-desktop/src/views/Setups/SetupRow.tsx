@@ -12,7 +12,7 @@ export default function SetupRow({ setup, selected, onSelect }: Props) {
   const dirClass = setup.direccion === "ALCISTA" ? "tone-bull" : "tone-bear";
   return (
     <article
-      className={`setup-row ${selected ? "is-selected" : ""}`}
+      className={`setup-row ${selected ? "is-selected sel" : ""}`}
       onClick={() => onSelect(setup.activo)}
       data-testid={`setup-${setup.activo}`}
     >
