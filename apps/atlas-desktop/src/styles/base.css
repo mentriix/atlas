@@ -92,8 +92,17 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--neon-bright);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--neon), 0 0 12px rgba(255, 122, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 * {

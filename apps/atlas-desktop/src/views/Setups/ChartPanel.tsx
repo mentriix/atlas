@@ -1,6 +1,6 @@
 import Chart from "../../Chart";
 import Tag from "../../ui/Tag";
-import { claseTono, etiquetaClase, etiquetaDir, factor, frase, motivo, nombreCorto, tonoFactor } from "../../traducir";
+import { claseTono, etiquetaClase, etiquetaDir, etiquetaP1, factor, frase, motivo, nombreCorto, tickerCorto, tonoFactor } from "../../traducir";
 import type { ChartPayload, Marco, Setup } from "../../types";
 import TimeframeBar from "./TimeframeBar";
 import TradePlan from "./TradePlan";
@@ -17,20 +17,25 @@ interface Props {
 }
 
 export default function ChartPanel({ setup, chart, marco, clase, dir, onMarco, onClase, onDir }: Props) {
-  const nombre = nombreCorto(setup?.activo ?? chart?.activo ?? "", setup?.nombre ?? chart?.nombre);
+  const simbolo = setup?.activo ?? chart?.activo ?? "";
+  const nombre = nombreCorto(simbolo, setup?.nombre ?? chart?.nombre);
+  const ticker = tickerCorto(simbolo);
   const mercado = setup?.clase ?? chart?.clase;
   const direccion = setup?.direccion ?? chart?.sesgo;
   const grado = setup?.tier;
+  const p1 = etiquetaP1(setup?.fuerza ?? chart?.fuerza, direccion, chart?.paso1?.puntuacion);
 
   return (
     <section className="island chart-island">
       <div className="chart-head">
         <div className="chart-id">
           <strong className="panel-title">{nombre || "Sin activo"}</strong>
+          {ticker ? <span className="asset-ticker">{ticker}</span> : null}
           {mercado ? <span className="caption tone-3">{etiquetaClase(mercado)}</span> : null}
           {direccion && direccion !== "NEUTRAL" ? (
             <span className={`setup-dir ${direccion === "ALCISTA" ? "tone-bull" : "tone-bear"}`}>{etiquetaDir(direccion)}</span>
           ) : null}
+          {p1 ? <span className="p1-badge">{p1}</span> : null}
           {grado ? <Tag grade={grado} /> : null}
         </div>
         {chart?.paso1 ? (

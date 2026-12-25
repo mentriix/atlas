@@ -41,6 +41,7 @@ export default function App() {
     cot?: string | null;
     precios?: string | null;
     motivo?: string | null;
+    pendiente?: string | null;
   }>({ ok: false, datos: false, alDia: false });
   const [saludLista, setSaludLista] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +55,20 @@ export default function App() {
       .then((h) => {
         const cot = h.cot_hasta ?? h.estado?.cot?.ultimo_disponible ?? null;
         const precios = h.precios_hasta ?? h.estado?.precios?.ultima_barra ?? null;
+        const estado = h.estado as {
+          accion?: string;
+          cot?: { faltan?: unknown[] };
+          precios?: { atrasadas?: unknown[] };
+        } | undefined;
+        const atrasadas = estado?.precios?.atrasadas ?? [];
+        const faltanCot = estado?.cot?.faltan ?? [];
+        const partes = [
+          atrasadas.length ? `${atrasadas.length} serie${atrasadas.length === 1 ? "" : "s"} de precios atrasada${atrasadas.length === 1 ? "" : "s"}` : null,
+          faltanCot.length ? `${faltanCot.length} informe${faltanCot.length === 1 ? "" : "s"} COT pendiente${faltanCot.length === 1 ? "" : "s"}` : null,
+          estado?.accion ?? h.estado?.accion ?? null,
+          precios ? `Último precio ${precios}` : null,
+          cot ? `COT ${cot}` : null,
+        ].filter(Boolean);
         setSalud({
           ok: Boolean(h.ok),
           datos: Boolean(h.datos_cargados ?? (cot && precios)),
@@ -61,6 +76,7 @@ export default function App() {
           cot,
           precios,
           motivo: h.ok ? null : "la API no responde",
+          pendiente: partes.length ? partes.join(". ") : null,
         });
       })
       .catch(() => setSalud({ ok: false, datos: false, alDia: false, motivo: "la API no responde" }))
@@ -110,8 +126,13 @@ export default function App() {
       setChart(null);
       return;
     }
+    setChart(null);
     if (vista !== "setups" && !detalle) return;
-    api.chart(symbol, tf).then(setChart).catch((e) => setError(e instanceof Error ? e.message : "error"));
+    let vivo = true;
+    api.chart(symbol, tf)
+      .then((payload) => { if (vivo) setChart(payload); })
+      .catch((e) => { if (vivo) setError(e instanceof Error ? e.message : "error"); });
+    return () => { vivo = false; };
   }, [sel, detalle, tf, vista]);
 
   const setupSel = useMemo(() => setups.find((s) => s.activo === sel) ?? null, [setups, sel]);
@@ -163,6 +184,7 @@ export default function App() {
             demo={DEMO}
             onQuery={setQ}
             onSelect={setSel}
+            onClear={() => { setQ(""); setClase("Todos"); setDir("Todos"); }}
             onMarco={setTf}
             onClase={setClase}
             onDir={setDir}

@@ -12,7 +12,9 @@ interface SaludVista {
   ok: boolean;
   alDia: boolean;
   cot?: string | null;
+  precios?: string | null;
   motivo?: string | null;
+  pendiente?: string | null;
 }
 
 interface Props {
@@ -30,6 +32,10 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
     : salud.ok
       ? "Hay datos pendientes"
       : (salud.motivo ?? "API no disponible");
+  const detalle = salud.pendiente
+    || (salud.ok && !salud.alDia
+      ? `Precios hasta ${salud.precios ?? "sin fecha"}. COT ${salud.cot ?? "sin fecha"}.`
+      : null);
 
   return (
     <header className="island topbar">
@@ -58,7 +64,14 @@ export default function TopBar({ vista, onVista, salud, saludLista, demo }: Prop
       ) : (
         <div className="status-line">
           <span className={`status-dot ${tono}`} aria-hidden />
-          <span className="status-text">{texto}</span>
+          {salud.ok && !salud.alDia && detalle ? (
+            <span className="status-tip" tabIndex={0}>
+              <span className="status-text">{texto}</span>
+              <span className="status-pop" role="tooltip">{detalle}</span>
+            </span>
+          ) : (
+            <span className="status-text">{texto}</span>
+          )}
           {salud.cot ? (
             <>
               <span className="status-sep" aria-hidden />

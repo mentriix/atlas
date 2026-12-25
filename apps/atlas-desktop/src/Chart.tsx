@@ -1,19 +1,28 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ColorType,
   CrosshairMode,
   createChart,
   type IChartApi,
   type ISeriesApi,
+  type MouseEventParams,
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
 import { decimalEs } from "./traducir";
-import type { ChartPayload, Marco, Zona } from "./types";
+import type { ChartPayload, Marco, Vela, Zona } from "./types";
 
 interface Props {
   data: ChartPayload | null;
   marco: Marco;
+}
+
+interface OhlcVista {
+  fecha: string;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
 }
 
 const LOOKBACK: Record<Marco, number> = {
@@ -30,9 +39,12 @@ const LOOKBACK: Record<Marco, number> = {
 
 const BULL = "#1EE88B";
 const BEAR = "#FF686E";
+const NEON = "#FF7A00";
 const NEON_BRIGHT = "#FFAD33";
 const TEXT_2 = "#C6C6CC";
 const TAG_BG = "rgba(11, 11, 13, 0.88)";
+const PILL_H = 18;
+const SAFE_PAD = 6;
 
 function pill(
   ctx: CanvasRenderingContext2D,
@@ -46,11 +58,10 @@ function pill(
   ctx.font = "500 10.5px IBM Plex Mono, monospace";
   const padX = 7;
   const w = anchoFijo ?? (ctx.measureText(texto).width + padX * 2);
-  const h = 18;
-  const top = yCenter - h / 2;
-  const r = 5;
+  const h = PILL_H;
+  const top = Math.round(yCenter - h / 2);
   ctx.beginPath();
-  ctx.roundRect(x, top, w, h, r);
+  ctx.roundRect(x, top, w, h, 5);
   ctx.fillStyle = TAG_BG;
   ctx.fill();
   ctx.strokeStyle = borderColor;
@@ -59,7 +70,7 @@ function pill(
   ctx.fillStyle = textColor;
   const textW = ctx.measureText(texto).width;
   const textX = anchoFijo ? x + Math.max(padX, (w - textW) / 2) : x + padX;
-  ctx.fillText(texto, textX, yCenter + 3.6);
+  ctx.fillText(texto, textX, top + 12.6);
   return { w, h, top };
 }
 
@@ -80,6 +91,12 @@ function fechaDe(time: Time): Date {
 function formatoEjeTiempo(time: Time): string {
   const d = fechaDe(time);
   return `${d.getUTCDate()} ${MESES[d.getUTCMonth()]}`;
+}
+
+function tiempoUnix(time: Time): number | null {
+  if (typeof time === "number") return time;
+  if (typeof time === "string") return Math.floor(new Date(time).getTime() / 1000);
+  return Math.floor(Date.UTC(time.year, time.month - 1, time.day) / 1000);
 }
 
 function mismaZonaSetup(z: Zona, setup: ChartPayload["setup"]) {
@@ -179,6 +196,21 @@ function pintarZonas(
     return bs - as || b.calidad - a.calidad;
   });
 
+  const lineasZona: number[] = [];
+  for (const z of ordenadas) {
+    const yP0 = series.priceToCoordinate(z.proximal);
+    const yD0 = series.priceToCoordinate(z.distal);
+    if (yP0 != null) lineasZona.push(Number(yP0));
+    if (yD0 != null) lineasZona.push(Number(yD0));
+  }
+  if (data.setup) {
+    const yE0 = series.priceToCoordinate(data.setup.entrada);
+    if (yE0 != null) lineasZona.push(Number(yE0));
+  }
+
+  const cruzaLinea = (top: number, th: number) =>
+    lineasZona.some((yLine) => yLine >= top - 1 && yLine <= top + th + 1);
+
   for (const z of ordenadas) {
     const setupZona = mismaZonaSetup(z, data.setup);
     const x1raw = chart.timeScale().timeToCoordinate(z.unix_inicio as UTCTimestamp);
@@ -217,11 +249,23 @@ function pintarZonas(
     ctx.fillRect(left, top, width, height);
 
     ctx.save();
-    ctx.strokeStyle = demanda ? BULL : BEAR;
-    ctx.lineWidth = setupZona ? 1.5 : 1;
+    ctx.strokeStyle = demanda ? "rgba(30, 232, 139, 0.22)" : "rgba(255, 104, 110, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(left, yD);
+    ctx.lineTo(left + width, yD);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
     if (setupZona) {
-      ctx.shadowColor = demanda ? "rgba(30, 232, 139, 0.45)" : "rgba(255, 104, 110, 0.45)";
+      ctx.strokeStyle = NEON;
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = "rgba(255, 122, 0, 0.45)";
       ctx.shadowBlur = 6;
+    } else {
+      ctx.strokeStyle = demanda ? BULL : BEAR;
+      ctx.lineWidth = 1;
     }
     ctx.beginPath();
     ctx.moveTo(left, yP);
@@ -236,26 +280,43 @@ function pintarZonas(
       : (demanda ? "rgba(30, 232, 139, 0.38)" : "rgba(255, 104, 110, 0.38)");
     ctx.font = "500 10.5px IBM Plex Mono, monospace";
     const tw = ctx.measureText(nombre).width + 14;
-    const th = 18;
-    const lx = left + 4;
-    let ly: number;
-    if (height >= 24) {
-      ly = top + 4;
-      if (ly + th > top + height - 2) ly = Math.max(top + 2, top + height - th - 2);
+    const th = PILL_H;
+    let lx = left + 4;
+    if (lx + tw > xFin) lx = Math.max(4, xFin - tw);
+
+    const candidatos: number[] = [];
+    if (setupZona) {
+      candidatos.push(demanda ? yP - th - SAFE_PAD : yP + SAFE_PAD);
+      candidatos.push(demanda ? Math.max(yP, yD) + SAFE_PAD : Math.min(yP, yD) - th - SAFE_PAD);
+      candidatos.push(demanda ? yP + SAFE_PAD : yP - th - SAFE_PAD);
+    } else if (demanda) {
+      if (height >= th + SAFE_PAD * 2) candidatos.push(yP + SAFE_PAD);
+      candidatos.push(yP - th - SAFE_PAD);
+      candidatos.push(Math.max(yP, yD) + SAFE_PAD);
+      candidatos.push(yP + SAFE_PAD);
+      candidatos.push(Math.min(yP, yD) - th - SAFE_PAD);
     } else {
-      ly = top - th - 4;
-      if (ly < 4) ly = Math.min(plotBottom - th, top + height + 4);
+      if (height >= th + SAFE_PAD * 2) candidatos.push(yP - th - SAFE_PAD);
+      candidatos.push(yP - th - SAFE_PAD);
+      candidatos.push(Math.min(yP, yD) - th - SAFE_PAD);
+      candidatos.push(yP + SAFE_PAD);
+      candidatos.push(Math.max(yP, yD) + SAFE_PAD);
     }
-    const caja = { x: lx, y: ly, w: tw, h: th };
-    if (ocupadas.some((prev) => cajasSolapan(caja, prev))) {
-      const alternativa = height >= 24 ? top + height + 4 : top - th - 4;
-      if (alternativa >= 4 && alternativa + th <= plotBottom && !ocupadas.some((prev) => cajasSolapan({ ...caja, y: alternativa }, prev))) {
-        ly = alternativa;
-      } else {
-        continue;
-      }
+    for (let extra = 1; extra <= 6; extra += 1) {
+      candidatos.push(yP + SAFE_PAD + extra * (th + 4));
+      candidatos.push(yP - th - SAFE_PAD - extra * (th + 4));
     }
-    if (ly < 2 || ly + th > plotBottom || lx + tw > xFin) continue;
+
+    let ly: number | null = null;
+    for (const cand of candidatos) {
+      if (cand < 2 || cand + th > plotBottom) continue;
+      if (cruzaLinea(cand, th)) continue;
+      const caja = { x: lx, y: cand, w: tw, h: th };
+      if (ocupadas.some((prev) => cajasSolapan(caja, prev))) continue;
+      ly = cand;
+      break;
+    }
+    if (ly == null) continue;
     ocupadas.push({ x: lx, y: ly, w: tw, h: th });
     pill(ctx, nombre, lx, ly + th / 2, textColor, borderColor);
   }
@@ -263,7 +324,7 @@ function pintarZonas(
   const last = velas[velas.length - 1];
   const yC = last ? series.priceToCoordinate(last.close) : null;
   const setup = data.setup;
-  const marcas: Array<{ y: number; texto: string; color: string; border: string }> = [];
+  const marcas: Array<{ y: number; texto: string; color: string; border: string; locked?: boolean }> = [];
   if (setup) {
     const yE = series.priceToCoordinate(setup.entrada);
     const yS = series.priceToCoordinate(setup.stop);
@@ -272,34 +333,82 @@ function pintarZonas(
     if (yS != null) marcas.push({ y: Number(yS), texto: "SL", color: BEAR, border: "rgba(255, 104, 110, 0.38)" });
     if (yT != null) marcas.push({ y: Number(yT), texto: "TP", color: BULL, border: "rgba(30, 232, 139, 0.38)" });
   }
+  if (yC != null && last) {
+    marcas.push({
+      y: Number(yC),
+      texto: formatoPrecio(last.close),
+      color: TEXT_2,
+      border: "rgba(255, 255, 255, 0.11)",
+      locked: true,
+    });
+  }
 
   const axisLeft = plotW - escala;
+  if (yC != null) {
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(0, Number(yC));
+    ctx.lineTo(axisLeft, Number(yC));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   if (marcas.length) {
     ctx.font = "500 10.5px IBM Plex Mono, monospace";
-    const tagH = 18;
-    const colocadas: Array<{ y: number; labelY: number; texto: string; color: string; border: string; x: number; w: number }> = [];
+    const tagH = PILL_H;
+    const minGap = 4;
+    const colocadas: Array<{
+      y: number;
+      labelY: number;
+      texto: string;
+      color: string;
+      border: string;
+      x: number;
+      w: number;
+      locked?: boolean;
+    }> = [];
     const orden = [...marcas].sort((a, b) => a.y - b.y);
-    const minGap = tagH + 6;
     for (const m of orden) {
-      const wLabel = ctx.measureText(m.texto).width + 14;
-      const x = Math.max(8, axisLeft - wLabel - 6);
-      let labelY = m.y;
-      if (colocadas.length) {
-        const prev = colocadas[colocadas.length - 1];
-        if (labelY < prev.labelY + minGap) labelY = prev.labelY + minGap;
+      const precioActual = Boolean(m.locked);
+      const wLabel = precioActual ? escala : (ctx.measureText(m.texto).width + 14);
+      const x = precioActual ? axisLeft : Math.max(8, axisLeft - wLabel - 6);
+      colocadas.push({ ...m, labelY: m.y, x, w: wLabel });
+    }
+
+    const resolver = () => {
+      for (let pass = 0; pass < 8; pass += 1) {
+        for (let i = 1; i < colocadas.length; i += 1) {
+          const prev = colocadas[i - 1];
+          const cur = colocadas[i];
+          const need = prev.labelY + tagH / 2 + minGap + tagH / 2;
+          if (cur.labelY < need) {
+            if (cur.locked && !prev.locked) prev.labelY = cur.labelY - (tagH + minGap);
+            else if (!cur.locked) cur.labelY = need;
+          }
+        }
+        for (let i = colocadas.length - 2; i >= 0; i -= 1) {
+          const next = colocadas[i + 1];
+          const cur = colocadas[i];
+          const need = next.labelY - tagH / 2 - minGap - tagH / 2;
+          if (cur.labelY > need) {
+            if (cur.locked && !next.locked) next.labelY = cur.labelY + (tagH + minGap);
+            else if (!cur.locked) cur.labelY = need;
+          }
+        }
       }
-      colocadas.push({ ...m, labelY, x, w: wLabel });
+    };
+    resolver();
+
+    const entrada = colocadas.find((m) => m.texto === "Entrada");
+    const sl = colocadas.find((m) => m.texto === "SL");
+    if (entrada && sl && Math.abs(sl.labelY - entrada.labelY) < tagH + minGap) {
+      sl.x = Math.max(8, entrada.x - sl.w - 8);
     }
-    const overflow = colocadas.length ? colocadas[colocadas.length - 1].labelY - plotBottom : 0;
-    if (overflow > 0) {
-      for (const m of colocadas) m.labelY -= overflow;
-    }
-    for (let i = colocadas.length - 2; i >= 0; i -= 1) {
-      if (colocadas[i].labelY > colocadas[i + 1].labelY - minGap) {
-        colocadas[i].labelY = colocadas[i + 1].labelY - minGap;
-      }
-    }
+
     for (const m of colocadas) {
+      if (m.locked) continue;
       ctx.strokeStyle = m.color;
       ctx.lineWidth = 1;
       ctx.setLineDash([5, 4]);
@@ -315,7 +424,7 @@ function pintarZonas(
   if (yC != null && last) {
     const precioY = Number(yC);
     ctx.fillStyle = "#0B0B0D";
-    ctx.fillRect(axisLeft, precioY - 10, escala, 20);
+    ctx.fillRect(axisLeft, precioY - 16, escala + 2, 32);
     pill(
       ctx,
       formatoPrecio(last.close),
@@ -350,12 +459,19 @@ function preciosEscala(data: ChartPayload, marco: Marco): number[] {
   return precios.filter((n) => Number.isFinite(n));
 }
 
+function velaDeTiempo(velas: Vela[], time: Time): Vela | null {
+  const unix = tiempoUnix(time);
+  if (unix == null) return null;
+  return velas.find((v) => v.time === unix) ?? null;
+}
+
 export default function Chart({ data, marco }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+  const [ohlc, setOhlc] = useState<OhlcVista | null>(null);
 
   useEffect(() => {
     if (!host.current || !wrap.current) return;
@@ -410,22 +526,53 @@ export default function Chart({ data, marco }: Props) {
       if (!overlay.current || !host.current || !chartRef.current || !seriesRef.current || !data) return;
       pintarZonas(overlay.current, chartRef.current, seriesRef.current, data, marco, host.current.clientWidth);
     };
+    const onCrosshair = (param: MouseEventParams<Time>) => {
+      if (!data || param.time == null) {
+        setOhlc(null);
+        return;
+      }
+      const vela = velaDeTiempo(data.velas, param.time);
+      if (!vela) {
+        setOhlc(null);
+        return;
+      }
+      setOhlc({
+        fecha: formatoEjeTiempo(vela.time as UTCTimestamp),
+        open: vela.open,
+        high: vela.high,
+        low: vela.low,
+        close: vela.close,
+      });
+    };
     chart.timeScale().subscribeVisibleLogicalRangeChange(redraw);
+    chart.subscribeCrosshairMove(onCrosshair);
     const ro = new ResizeObserver(redraw);
     ro.observe(wrap.current);
     ro.observe(host.current);
     return () => {
       ro.disconnect();
+      chart.unsubscribeCrosshairMove(onCrosshair);
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
+      setOhlc(null);
     };
   }, [data, marco]);
 
   useEffect(() => {
     const series = seriesRef.current;
     const chart = chartRef.current;
-    if (!series || !chart || !data || !host.current) return;
+    if (!series || !chart || !host.current) return;
+    if (!data) {
+      series.setData([]);
+      const canvas = overlay.current;
+      const ctx = canvas?.getContext("2d");
+      if (canvas && ctx) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return;
+    }
     const velas = data.velas.map((v) => ({
       time: v.time as UTCTimestamp,
       open: v.open,
@@ -456,6 +603,17 @@ export default function Chart({ data, marco }: Props) {
     <div className="chart-wrap" data-testid="chart" ref={wrap}>
       <div ref={host} className="chart-host" />
       <canvas ref={overlay} className="overlay" data-testid="chart-overlay" />
+      <div className={`ohlc-legend ${ohlc ? "is-on" : ""}`} aria-hidden={!ohlc}>
+        {ohlc ? (
+          <>
+            <span className="ohlc-date">{ohlc.fecha}</span>
+            <span><i>A</i> {formatoPrecio(ohlc.open)}</span>
+            <span><i>M</i> {formatoPrecio(ohlc.high)}</span>
+            <span><i>m</i> {formatoPrecio(ohlc.low)}</span>
+            <span className={ohlc.close >= ohlc.open ? "tone-bull" : "tone-bear"}><i>C</i> {formatoPrecio(ohlc.close)}</span>
+          </>
+        ) : null}
+      </div>
       {!data ? <div className="chart-empty">Selecciona un setup para ver el gráfico</div> : null}
     </div>
   );

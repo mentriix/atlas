@@ -1,4 +1,5 @@
 import { useSnapRows } from "../../hooks/useSnapRows";
+import EmptyState from "../../ui/EmptyState";
 import SearchField from "../../ui/SearchField";
 import { Skeleton, SkeletonLista } from "../../ui/Skeleton";
 import type { Marco, Setup } from "../../types";
@@ -13,11 +14,13 @@ interface Props {
   demo: boolean;
   onQuery: (value: string) => void;
   onSelect: (activo: string) => void;
+  onClear?: () => void;
 }
 
-export default function SetupList({ setups, selected, query, marco, loading, demo, onQuery, onSelect }: Props) {
+export default function SetupList({ setups, selected, query, marco, loading, demo, onQuery, onSelect, onClear }: Props) {
   const showSkeleton = demo || (loading && setups.length === 0);
   const scrollRef = useSnapRows(!showSkeleton && setups.length > 0, ".setup-row");
+  const emptySearch = !showSkeleton && setups.length === 0 && Boolean(query.trim());
 
   return (
     <section className="island list-island" data-testid="setup-list">
@@ -36,7 +39,13 @@ export default function SetupList({ setups, selected, query, marco, loading, dem
           <span>R:R</span>
         </div>
         {showSkeleton && <SkeletonLista />}
-        {!showSkeleton && setups.length === 0 && (
+        {emptySearch && (
+          <EmptyState
+            detail={`Ningún setup coincide con ${query.trim()}.`}
+            onClear={onClear ?? (() => onQuery(""))}
+          />
+        )}
+        {!showSkeleton && setups.length === 0 && !emptySearch && (
           <div className="empty">Sin setups en {marco}. Hace falta sesgo alineado, zona fresca y R de al menos 1:3.</div>
         )}
         {!showSkeleton && setups.map((s) => (

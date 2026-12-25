@@ -15,17 +15,17 @@ export function Skeleton({ className = "", w, h = 12, strong = false }: Props) {
   );
 }
 
-export function SkeletonLista({ n = 8 }: { n?: number }) {
+export function SkeletonLista({ n = 9 }: { n?: number }) {
   return (
     <div className="skel-list" data-testid="skeleton-setups">
       {Array.from({ length: n }).map((_, i) => (
-        <div className="skel-row" key={i}>
+        <div className={`skel-row ${i === 0 ? "is-selected" : ""}`} key={i}>
           <div className="skel-row-top">
             <Skeleton strong w={128} h={15} />
             <div className="skel-row-top">
               <Skeleton w={52} h={12} />
               <Skeleton w={44} h={12} />
-              <Skeleton w={22} h={12} />
+              <Skeleton w={28} h={20} />
             </div>
           </div>
           <div className="setup-prices skel-row-prices">
@@ -34,6 +34,7 @@ export function SkeletonLista({ n = 8 }: { n?: number }) {
             <span><Skeleton w={64} h={13} /></span>
             <span><Skeleton w={40} h={13} /></span>
           </div>
+          {i === 0 ? <Skeleton w={168} h={10} /> : null}
         </div>
       ))}
     </div>
@@ -66,9 +67,9 @@ export function SkeletonGrafico() {
         ))}
       </div>
       <div className="chart-toolbar">
-        <div className="skel-tf">
+        <div className="skel-tf tf-bar">
           {Array.from({ length: 9 }).map((_, i) => (
-            <Skeleton key={i} w={36} h={26} />
+            <Skeleton key={i} w={34} h={24} />
           ))}
         </div>
         <div className="chart-filters">
@@ -77,9 +78,9 @@ export function SkeletonGrafico() {
         </div>
       </div>
       <div className="skel-plot" aria-hidden>
-        <span className="skel-band" style={{ top: "18%" }} />
-        <span className="skel-band" style={{ top: "46%" }} />
-        <span className="skel-band" style={{ top: "72%" }} />
+        <span className="skel-band" style={{ top: "14%" }} />
+        <span className="skel-band" style={{ top: "38%" }} />
+        <span className="skel-band" style={{ top: "78%" }} />
         <div className="skel-candles">
           {CANDLES.map((c, i) => (
             <span className="skel-candle" key={i} style={{ width: c.width }}>
@@ -125,6 +126,7 @@ export function SkeletonTabla({ rows = 12, cols = 5 }: { rows?: number; cols?: n
       {Array.from({ length: rows }).map((_, i) => (
         <div className={`data-row ${grid}`} key={i}>
           <div className="asset-cell">
+            <span className="asset-rail bias-bar" />
             <Skeleton strong w={120} h={13} />
             <Skeleton w={56} h={12} />
           </div>

@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import Dropdown from "../../ui/Dropdown";
+import EmptyState from "../../ui/EmptyState";
 import SearchField from "../../ui/SearchField";
 import { SkeletonTabla } from "../../ui/Skeleton";
 import { useSnapRows } from "../../hooks/useSnapRows";
@@ -7,13 +9,17 @@ import {
   etiquetaClase,
   etiquetaDir,
   etiquetaGrupo,
+  factorCot,
   factorCorto,
   frase,
   nombreCorto,
+  tickerCorto,
   tonoFactor,
 } from "../../traducir";
 import type { Clase, FilaSesgo } from "../../types";
 import { MERCADOS } from "../Setups/TimeframeBar";
+
+const CLASE_ORDEN: Record<Clase, number> = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 };
 
 interface UniversoItem {
   simbolo: string;
@@ -53,14 +59,27 @@ export default function ActivosView({
 }: Props) {
   const showSkeleton = demo || loading;
   const scrollRef = useSnapRows(!showSkeleton && universo.length > 0, ".data-row");
-  const filas = universo.filter((u) =>
-    (clase === "Todos" || u.clase === clase)
-    && (grupo === "Todos" || u.grupo === grupo)
-    && (!query
-      || u.simbolo.toUpperCase().includes(query.toUpperCase())
-      || u.nombre.toUpperCase().includes(query.toUpperCase())
-      || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(query.toUpperCase())),
-  );
+  const filas = useMemo(() => universo
+    .filter((u) =>
+      (clase === "Todos" || u.clase === clase)
+      && (grupo === "Todos" || u.grupo === grupo)
+      && (!query
+        || u.simbolo.toUpperCase().includes(query.toUpperCase())
+        || u.nombre.toUpperCase().includes(query.toUpperCase())
+        || nombreCorto(u.simbolo, u.nombre).toUpperCase().includes(query.toUpperCase())),
+    )
+    .sort((a, b) => {
+      const claseDiff = (CLASE_ORDEN[a.clase] ?? 9) - (CLASE_ORDEN[b.clase] ?? 9);
+      if (claseDiff) return claseDiff;
+      return nombreCorto(a.simbolo, a.nombre).localeCompare(nombreCorto(b.simbolo, b.nombre), "es");
+    }), [universo, clase, grupo, query]);
+
+  const hayFiltro = Boolean(query.trim()) || clase !== "Todos" || grupo !== "Todos";
+  const limpiar = () => {
+    onQuery("");
+    onClase("Todos");
+    onGrupo("Todos");
+  };
 
   return (
     <div className="page">
@@ -90,24 +109,29 @@ export default function ActivosView({
                 <span>Valoración</span>
                 <span style={{ textAlign: "right" }}>Sesgo</span>
               </div>
-              {filas.map((u) => {
+              {filas.length === 0 && hayFiltro ? (
+                <EmptyState onClear={limpiar} />
+              ) : filas.map((u) => {
                 const s = sesgoPorActivo.get(u.simbolo);
                 const rail = s?.sesgo === "ALCISTA" ? "is-bull" : s?.sesgo === "BAJISTA" ? "is-bear" : "";
                 const dirClass = s?.sesgo === "ALCISTA" ? "tone-bull" : s?.sesgo === "BAJISTA" ? "tone-bear" : "tone-2";
+                const ticker = tickerCorto(u.simbolo);
+                const neutral = (s?.sesgo ?? "NEUTRAL") === "NEUTRAL";
                 return (
                   <article key={`${u.clase}-${u.simbolo}`} className="data-row activos-grid" onClick={() => onOpen(u.simbolo)}>
                     <div className="asset-cell">
-                      <span className={`asset-rail ${rail}`} />
+                      <span className={`asset-rail bias-bar ${rail}`} />
                       <span className="asset-name">{nombreCorto(u.simbolo, u.nombre)}</span>
+                      {ticker ? <span className="asset-ticker">{ticker}</span> : null}
                       <span className="asset-market">{etiquetaClase(u.clase)}</span>
                     </div>
                     <span className="caption tone-3">{etiquetaGrupo(u.grupo)}</span>
-                    <FactorCell valor={frase(factorCorto(s?.cot))} />
+                    <FactorCell valor={frase(factorCot(s?.cot))} />
                     <FactorCell valor={frase(factorCorto(s?.estacionalidad))} />
                     <FactorCell valor={frase(factorCorto(s?.valoracion))} />
                     <div className="bias-cell">
                       {s?.puntuacion != null ? (
-                        <span className="num">{s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)}</span>
+                        <span className={`num ${neutral ? "is-neutral" : ""}`}>{s.puntuacion > 0 ? `+${s.puntuacion}` : String(s.puntuacion)}</span>
                       ) : (
                         <span className="caption tone-3">Sin sesgo</span>
                       )}

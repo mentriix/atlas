@@ -10,8 +10,9 @@
 .island {
   background: var(--panel-sheen), var(--panel);
   border: 1px solid var(--border-base);
-  border-radius: var(--r-panel);
+  border-radius: 14px;
   box-shadow: var(--shadow-island);
+  width: 100%;
 }
 
 .main {

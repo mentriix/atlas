@@ -59,6 +59,34 @@ export function factorCorto(codigo: string | null | undefined): string {
   return texto;
 }
 
+export function factorCot(codigo: string | null | undefined): string {
+  const texto = factorCorto(codigo);
+  if (texto === "sin evidencia" || texto === "sin evidencia válida" || texto === "sin evidencia valida") {
+    return "sin extremo";
+  }
+  return texto;
+}
+
+export function tickerCorto(simbolo: string | null | undefined): string {
+  if (!simbolo || simbolo.includes(":")) return "";
+  return simbolo;
+}
+
+export function etiquetaP1(
+  fuerzaTxt: string | null | undefined,
+  direccion: string | null | undefined,
+  puntuacion?: number | null,
+): string {
+  if (puntuacion != null && Number.isFinite(puntuacion)) {
+    return `P1 ${puntuacion > 0 ? "+" : ""}${puntuacion}`;
+  }
+  const clave = (fuerzaTxt ?? "").trim().toLowerCase();
+  const n = clave === "fuerte" ? 4 : clave === "moderado" || clave === "moderada" ? 3 : clave === "debil" || clave === "débil" ? 2 : null;
+  if (n == null) return "";
+  const signed = direccion === "BAJISTA" ? -n : n;
+  return `P1 ${signed > 0 ? "+" : ""}${signed}`;
+}
+
 export function factor(codigo: string | null | undefined): string {
   if (vacio(codigo)) return "sin dato";
   const raw = String(codigo).trim();
@@ -205,7 +233,7 @@ export function contextoSetup(s: {
   const dist = s.en_zona
     ? "en zona"
     : s.distancia_pct != null
-      ? `a ${decimalEs(Number(s.distancia_pct), 1)}% de entrada`
+      ? `a ${decimalEs(Number(s.distancia_pct), 1)} % de entrada`
       : "distancia no disponible";
   return [zona, frescura, dist].filter(Boolean).join(" ");
 }

@@ -1,4 +1,6 @@
+import { useMemo, useState } from "react";
 import Dropdown from "../../ui/Dropdown";
+import EmptyState from "../../ui/EmptyState";
 import SearchField from "../../ui/SearchField";
 import { SkeletonTabla } from "../../ui/Skeleton";
 import { useSnapRows } from "../../hooks/useSnapRows";
@@ -7,14 +9,18 @@ import {
   etiquetaClase,
   etiquetaDir,
   factor,
+  factorCot,
   frase,
   fuerza,
   motivo,
   nombreCorto,
+  tickerCorto,
   tonoFactor,
 } from "../../traducir";
-import type { FilaSesgo } from "../../types";
+import type { Clase, FilaSesgo } from "../../types";
 import { MERCADOS } from "../Setups/TimeframeBar";
+
+const CLASE_ORDEN: Record<Clase, number> = { FUT: 0, HL: 1, CRZ: 2, CFD: 3, "S/COT": 4 };
 
 interface Props {
   sesgos: {
@@ -34,31 +40,53 @@ interface Props {
 }
 
 export default function SesgosView({ sesgos, clase, query, loading, demo, onClase, onQuery, onOpen }: Props) {
+  const [sesgoFiltro, setSesgoFiltro] = useState<"Todos" | "ALCISTA" | "BAJISTA" | "NEUTRAL">("Todos");
   const showSkeleton = demo || loading || !sesgos;
   const scrollRef = useSnapRows(!showSkeleton, ".data-row");
   const filtrar = (f: FilaSesgo) =>
     (clase === "Todos" || f.clase === clase)
+    && (sesgoFiltro === "Todos" || f.sesgo === sesgoFiltro)
     && (!query
       || f.activo.toUpperCase().includes(query.toUpperCase())
       || (f.nombre ?? "").toUpperCase().includes(query.toUpperCase())
       || nombreCorto(f.activo, f.nombre).toUpperCase().includes(query.toUpperCase()));
 
+  const filas = useMemo(() => {
+    if (!sesgos) return [];
+    return [...sesgos.activos, ...sesgos.neutrales_filas]
+      .filter(filtrar)
+      .sort((a, b) => {
+        const claseDiff = (CLASE_ORDEN[a.clase] ?? 9) - (CLASE_ORDEN[b.clase] ?? 9);
+        if (claseDiff) return claseDiff;
+        const scoreDiff = Math.abs(b.puntuacion ?? 0) - Math.abs(a.puntuacion ?? 0);
+        if (scoreDiff) return scoreDiff;
+        return nombreCorto(a.activo, a.nombre).localeCompare(nombreCorto(b.activo, b.nombre), "es");
+      });
+  }, [sesgos, clase, query, sesgoFiltro]);
+
+  const hayFiltro = Boolean(query.trim()) || clase !== "Todos" || sesgoFiltro !== "Todos";
+  const limpiar = () => {
+    onQuery("");
+    onClase("Todos");
+    setSesgoFiltro("Todos");
+  };
+
   return (
     <div className="page">
       <div className="island summary-bar">
         <div className="kpi-inline">
-          <div className="kpi-item">
+          <button type="button" className={`kpi-item is-filter ${sesgoFiltro === "ALCISTA" ? "is-on" : ""}`} onClick={() => setSesgoFiltro((v) => v === "ALCISTA" ? "Todos" : "ALCISTA")}>
             <span className="caption">ALCISTAS</span>
             <b className="kpi tone-bull">{sesgos?.alcistas ?? 0}</b>
-          </div>
-          <div className="kpi-item">
+          </button>
+          <button type="button" className={`kpi-item is-filter ${sesgoFiltro === "BAJISTA" ? "is-on" : ""}`} onClick={() => setSesgoFiltro((v) => v === "BAJISTA" ? "Todos" : "BAJISTA")}>
             <span className="caption">BAJISTAS</span>
             <b className="kpi tone-bear">{sesgos?.bajistas ?? 0}</b>
-          </div>
-          <div className="kpi-item">
+          </button>
+          <button type="button" className={`kpi-item is-filter ${sesgoFiltro === "NEUTRAL" ? "is-on" : ""}`} onClick={() => setSesgoFiltro((v) => v === "NEUTRAL" ? "Todos" : "NEUTRAL")}>
             <span className="caption">NEUTRALES</span>
             <b className="kpi tone-text">{sesgos?.neutrales ?? 0}</b>
-          </div>
+          </button>
         </div>
         <div className="summary-filters">
           <span className="count-total">
@@ -79,11 +107,10 @@ export default function SesgosView({ sesgos, clase, query, loading, demo, onClas
                 <span>Valoración</span>
                 <span style={{ textAlign: "right" }}>Sesgo</span>
               </div>
-              {sesgos.activos.filter(filtrar).map((f) => (
+              {filas.length === 0 && hayFiltro ? (
+                <EmptyState onClear={limpiar} />
+              ) : filas.map((f) => (
                 <BiasRow key={`${f.clase}-${f.activo}`} fila={f} onOpen={onOpen} />
-              ))}
-              {sesgos.neutrales_filas.filter(filtrar).map((f) => (
-                <BiasRow key={`${f.clase}-${f.activo}-n`} fila={f} onOpen={onOpen} />
               ))}
             </div>
           )}
@@ -96,20 +123,23 @@ export default function SesgosView({ sesgos, clase, query, loading, demo, onClas
 function BiasRow({ fila, onOpen }: { fila: FilaSesgo; onOpen: (simbolo: string) => void }) {
   const rail = fila.sesgo === "ALCISTA" ? "is-bull" : fila.sesgo === "BAJISTA" ? "is-bear" : "";
   const dirClass = fila.sesgo === "ALCISTA" ? "tone-bull" : fila.sesgo === "BAJISTA" ? "tone-bear" : "tone-2";
+  const ticker = tickerCorto(fila.activo);
+  const neutral = fila.sesgo === "NEUTRAL";
   return (
     <article className="data-row sesgos-grid" onClick={() => onOpen(fila.activo)}>
       <div className="asset-cell">
-        <span className={`asset-rail ${rail}`} />
+        <span className={`asset-rail bias-bar ${rail}`} />
         <span className="asset-name">{nombreCorto(fila.activo, fila.nombre)}</span>
+        {ticker ? <span className="asset-ticker">{ticker}</span> : null}
         <span className="asset-market">{etiquetaClase(fila.clase)}</span>
       </div>
-      <FactorCell valor={frase(factor(fila.cot))} />
+      <FactorCell valor={frase(factorCot(fila.cot))} />
       <FactorCell valor={frase(factor(fila.estacionalidad))} />
       <FactorCell valor={frase(factor(fila.valoracion))} />
       <div className="bias-cell">
         <span className="caption tone-3">{fila.sesgo === "NEUTRAL" ? motivo(fila.motivo_neutral) : (fila.fuerza ? fuerza(fila.fuerza) : "")}</span>
         {fila.puntuacion != null ? (
-          <span className="num">{fila.puntuacion > 0 ? `+${fila.puntuacion}` : String(fila.puntuacion)}</span>
+          <span className={`num ${neutral ? "is-neutral" : ""}`}>{fila.puntuacion > 0 ? `+${fila.puntuacion}` : String(fila.puntuacion)}</span>
         ) : null}
         <span className={`body-strong ${dirClass}`}>{etiquetaDir(fila.sesgo)}</span>
       </div>

@@ -21,7 +21,7 @@
   /* Tipografía */
   --text: #F6F6F7;
   --text-2: #C6C6CC;
-  --text-3: #9A9AA2;
+  --text-3: #9E9EA8;
   --disabled: #5E5E66;
 
   /* Naranja neón eléctrico */
@@ -31,7 +31,9 @@
   --neon-ink: #0A0602;
   --neon-border: rgba(255, 122, 0, 0.45);
   --neon-pill-bg: linear-gradient(180deg, rgba(255, 122, 0, 0.16) 0%, rgba(255, 107, 0, 0.07) 100%);
-  --neon-row-wash: linear-gradient(90deg, rgba(255, 122, 0, 0.13) 0%, rgba(255, 122, 0, 0.025) 48%, rgba(255, 122, 0, 0) 100%);
+  --neon-row-wash: linear-gradient(90deg, rgba(255, 122, 0, 0.10) 0%, rgba(255, 122, 0, 0.02) 42%, transparent 100%);
+  --setup-cols: repeat(4, minmax(0, 1fr));
+  --text-mute: #A1A1AA;
   --neon-glow-sm: 0 0 12px rgba(255, 122, 0, 0.30);
   --neon-glow-md: 0 0 18px rgba(255, 110, 0, 0.35);
   --neon-glow-rail: 0 0 12px rgba(255, 122, 0, 0.58);

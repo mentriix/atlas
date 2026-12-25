@@ -12,18 +12,20 @@ interface Props {
 
 export default function Segmented({ value, options, onChange, testid }: Props) {
   return (
-    <div className="seg" role="tablist" data-testid={testid}>
+    <div className="seg tf-bar" role="tablist" data-testid={testid}>
       {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          role="tab"
-          aria-selected={o.id === value}
-          className={`seg-btn ${o.id === value ? "is-active" : ""}`}
-          onClick={() => onChange(o.id)}
-        >
-          {o.label}
-        </button>
+        <span key={o.id} className="seg-slot">
+          {o.id === "4H" ? <span className="seg-div" aria-hidden /> : null}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={o.id === value}
+            className={`seg-btn ${o.id === value ? "is-active" : ""}`}
+            onClick={() => onChange(o.id)}
+          >
+            {o.label}
+          </button>
+        </span>
       ))}
     </div>
   );

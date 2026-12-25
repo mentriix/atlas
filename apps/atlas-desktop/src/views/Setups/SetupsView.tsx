@@ -16,6 +16,7 @@ interface Props {
   demo: boolean;
   onQuery: (value: string) => void;
   onSelect: (activo: string) => void;
+  onClear?: () => void;
   onMarco: (marco: Marco) => void;
   onClase: (clase: string) => void;
   onDir: (dir: string) => void;
@@ -33,6 +34,7 @@ export default function SetupsView(props: Props) {
         demo={props.demo}
         onQuery={props.onQuery}
         onSelect={props.onSelect}
+        onClear={props.onClear}
       />
       {props.demo || (props.loading && props.setups.length === 0) ? (
         <section className="island chart-island">
